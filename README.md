@@ -230,3 +230,23 @@ Image-to-3D reconstruction quality, topology, anatomy detection, and auto-riggin
 Add a `reconstruction` object to the same JSON config with `server_url`, exact `model_id`, `model_license`, optional `texture`, `seed` and `timeout_seconds`. The workflow chooses the front turnaround view where available, otherwise the concept/source image. It stores `reconstruction/reconstructed-character.glb`, the provider manifest and GLB inspection in `creation-workflow.json`.
 
 Reconstruction is blocked by default until the reference identity gate passes. For explicitly unreviewed experiments only, set `allow_unreviewed_reference` to true; the report records that override and the model remains unreviewed. Identity conflicts cannot be overridden. The inference server, checkpoint and GPU are external dependencies, and model license review remains mandatory.
+
+
+### Configure anatomy-specific rigging in create
+
+After reconstruction, the same config can run Blender rigging. Add a rigging section with a rig spec whose `character_id` exactly matches the workflow ID and whose `anatomy_type` is explicit:
+
+```json
+{
+  "rigging": {
+    "spec": "rigs/my-character-rig.json",
+    "mesh_parts": "rigs/my-character-mesh-parts.json",
+    "blender": "blender",
+    "generate_weights": true,
+    "max_influences": 4,
+    "falloff_power": 2.0
+  }
+}
+```
+
+The mesh-parts file is optional when the imported GLB contains exactly one mesh; otherwise provide an explicit manifest. CharacterFactory builds the supplied anatomy-specific armature, generates opt-in spatial weights, saves the editable `.blend`, exports a rigged GLB and checks that skin bindings are present. These weights are heuristic and require visual deformation review. This stage does not infer the correct skeleton or certify animation quality.
