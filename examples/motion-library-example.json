@@ -1,0 +1,60 @@
+{
+  "schema_version": "1.0",
+  "character_id": "quadruped-prototype",
+  "anatomy_families": ["quadruped"],
+  "clips": [
+    {
+      "id": "walk-cycle",
+      "action_name": "Walk",
+      "category": "locomotion",
+      "frame_start": 1,
+      "frame_end": 25,
+      "fps": 24,
+      "keyframe_count": 12,
+      "loop": {"enabled": false},
+      "root_motion": {"enabled": false},
+      "anatomy_families": ["quadruped"],
+      "tags": ["walk", "travel"]
+    },
+    {
+      "id": "attention-gesture",
+      "action_name": "Gesture",
+      "category": "gesture",
+      "frame_start": 1,
+      "frame_end": 20,
+      "fps": 24,
+      "keyframe_count": 8,
+      "loop": {"enabled": false},
+      "root_motion": {"enabled": false},
+      "anatomy_families": ["quadruped"],
+      "tags": ["attention"]
+    },
+    {
+      "id": "alert-expression",
+      "action_name": "Alert",
+      "category": "expression",
+      "frame_start": 1,
+      "frame_end": 16,
+      "fps": 24,
+      "keyframe_count": 6,
+      "loop": {"enabled": false},
+      "root_motion": {"enabled": false},
+      "anatomy_families": ["quadruped"],
+      "tags": ["alert"]
+    },
+    {
+      "id": "greeting-interaction",
+      "action_name": "Interact",
+      "category": "interaction",
+      "frame_start": 1,
+      "frame_end": 32,
+      "fps": 24,
+      "keyframe_count": 10,
+      "loop": {"enabled": false},
+      "root_motion": {"enabled": false},
+      "anatomy_families": ["quadruped"],
+      "tags": ["greeting"]
+    }
+  ],
+  "retarget_profiles": []
+}
