@@ -14,7 +14,8 @@
 - [x] Define Blender character-authoring and Bloodshot shot/performance responsibilities.
 - [x] Add a Bloodshot project runner that verifies a film before rendering and checks the output file exists.
 - [ ] Add Bloodshot installation/version/platform capability reporting and a native actor-performance adapter.
-- [ ] Prove GLB/glTF actor interchange with a skinned, animated fixture and facial morph targets where supported.
+- [ ] Prove Blender-to-Bloodshot GLB/glTF actor interchange with a skinned, animated fixture and facial morph targets/visemes where supported.
+- [ ] Evaluate Bloodshot's native 21-joint performance rig against representative biped and quadruped actors; document which anatomy families it supports without distortion.
 - [ ] Test hierarchy, skinning, animation, morph targets, materials, scale and coordinate conventions; report unsupported features explicitly.
 - [ ] Add deterministic Bloodshot render and audio-QA smoke tests on a supported Linux worker.
 
