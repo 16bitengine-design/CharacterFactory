@@ -14,7 +14,7 @@ The schema requires:
 - Five baseline articulation labels: `closed`, `open`, `wide`, `rounded`, `teeth`. These labels describe articulation intent; an avian actor may express them through beak aperture rather than human lips.
 - Optional symmetry pairs only where bilateral symmetry is authored.
 
-This is a manifest-level gate. It does not yet inspect a Blender file to prove that named bones or shape keys exist, that controls deform the intended vertices, or that a rendered performance reads clearly. Audio-to-phoneme alignment and playback are also separate stages.
+This manifest gate is complemented by a Blender runtime geometry test. It resolves bone, shape-key and numeric custom-property targets, measures evaluated mesh displacement for each control/expression/viseme, and confirms the original facial state is restored. A closed viseme may explicitly be neutral-equivalent. This does not prove perceptual readability or rendered performance quality.
 
 ## Audio-driven viseme timeline input
 
@@ -54,3 +54,16 @@ character-factory blender-apply-lipsync actor.blend build/lipsync-timeline.json 
 ```
 
 The applier creates separate actions for armature bone controls, shape-key datablocks and custom-property owners. It refuses to overwrite an existing active action unless `--replace-active-action` is explicitly supplied. The source project is never overwritten. It verifies that actions contain F-curves and keyframes, then writes a JSON report. This stage does not embed or play the audio file, and linear interpolation is only a baseline; coarticulation and rendered speech-quality evaluation are still outstanding.
+
+## Blender facial runtime validation
+
+Run the runtime validator against a saved actor project and its facial manifest:
+
+```bash
+character-factory blender-validate-facial-rig actor.blend facial-rig.json \
+  --report build/facial-runtime-report.json
+```
+
+The validator fails closed if a target cannot be resolved, a control or non-neutral pose does not move any evaluated scene mesh, or the original geometry is not restored. Bone controls can specify `object`, `channel` (`location`, `rotation_euler` or `scale`) and `axis` (0–2); custom-property controls require an `object` name and a numeric property. A custom property only passes when its drivers/dependencies actually change evaluated geometry.
+
+Reusable actor packaging requires this report as the `facial_runtime_report` asset role. It must match character identity and anatomy, contain evidence for every control and pose, and prove neutral-state restoration. The report is evidence of geometry response, not artistic or perceptual quality.
