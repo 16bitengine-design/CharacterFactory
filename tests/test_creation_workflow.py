@@ -467,12 +467,12 @@ def test_create_cross_validates_reusable_motion_actions(tmp_path, monkeypatch):
     }
     library_path = tmp_path / "motion.json"
     library_path.write_text(json.dumps(library), encoding="utf-8")
-    authoring_path = tmp_path / "authoring.json"
+    authoring_path = tmp_path / "grammar.json"
     authoring_path.write_text(json.dumps({
         "schema_version": "1.0", "character_id": "actor", "anatomy_type": "quadruped",
-        "clips": [{"id": "tail", "action_name": "Tail", "category": "gesture", "loop": False,
-                   "frames": [{"frame": 1, "bones": {"body": {"rotation_euler": [0, 0, 0]}},
-                               }, {"frame": 8, "bones": {"body": {"rotation_euler": [0, 0, 0.2]}}}]}]
+        "roles": {"tail": {"bone": "body", "channel": "rotation_euler", "axis": 2, "amplitude": 0.2}},
+        "intents": [{"id": "tail", "action_name": "Tail", "category": "gesture",
+                     "pattern": "pulse", "roles": ["tail"], "duration_frames": 8, "samples": 3}]
     }), encoding="utf-8")
     config = tmp_path / "create.json"
     config.write_text(json.dumps({
@@ -480,7 +480,7 @@ def test_create_cross_validates_reusable_motion_actions(tmp_path, monkeypatch):
         "reconstruction": {"model_id": "mock", "model_license": "test",
                            "allow_unreviewed_reference": True},
         "rigging": {"spec": "rig.json", "generate_weights": True},
-        "motion_authoring": {"manifest": "authoring.json", "blender": "blender"},
+        "motion_grammar": {"manifest": "grammar.json", "blender": "blender"},
         "motion_library": {"manifest": "motion.json", "blender": "blender"}
     }), encoding="utf-8")
 
@@ -533,6 +533,8 @@ def test_create_cross_validates_reusable_motion_actions(tmp_path, monkeypatch):
     result = run_creation_workflow(tmp_path / "run", input_path=source, config_path=config)
     stages = {item["stage"]: item for item in result["stages"]}
     assert stages["anatomy_specific_motion_authoring"]["status"] == "completed"
+    assert stages["anatomy_specific_motion_authoring"]["generation_mode"] == "semantic_role_grammar"
+    assert result["artifacts"]["generated_motion_authoring_manifest"].endswith("generated-motion-authoring.json")
     assert result["artifacts"]["motion_authoring_blend"].endswith("actor-motion.blend")
     assert stages["reusable_motion_library"]["status"] == "completed"
     assert stages["reusable_motion_library"]["validated_clip_count"] == 4
