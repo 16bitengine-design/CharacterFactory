@@ -9,9 +9,17 @@
 - [x] Core Python tests in GitHub Actions.
 - [x] Validated rig-specification schema and procedural Blender armature hierarchy builder.
 
+## Dual-engine foundation — architecture defined; adapter work pending
+- [x] Adopt Blender and Bloodshot as complementary, capability-selected engines.
+- [x] Define Blender character-authoring and Bloodshot shot/performance responsibilities.
+- [ ] Add Bloodshot installation/version/platform probe and provider adapter.
+- [ ] Prove GLB/glTF actor interchange with a skinned, animated fixture and facial morph targets where supported.
+- [ ] Test hierarchy, skinning, animation, morph targets, materials, scale and coordinate conventions; report unsupported features explicitly.
+- [ ] Add deterministic Bloodshot render and audio-QA smoke tests on a supported Linux worker.
+
 ## Next: authored actor validation
 - [ ] Improve skin-weight quality checks beyond minimum vertex-group assignment.
-- [ ] Validate action-library coverage, naming, looping metadata, and useful keyframes.
+- [ ] Validate action-library coverage, naming, looping metadata, and useful keyframes across Blender and Bloodshot hand-offs.
 - [ ] Validate facial expression controls and semantic viseme quality.
 - [ ] Add export round-trip checks in Blender for GLB and FBX.
 
