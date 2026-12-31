@@ -137,7 +137,7 @@ With Blender installed, run a synthetic headless integration test of weighted de
 character-factory blender-smoke-test --blender blender --report build/blender-rig-smoke-test.json
 ```
 
-The command creates test meshes, builds a rig through the same Blender builder used by `blender-build-rig`, poses a bone and verifies that the weighted body and rigid eye both move. It records the Blender version and measured displacements in JSON. This verifies Blender API behaviour for a small synthetic fixture only; it is not a certificate of realistic anatomical skinning or a complete actor. GitHub Actions runs this fixture in a separate Blender-enabled job and uploads its JSON report; the ordinary Python unit-test job remains independent.
+The command creates a test actor with lower, upper and head bones, checks that both lower and upper bones influence and deform the weighted body, and verifies that a rigid eye follows its parent bone. It then exports the actor to GLB, imports it into a clean Blender scene, and checks that the armature, skinned body, bone names and vertex groups survive. The JSON report records Blender version and measured displacements. This is a synthetic interchange test, not a certificate of realistic anatomical skinning or complete actor fidelity. GitHub Actions runs it in a Blender-enabled job and uploads the report.
 \n## Design principles
 
 - Support humans, animals, machines, multi-limbed, winged, serpentine, and abstract anatomy.
