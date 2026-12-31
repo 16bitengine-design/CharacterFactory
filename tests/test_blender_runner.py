@@ -104,3 +104,10 @@ def test_rig_builder_rejects_empty_bone_allowlist(tmp_path: Path):
             str(executable), tmp_path / "build_rig.py", tmp_path / "rig.json",
             tmp_path / "actor.blend", allowed_bones=[],
         )
+
+
+def test_blender_rig_script_is_valid_python():
+    from pathlib import Path
+
+    script = Path(__file__).resolve().parents[1] / "blender" / "build_rig.py"
+    compile(script.read_text(encoding="utf-8"), str(script), "exec")
