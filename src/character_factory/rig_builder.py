@@ -19,7 +19,8 @@ def build_rig_command(
     input_glb: Path | None = None, input_blend: Path | None = None,
     allowed_bones: list[str] | None = None, mesh_config: Path | None = None,
 ) -> list[str]:
-    executable = shutil.which(blender) if not Path(blender).exists() else blender
+    candidate = Path(blender)
+    executable = str(candidate) if candidate.is_file() else shutil.which(blender)
     if not executable:
         raise FileNotFoundError(f"Blender executable not found: {blender}")
     command = [
