@@ -33,3 +33,41 @@ def test_runner_rejects_incomplete_report(tmp_path, monkeypatch):
     monkeypatch.setattr("character_factory.blender_smoke_test.subprocess.run", lambda *a, **k: type("P", (), {"returncode": 0})())
     with pytest.raises(RuntimeError, match="missing passing runtime checks"):
         run_rig_smoke_test(report)
+
+
+def test_runner_accepts_complete_multibone_roundtrip_report(tmp_path, monkeypatch):
+    report = tmp_path / "report.json"
+    required = {
+        "weighted_body_has_armature_modifier",
+        "weighted_body_vertices_have_normalized_weights",
+        "lower_and_upper_bones_both_influence_body",
+        "lower_bone_pose_deforms_body",
+        "upper_bone_pose_deforms_body",
+        "rigid_eye_is_bone_parented",
+        "rigid_eye_has_no_armature_modifier",
+        "rigid_eye_moves_under_pose",
+        "glb_export_created_nonempty_file",
+        "glb_roundtrip_restored_armature",
+        "glb_roundtrip_restored_skinned_body",
+        "glb_roundtrip_preserved_bone_names",
+        "glb_roundtrip_preserved_vertex_groups",
+    }
+    report.write_text(json.dumps({
+        "status": "passed",
+        "checks": {name: True for name in required},
+    }), encoding="utf-8")
+    monkeypatch.setattr("character_factory.blender_smoke_test.shutil.which", lambda name: "/fake/blender")
+    monkeypatch.setattr("character_factory.blender_smoke_test.subprocess.run", lambda *a, **k: type("P", (), {"returncode": 0})())
+    assert run_rig_smoke_test(report) == 0
+
+
+def test_runner_rejects_failed_roundtrip_check(tmp_path, monkeypatch):
+    report = tmp_path / "report.json"
+    report.write_text(json.dumps({
+        "status": "passed",
+        "checks": {"glb_roundtrip_restored_skinned_body": False},
+    }), encoding="utf-8")
+    monkeypatch.setattr("character_factory.blender_smoke_test.shutil.which", lambda name: "/fake/blender")
+    monkeypatch.setattr("character_factory.blender_smoke_test.subprocess.run", lambda *a, **k: type("P", (), {"returncode": 0})())
+    with pytest.raises(RuntimeError, match="missing passing runtime checks"):
+        run_rig_smoke_test(report)
