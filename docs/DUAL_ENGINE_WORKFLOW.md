@@ -64,6 +64,15 @@ Build two separate, explicitly reported tests:
 
 Only add a combined Blender-actor hand-off after a real fixture demonstrates hierarchy, skin weights, animation, morph targets/visemes, materials, scale and coordinate conventions. Report every preserved, transformed, unsupported and untested feature separately. Passing a static geometry fixture is not the gate for production animation.
 
+## Upstream implementation references
+
+These links are pinned to the Bloodshot development source inspected for this boundary; re-check them when updating the adapter because the project is pre-1.0:
+
+- [Generic glTF importer](https://github.com/anomalyco/bloodshot/blob/dev/src/geometry/io/gltf3d.blood) — the `GlbAttributes` declaration and `glb_local` skin rejection define the current static-scene limitation.
+- [Performance Studio guide](https://github.com/anomalyco/bloodshot/blob/dev/scripts/performance/README.md) — documents `capture.glb`, `capture.motion`, and the Mixamo T-pose FBX mannequin route.
+- [Mannequin rebinding implementation](https://github.com/anomalyco/bloodshot/blob/dev/src/character/mesh/mannequin.blood) — maps Mixamo bones and weights to the fixed carry rig.
+- [Carry-rig joint vocabulary](https://github.com/anomalyco/bloodshot/blob/dev/src/character/rig/performance_rig.blood) — declares the 22 named motion joints.
+
 ## Sources of truth
 
 - Character identity, stable IDs, provenance and stage status: CharacterFactory manifest.
