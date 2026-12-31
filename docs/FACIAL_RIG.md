@@ -82,7 +82,8 @@ Example provider options file:
   "command": "align",
   "executable": "mfa",
   "phone_tier": "phones",
-  "timeout_seconds": 1800
+  "timeout_seconds": 1800,
+  "num_jobs": 1
 }
 ```
 
