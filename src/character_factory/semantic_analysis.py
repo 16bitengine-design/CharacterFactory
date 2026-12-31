@@ -51,13 +51,16 @@ def validate_provider_result(result: Any, reference_ids: set[str]) -> dict[str, 
         evidence = item.get("evidence_type")
         confidence = item.get("confidence")
         sources = item.get("source_reference_ids")
+        scope = item.get("scope")
         if not isinstance(feature, str) or not feature.strip() or not isinstance(value, str) or not value.strip():
             raise SemanticAnalysisError(f"Observation {index} requires non-empty feature and value strings.")
         if evidence not in {"observed", "inferred", "unknown"}:
             raise SemanticAnalysisError(f"Observation {index} evidence_type must be observed, inferred or unknown.")
         if isinstance(confidence, bool) or not isinstance(confidence, (int, float)) or not 0 <= confidence <= 1:
             raise SemanticAnalysisError(f"Observation {index} confidence must be between 0 and 1.")
-        if not isinstance(sources, list) or not sources or any(source not in reference_ids for source in sources):
+        if scope not in {"identity_invariant", "view_dependent"}:
+            raise SemanticAnalysisError(f"Observation {index} scope must be identity_invariant or view_dependent.")
+        if not isinstance(sources, list) or not sources or any(not isinstance(source, str) or source not in reference_ids for source in sources):
             raise SemanticAnalysisError(f"Observation {index} must cite one or more known source_reference_ids.")
         if evidence == "unknown" and float(confidence) != 0:
             raise SemanticAnalysisError(f"Observation {index}: unknown evidence must have zero confidence.")
@@ -67,9 +70,53 @@ def validate_provider_result(result: Any, reference_ids: set[str]) -> dict[str, 
             "evidence_type": evidence,
             "confidence": float(confidence),
             "source_reference_ids": list(dict.fromkeys(sources)),
+            "scope": scope,
             "uncertainty": str(item.get("uncertainty", "")).strip(),
         })
     return {"observations": validated}
+
+
+
+def check_cross_view_consistency(observations: list[dict[str, Any]]) -> dict[str, Any]:
+    """Flag disagreements in features explicitly declared identity-invariant.
+
+    View-dependent features (for example visible markings or apparent limb
+    overlap) are intentionally not compared across camera views.
+    """
+    grouped: dict[str, list[dict[str, Any]]] = {}
+    for observation in observations:
+        if observation["scope"] == "identity_invariant" and observation["evidence_type"] != "unknown":
+            grouped.setdefault(observation["feature"].casefold(), []).append(observation)
+    conflicts = []
+    for feature, items in grouped.items():
+        values: dict[str, list[dict[str, Any]]] = {}
+        for item in items:
+            values.setdefault(" ".join(item["value"].casefold().split()), []).append(item)
+        if len(values) > 1:
+            conflicts.append({
+                "feature": feature,
+                "alternatives": [
+                    {
+                        "value": entries[0]["value"],
+                        "source_reference_ids": sorted({source for entry in entries for source in entry["source_reference_ids"]}),
+                    }
+                    for entries in values.values()
+                ],
+                "resolution": "human_or_provider_review_required",
+            })
+    return {
+        "status": "conflicts_found" if conflicts else "consistent",
+        "conflict_count": len(conflicts),
+        "conflicts": conflicts,
+        "policy": "Only provider-declared identity_invariant features are compared. View-dependent features are not treated as contradictions.",
+    }
+
+
+def assert_semantics_ready(brief: dict[str, Any]) -> None:
+    """Prevent unresolved identity conflicts from entering reconstruction."""
+    analysis = brief.get("semantic_analysis", {})
+    if analysis.get("status") != "completed" or analysis.get("consistency", {}).get("conflicts"):
+        raise SemanticAnalysisError("Semantic analysis is not ready for reconstruction: resolve cross-view identity conflicts first.")
 
 
 def run_semantic_analysis(brief_path: str | Path, provider_name: str) -> dict[str, Any]:
@@ -88,13 +135,16 @@ def run_semantic_analysis(brief_path: str | Path, provider_name: str) -> dict[st
     provider = _load_provider(provider_name)
     result = provider.analyze(brief)
     validated = validate_provider_result(result, reference_ids)
+    consistency = check_cross_view_consistency(validated["observations"])
     brief["semantic_analysis"] = {
-        "status": "completed",
+        "status": "completed" if not consistency["conflicts"] else "needs_review",
+        "consistency": consistency,
         "provider": provider_name,
         "observations": validated["observations"],
         "observation_count": len(validated["observations"]),
         "evidence_policy": "Every observation is attributed to supplied references; inferred and unknown features remain explicitly distinguished.",
     }
+    brief["analysis_status"] = "semantic_analysis_complete" if not consistency["conflicts"] else "needs_review"
     for reference in brief["references"]:
         reference["semantic_observations"] = [
             observation for observation in validated["observations"]
