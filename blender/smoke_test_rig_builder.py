@@ -378,7 +378,8 @@ def run(output_path: Path):
             "facial_custom_property_controls_drive_geometry": True,
             "phoneme_timeline_creates_blender_actions": True,
             "applied_lipsync_action_animates_facial_geometry": True,
-            "dialogue_audio_attached_to_blender_timeline": True,\n            "dialogue_audio_hash_mismatch_is_rejected": True,
+            "dialogue_audio_attached_to_blender_timeline": True,
+            "dialogue_audio_hash_mismatch_is_rejected": True,
         },
         "measurements": {
             "lower_bone_max_vertex_displacement": lower_motion,
