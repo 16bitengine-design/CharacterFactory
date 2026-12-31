@@ -49,3 +49,9 @@ def test_runs_provider_and_persists_validated_alignment(tmp_path, monkeypatch):
     assert result["audio"]["sha256"]
     assert result["provider"]["name"] == "fixture"
     assert json.loads(output.read_text())["phonemes"][0]["symbol"] == "M"
+
+def test_rejects_alignment_output_overwriting_audio(tmp_path, monkeypatch):
+    audio = tmp_path / "voice.wav"
+    audio.write_bytes(b"audio")
+    with pytest.raises(PhonemeAlignerError, match="overwrite the audio"):
+        run_phoneme_aligner(audio, "actor-1", "fixture", audio)
