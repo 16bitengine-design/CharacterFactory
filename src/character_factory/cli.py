@@ -40,6 +40,10 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="character-factory")
     commands = parser.add_subparsers(dest="command", required=True)
 
+    intake_cmd = commands.add_parser("intake", help="safely ingest files, folders or ZIP bundles")
+    intake_cmd.add_argument("source", type=Path)
+    intake_cmd.add_argument("--workspace", type=Path, required=True)
+
     validate = commands.add_parser("validate", help="validate a character manifest")
     validate.add_argument("manifest", type=Path)
 
@@ -65,6 +69,15 @@ def main(argv: list[str] | None = None) -> int:
     bloodshot.add_argument("--launcher", default=None, help="Optional path to scripts/bloodshot or scripts/bloodshot.cmd")
 
     args = parser.parse_args(argv)
+    if args.command == "intake":
+        try:
+            from character_factory.intake import intake
+            report = intake(args.source, args.workspace)
+            print(json.dumps(report, indent=2, ensure_ascii=False))
+            return 0
+        except (OSError, ValueError) as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 2
     if args.command == "inspect-glb":
         try:
             from character_factory.glb_inspector import inspect_glb, check_requirements
