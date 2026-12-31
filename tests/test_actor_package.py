@@ -46,7 +46,8 @@ def _fixture(tmp_path):
             {"id": "eye-wide", "feature_id": "eyes", "target_type": "shape_key", "target": "EyeWide", "min": 0, "max": 1, "neutral": 0}
         ],
         "expressions": [{"id": "alert", "pose": {"jaw-open": 0.2, "eye-wide": 1}}],
-        "visemes": {"closed": {"jaw-open": 0}, "open": {"jaw-open": 1}, "wide": {"jaw-open": 0.7}, "rounded": {"jaw-open": 0.4}, "teeth": {"jaw-open": 0.15}},\n        "phoneme_map": {"M": "closed", "AA": "open", "IY": "wide", "UW": "rounded", "F": "teeth"},
+        "visemes": {"closed": {"jaw-open": 0}, "open": {"jaw-open": 1}, "wide": {"jaw-open": 0.7}, "rounded": {"jaw-open": 0.4}, "teeth": {"jaw-open": 0.15}},
+        "phoneme_map": {"M": "closed", "AA": "open", "IY": "wide", "UW": "rounded", "F": "teeth"},
         "symmetry": {"control_pairs": []}
     }
     (root / files["facial_rig"]).write_text(json.dumps(facial), encoding="utf-8")
