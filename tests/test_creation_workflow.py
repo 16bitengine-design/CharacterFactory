@@ -1,6 +1,8 @@
 import json
 from pathlib import Path
 
+import pytest
+
 from character_factory.creation_workflow import run_creation_workflow, WorkflowError
 
 
@@ -12,8 +14,8 @@ def test_prompt_workflow_writes_integrated_report(tmp_path):
     assert result["capability_policy"]["actor_ready"] is False
     stages = {item["stage"]: item for item in result["stages"]}
     assert stages["audio_phoneme_alignment"]["status"] == "blocked"
-    assert stages["viseme_timeline_compilation"]["status"] == "not_started"
-    assert stages["blender_lipsync_action_generation"]["status"] == "not_started"
+    assert stages["viseme_timeline_compilation"]["status"] == "blocked"
+    assert stages["blender_lipsync_action_generation"]["status"] == "blocked"
     assert (tmp_path / "run" / "design-brief.json").is_file()
     assert json.loads((tmp_path / "run" / "creation-workflow.json").read_text())["workflow"] == "character_creation"
 
@@ -305,3 +307,123 @@ def test_create_runs_configured_anatomy_specific_rigging_and_export(tmp_path, mo
     assert stages["anatomy_rigging_and_skinning"]["anatomy_type"] == "quadruped"
     assert stages["anatomy_rigging_and_skinning"]["skinning_quality"] == "heuristic_needs_visual_deformation_review"
     assert result["artifacts"]["rigged_glb"].endswith("test-actor-rigged.glb")
+
+
+
+def test_create_runs_configured_facial_and_lipsync_pipeline(tmp_path, monkeypatch):
+    import base64
+    from character_factory import hunyuan3d_provider, rig_builder, rig_export
+    from character_factory import blender_facial, phoneme_aligner, lipsync, blender_lipsync
+
+    source = tmp_path / "actor.png"
+    source.write_bytes(base64.b64decode(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/pXcAAAAASUVORK5CYII="
+    ))
+    rig_spec = tmp_path / "rig.json"
+    rig_spec.write_text(json.dumps({
+        "schema_version": "1.0", "character_id": "actor", "anatomy_type": "avian",
+        "bones": [
+            {"name": "root", "parent": None, "head": [0, 0, 0], "tail": [0, 0, 0.2], "deform": False},
+            {"name": "body", "parent": "root", "head": [0, 0, 0.2], "tail": [0, 0, 1]}
+        ]
+    }), encoding="utf-8")
+    facial_manifest = {
+        "schema_version": "1.0", "character_id": "actor",
+        "anatomy": {"family": "avian"},
+        "features": [{"id": "beak", "type": "beak"}],
+        "controls": [{"id": "aperture", "feature_id": "beak", "target_type": "bone",
+                      "target": "BeakLower", "min": 0, "max": 1, "neutral": 0}],
+        "expressions": [{"id": "curious", "pose": {"aperture": 0.2}}],
+        "visemes": {"closed": {"aperture": 0}, "open": {"aperture": 1},
+                    "wide": {"aperture": 0.7}, "rounded": {"aperture": 0.4},
+                    "teeth": {"aperture": 0.1}},
+        "phoneme_map": {"M": "closed", "AA": "open"}
+    }
+    facial_path = tmp_path / "facial.json"
+    facial_path.write_text(json.dumps(facial_manifest), encoding="utf-8")
+    audio_path = tmp_path / "dialogue.wav"
+    audio_path.write_bytes(b"mock-audio")
+    config = tmp_path / "create.json"
+    config.write_text(json.dumps({
+        "schema_version": "1.0",
+        "reconstruction": {"model_id": "mock", "model_license": "test",
+                           "allow_unreviewed_reference": True},
+        "rigging": {"spec": "rig.json", "generate_weights": True},
+        "facial_rig": {"manifest": "facial.json"},
+        "lipsync": {"audio": "dialogue.wav", "provider": "fake-aligner",
+                    "fps": 24, "blend_frames": 2}
+    }), encoding="utf-8")
+
+    def fake_reconstruct(image_path, output_dir, **kwargs):
+        output_dir.mkdir(parents=True)
+        model = output_dir / "mesh.glb"
+        model.write_bytes(b"glb")
+        manifest = output_dir / "manifest.json"
+        manifest.write_text("{}", encoding="utf-8")
+        return {"model": str(model), "manifest": str(manifest), "inspection": {}}
+
+    def fake_rig(spec_path, output_path, **kwargs):
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        output_path.write_bytes(b"blend")
+        output_path.with_suffix(".rig-report.json").write_text(json.dumps({
+            "status": "succeeded", "anatomy_type": "avian", "bone_count": 2
+        }), encoding="utf-8")
+        return 0
+
+    def fake_export(blend_file, output_glb, **kwargs):
+        Path(output_glb).parent.mkdir(parents=True, exist_ok=True)
+        Path(output_glb).write_bytes(b"rigged-glb")
+        report = Path(output_glb).with_suffix(".export-report.json")
+        report.write_text("{}", encoding="utf-8")
+        return {"glb": str(output_glb), "report": str(report), "inspection": {},
+                "status": "structural_skin_export_passed_needs_deformation_review"}
+
+    def fake_facial(blend_file, manifest, report_path, blender="blender"):
+        report_path.parent.mkdir(parents=True, exist_ok=True)
+        report_path.write_text("{}", encoding="utf-8")
+        return {"status": "passed", "neutral_state_restored": True}
+
+    def fake_align(audio, character_id, provider, output, options):
+        Path(output).parent.mkdir(parents=True, exist_ok=True)
+        Path(output).write_text("{}", encoding="utf-8")
+        return {"phonemes": [{"symbol": "M"}, {"symbol": "AA"}],
+                "audio": {"duration_seconds": 1.0}}
+
+    def fake_compile(alignment, facial, output, fps, blend_frames):
+        Path(output).parent.mkdir(parents=True, exist_ok=True)
+        Path(output).write_text("{}", encoding="utf-8")
+        return {"cue_count": 2, "anatomy_family": "avian"}
+
+    def fake_apply(blend, timeline, facial, output, report, blender="blender", replace_active_action=False):
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_bytes(b"lip-sync blend")
+        report.write_text("{}", encoding="utf-8")
+        return {"actions": [{"name": "CF_LIPSYNC"}], "audio": {"attached": True}}
+
+    monkeypatch.setattr(hunyuan3d_provider, "reconstruct_image_to_3d", fake_reconstruct)
+    monkeypatch.setattr(rig_builder, "run_rig_build", fake_rig)
+    monkeypatch.setattr(rig_export, "run_rigged_glb_export", fake_export)
+    monkeypatch.setattr(blender_facial, "run_facial_validation", fake_facial)
+    monkeypatch.setattr(phoneme_aligner, "run_phoneme_aligner", fake_align)
+    monkeypatch.setattr(lipsync, "compile_lipsync_files", fake_compile)
+    monkeypatch.setattr(blender_lipsync, "run_lipsync_application", fake_apply)
+
+    result = run_creation_workflow(tmp_path / "run", input_path=source, config_path=config)
+    stages = {item["stage"]: item for item in result["stages"]}
+    assert stages["facial_rig_and_viseme_manifest"]["status"] == "completed"
+    assert stages["audio_phoneme_alignment"]["status"] == "completed"
+    assert stages["viseme_timeline_compilation"]["status"] == "completed"
+    assert stages["blender_lipsync_action_generation"]["status"] == "completed"
+    assert stages["deformation_facial_motion_and_lipsync_qa"]["status"] == "completed"
+    assert result["capability_policy"]["actor_ready"] is False
+    assert Path(result["artifacts"]["lipsync_blend"]).is_file()
+
+
+def test_create_rejects_lipsync_without_audio_file(tmp_path):
+    config = tmp_path / "create.json"
+    config.write_text(json.dumps({
+        "schema_version": "1.0",
+        "lipsync": {"audio": "missing.wav", "provider": "not-installed"}
+    }), encoding="utf-8")
+    with pytest.raises(WorkflowError, match="audio is missing"):
+        run_creation_workflow(tmp_path / "run", prompt="A singing mechanical moth", config_path=config)
