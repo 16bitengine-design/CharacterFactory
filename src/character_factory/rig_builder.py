@@ -15,6 +15,7 @@ def build_rig_command(
     mesh_name: str = "", armature_name: str = "CharacterFactory_Rig",
     generate_weights: bool = False, max_influences: int = 4,
     falloff_power: float = 2.0, max_distance: float | None = None,
+    input_glb: Path | None = None, input_blend: Path | None = None,
 ) -> list[str]:
     executable = shutil.which(blender) if not Path(blender).exists() else blender
     if not executable:
@@ -26,6 +27,10 @@ def build_rig_command(
     ]
     if mesh_name:
         command.extend(["--mesh-name", mesh_name])
+    if input_glb is not None:
+        command.extend(["--input-glb", str(input_glb.resolve())])
+    if input_blend is not None:
+        command.extend(["--input-blend", str(input_blend.resolve())])
     if generate_weights:
         command.extend([
             "--generate-weights",
@@ -42,12 +47,19 @@ def run_rig_build(
     mesh_name: str = "", armature_name: str = "CharacterFactory_Rig",
     generate_weights: bool = False, max_influences: int = 4,
     falloff_power: float = 2.0, max_distance: float | None = None,
+    input_glb: Path | None = None, input_blend: Path | None = None,
 ) -> int:
+    if input_glb is not None and input_blend is not None:
+        raise ValueError("Choose only one source: input_glb or input_blend.")
+    for source in (input_glb, input_blend):
+        if source is not None and not source.is_file():
+            raise FileNotFoundError(f"Blender mesh source not found: {source}")
     raw: Any = json.loads(spec_path.read_text(encoding="utf-8"))
     validate_rig_spec(raw)
     script = Path(__file__).resolve().parents[2] / "blender" / "build_rig.py"
     command = build_rig_command(
         blender, script, spec_path, output_path, mesh_name, armature_name,
         generate_weights, max_influences, falloff_power, max_distance,
+        input_glb, input_blend,
     )
     return subprocess.run(command, check=False).returncode
