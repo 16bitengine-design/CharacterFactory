@@ -167,3 +167,12 @@ The inference server, model weights, GPU compute and dependencies must be instal
 **License gate:** The Hunyuan3D-2 publishes the Tencent Hunyuan 3D 2.0 Community License Agreement. The current text defines a territory excluding the EU, UK and South Korea; sets redistribution and hosted-service disclosure conditions; and requires a separate license request when the stated monthly-active-user threshold exceeds one million. Do not describe it as an unrestricted permissive license or as a blanket non-commercial-only license. Check the exact current agreement, checkpoint terms and third-party dependencies for the intended use. The output manifest always sets `license_status` to `review_required`; a supplied license string is provenance, not permission. See the [official repository](https://github.com/Tencent-Hunyuan/Hunyuan3D-2), [API guide](https://github.com/Tencent-Hunyuan/Hunyuan3D-2/blob/main/docs/source/started/api.md), and [license text](https://github.com/Tencent-Hunyuan/Hunyuan3D-2/blob/main/LICENSE).
 
 The resulting GLB is only a reconstruction candidate. A single image cannot expose hidden anatomy; inspect geometry from all angles and compare against approved references. The adapter does not produce a skeleton, skin weights, facial controls, visemes, actions or lip-sync. The next stage is Blender-based mesh preparation and anatomy-specific rigging.
+
+
+## Configured one-prompt generation
+
+The `create` command accepts an optional `--config` JSON file. The example at `examples/create-config.example.json` defines the ComfyUI API workflow, positive/negative prompt node IDs, optional server address and timeouts, plus a reference-conditioned turnaround workflow. Relative workflow paths are resolved relative to the config file.
+
+With this configuration, `character-factory create --prompt "..." --config create-config.json` generates and stores a concept image, then generates the configured turnaround views using that concept as the reference. The workflow report records all generated paths and evidence manifests.
+
+This does not silently approve model output. The generated concept and views remain behind an explicit review gate because reference conditioning cannot guarantee identity, anatomy, silhouette or accessory continuity. No 3D reconstruction or actor-ready status is claimed by this stage. A compatible ComfyUI server, API-format workflows, models, custom nodes and compute must already be available.
