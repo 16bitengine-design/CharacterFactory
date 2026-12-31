@@ -54,6 +54,7 @@ def run_rig_smoke_test(report_path: Path, blender: str = "blender") -> int:
         "facial_controls_restore_neutral_state",
         "phoneme_timeline_creates_blender_actions",
         "applied_lipsync_action_animates_facial_geometry",
+        "dialogue_audio_attached_to_blender_timeline",
     }
     checks = report.get("checks")
     if not isinstance(checks, dict) or not required.issubset(checks) or not all(checks[key] is True for key in required):
