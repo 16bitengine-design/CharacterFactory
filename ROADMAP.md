@@ -39,7 +39,7 @@
 ## Next: automated creation from both input modes
 - [ ] Implement manifest source modes for text descriptions and one-or-more 2D reference images.
 - [x] Define an installable semantic vision provider interface with evidence attribution and confidence validation.\n- [x] Add a multi-view identity consistency gate that flags provider-declared invariant-feature conflicts and blocks reconstruction until reviewed.\n- [ ] Add a production vision provider and evaluate identity/anatomy accuracy on multi-view character references.\n- [ ] Build the pipeline orchestrator so both input modes run automatically without manual intermediate stage selection.
-- [ ] Integrate replaceable text-to-design and image-to-3D providers with license/provenance records.
+- [x] Add a Hunyuan3D-compatible image-to-3D HTTP adapter with GLB structure/mesh validation and model-license provenance (geometry only; not actor-ready).\n- [ ] Integrate replaceable text-to-design and additional image-to-3D providers with license/provenance records.
 - [ ] Instantiate rig constraints and connect anatomy-specific rig templates to generated meshes.
 - [ ] Add automated mesh preparation and anatomy-aware skin-weight generation.
 - [ ] Add facial rig generation and anatomy-aware speech mechanisms.
