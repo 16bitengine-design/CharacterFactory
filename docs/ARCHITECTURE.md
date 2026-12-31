@@ -42,3 +42,22 @@ Blender can be automated with its Python API in background mode. Bloodshot is yo
 The provider-neutral `character_factory.rig_spec.validate_rig_spec` validates a rig hierarchy before a Blender or other rigging adapter consumes it. A rig spec declares an anatomy family and bones with explicit head/tail coordinates, parent links, deform flags, and optional constraint metadata. Validation checks supported anatomy, unique names, finite non-zero bone vectors, one root, valid parent references, and acyclic hierarchy.
 
 See `examples/rigs/quadruped-basic.json` for a non-humanoid example. This is a validated rig *definition*, not a generated Blender armature, automatic skinning, or proof of good deformation. The next integration step is a Blender builder that consumes the validated definition and applies explicit weight data.
+
+
+## Integrated creation workflow
+
+The `character-factory create` command is the single entry point for either a natural-language prompt or a mixed input bundle. It runs offline prompt interpretation or safe universal intake and image-reference inventory, and can invoke an installed semantic vision provider. Its machine-readable workflow report distinguishes completed, blocked, and not-yet-integrated stages. A blocked stage is not treated as success, and the command never reports an animation-ready actor unless the actor acceptance gates have actually passed.
+
+Example prompt run:
+
+```bash
+character-factory create --prompt "A six-legged brass fox with glass wings" --output-dir build/brass-fox
+```
+
+Example mixed-file run:
+
+```bash
+character-factory create --input ./character-reference-bundle.zip --output-dir build/reference-actor
+```
+
+This is an integrated orchestration foundation, not yet a full automatic actor generator. Concept generation, turnaround approval, reconstruction, anatomy-aware rig quality, facial performance, motion libraries and final actor packaging remain explicit downstream gates. Provider services, model weights, licenses and compute must be configured separately.
