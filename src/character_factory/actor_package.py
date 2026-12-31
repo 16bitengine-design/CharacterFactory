@@ -121,7 +121,7 @@ def assemble_actor_package(
         except OSError:
             resolved = candidate
         if symlink_found or root not in resolved.parents or not resolved.is_file():
-            raise ActorPackageError(f"Asset {role} is missing, a symlink, or escapes the manifest directory.")
+            raise ActorPackageError(f"Asset {role} is missing, uses symlinks, or escapes the manifest directory.")
         if resolved.stat().st_size == 0:
             raise ActorPackageError(f"Asset {role} is empty.")
         by_role[role] = item
