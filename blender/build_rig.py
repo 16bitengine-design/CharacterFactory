@@ -21,6 +21,7 @@ def parse_args():
     parser.add_argument("--spec", required=True)
     parser.add_argument("--output", required=True)
     parser.add_argument("--mesh-name", default="")
+    parser.add_argument("--mesh-config", help="JSON manifest describing weighted and rigid mesh parts")
     source = parser.add_mutually_exclusive_group()
     source.add_argument("--input-glb", help="Import a reconstructed GLB into the fresh Blender scene")
     source.add_argument("--input-blend", help="Open an existing Blender scene before building the rig")
@@ -109,7 +110,7 @@ def generate_spatial_weights(mesh, rig, spec, max_influences=4, falloff_power=2.
     }
 
 
-def import_mesh_source(input_glb=None, input_blend=None, mesh_name=""):
+def import_mesh_source(input_glb=None, input_blend=None, mesh_name="", allow_multiple=False):
     """Load an optional GLB/Blend source and resolve one target mesh safely."""
     if input_glb:
         source = Path(input_glb).resolve()
@@ -128,6 +129,8 @@ def import_mesh_source(input_glb=None, input_blend=None, mesh_name=""):
         imported = [obj for obj in bpy.data.objects if obj.type == "MESH"]
     else:
         return mesh_name
+    if allow_multiple and not mesh_name:
+        return [obj.name for obj in imported]
     if mesh_name:
         if not any(obj.name == mesh_name for obj in imported):
             raise ValueError("Requested mesh is not part of the loaded source: " + mesh_name)
@@ -139,7 +142,8 @@ def import_mesh_source(input_glb=None, input_blend=None, mesh_name=""):
 
 
 def build(spec, armature_name, mesh_name="", generate_weights=False,
-          max_influences=4, falloff_power=2.0, max_distance=None, allowed_bones=None):
+          max_influences=4, falloff_power=2.0, max_distance=None, allowed_bones=None,
+          mesh_parts=None):
     data = bpy.data.armatures.new(armature_name + "_Data")
     rig = bpy.data.objects.new(armature_name, data)
     bpy.context.collection.objects.link(rig)
@@ -163,26 +167,55 @@ def build(spec, armature_name, mesh_name="", generate_weights=False,
 
     bpy.ops.object.mode_set(mode="OBJECT")
 
-    mesh = bpy.data.objects.get(mesh_name) if mesh_name else None
-    if mesh_name and (mesh is None or mesh.type != "MESH"):
+    mesh = bpy.data.objects.get(mesh_name) if isinstance(mesh_name, str) and mesh_name else None
+    if isinstance(mesh_name, str) and mesh_name and (mesh is None or mesh.type != "MESH"):
         raise ValueError("Requested mesh object was not found or is not a mesh: " + mesh_name)
-    weight_report = None
-    if mesh is not None:
-        world_matrix = mesh.matrix_world.copy()
-        mesh.parent = rig
-        mesh.matrix_world = world_matrix
-        modifier = next((item for item in mesh.modifiers if item.type == "ARMATURE"), None)
-        if modifier is None:
-            modifier = mesh.modifiers.new(name="CharacterFactory_Armature", type="ARMATURE")
-        modifier.object = rig
-        if generate_weights:
-            weight_report = generate_spatial_weights(
-                mesh, rig, spec, max_influences, falloff_power, max_distance, allowed_bones
-            )
-    elif generate_weights:
-        raise ValueError("--generate-weights requires --mesh-name.")
+    weight_reports = {}
+    parts = mesh_parts or ([{"name": mesh_name, "mode": "weighted", "allowed_bones": allowed_bones}] if mesh else [])
+    known_bones = {bone.name for bone in rig.data.bones if bone.use_deform}
+    for part in parts:
+        name = part["name"]
+        obj = bpy.data.objects.get(name)
+        if obj is None or obj.type != "MESH":
+            raise ValueError("Mesh part not found or is not a mesh: " + name)
+        mode = part["mode"]
+        if mode not in {"weighted", "rigid"}:
+            raise ValueError("Mesh part mode must be 'weighted' or 'rigid': " + name)
+        world_matrix = obj.matrix_world.copy()
+        obj.parent = rig
+        if mode == "rigid":
+            attach_bone = part.get("attach_bone")
+            if attach_bone not in known_bones:
+                raise ValueError("Rigid mesh part requires an existing deform attach_bone: " + name)
+            obj.parent_type = "BONE"
+            obj.parent_bone = attach_bone
+            for modifier in [item for item in obj.modifiers if item.type == "ARMATURE"]:
+                obj.modifiers.remove(modifier)
+            obj.matrix_world = world_matrix
+            weight_reports[name] = {"mode": "rigid", "attach_bone": attach_bone, "quality_status": "explicit_rigid_attachment"}
+        else:
+            obj.parent_type = "OBJECT"
+            obj.parent_bone = ""
+            obj.matrix_world = world_matrix
+            modifier = next((item for item in obj.modifiers if item.type == "ARMATURE"), None)
+            if modifier is None:
+                modifier = obj.modifiers.new(name="CharacterFactory_Armature", type="ARMATURE")
+            modifier.object = rig
+            part_allowed = part.get("allowed_bones")
+            if part_allowed is not None:
+                unknown = set(part_allowed) - known_bones
+                if unknown or not part_allowed:
+                    raise ValueError("Invalid allowed_bones for mesh part " + name + ": " + ", ".join(sorted(unknown)))
+            if generate_weights:
+                weight_reports[name] = {"mode": "weighted", **generate_spatial_weights(
+                    obj, rig, spec, max_influences, falloff_power, max_distance, part_allowed
+                )}
+            else:
+                weight_reports[name] = {"mode": "weighted", "skinning_generated": False}
+    if generate_weights and not parts:
+        raise ValueError("--generate-weights requires at least one mesh part.")
 
-    return rig, mesh, weight_report
+    return rig, [bpy.data.objects.get(part["name"]) for part in parts], weight_reports
 
 
 def main():
@@ -192,12 +225,41 @@ def main():
     spec = json.loads(spec_path.read_text(encoding="utf-8"))
     if not isinstance(spec, dict) or not isinstance(spec.get("bones"), list):
         raise ValueError("Invalid rig spec: expected a JSON object with a bones list.")
-    resolved_mesh_name = import_mesh_source(args.input_glb, args.input_blend, args.mesh_name)
-    rig, mesh, weight_report = build(
-        spec, args.armature_name, resolved_mesh_name, args.generate_weights,
-        args.max_influences, args.falloff_power, args.max_distance,
-        [name.strip() for name in args.allowed_bones.split(",") if name.strip()] or None,
-    )
+    mesh_config = None
+    if args.mesh_config:
+        mesh_config_path = Path(args.mesh_config).resolve()
+        mesh_config = json.loads(mesh_config_path.read_text(encoding="utf-8"))
+        if not isinstance(mesh_config, dict) or not isinstance(mesh_config.get("meshes"), list) or not mesh_config["meshes"]:
+            raise ValueError("Mesh config must be an object with a non-empty meshes list.")
+        names = [part.get("name") for part in mesh_config["meshes"] if isinstance(part, dict)]
+        if len(names) != len(mesh_config["meshes"]) or len(set(names)) != len(names) or any(not isinstance(name, str) or not name for name in names):
+            raise ValueError("Mesh config requires unique, non-empty mesh names.")
+        for part in mesh_config["meshes"]:
+            if part.get("mode") not in {"weighted", "rigid"}:
+                raise ValueError("Each mesh part mode must be weighted or rigid.")
+            if part["mode"] == "rigid" and not part.get("attach_bone"):
+                raise ValueError("Rigid mesh parts require attach_bone.")
+            if part["mode"] == "weighted" and part.get("allowed_bones") is not None and (not isinstance(part["allowed_bones"], list) or not part["allowed_bones"]):
+                raise ValueError("Weighted mesh allowed_bones must be a non-empty list.")
+    resolved_mesh_name = import_mesh_source(args.input_glb, args.input_blend, args.mesh_name, allow_multiple=bool(mesh_config))
+    if mesh_config:
+        imported_names = set(resolved_mesh_name)
+        configured_names = {part["name"] for part in mesh_config["meshes"]}
+        missing = configured_names - imported_names
+        if missing:
+            raise ValueError("Mesh config references missing imported mesh(es): " + ", ".join(sorted(missing)))
+        rig, meshes, weight_report = build(
+            spec, args.armature_name, "", args.generate_weights,
+            args.max_influences, args.falloff_power, args.max_distance,
+            None, mesh_config["meshes"],
+        )
+    else:
+        rig, meshes, weight_report = build(
+            spec, args.armature_name, resolved_mesh_name, args.generate_weights,
+            args.max_influences, args.falloff_power, args.max_distance,
+            [name.strip() for name in args.allowed_bones.split(",") if name.strip()] or None,
+        )
+    mesh = meshes[0] if len(meshes) == 1 else None
     output_path.parent.mkdir(parents=True, exist_ok=True)
     bpy.ops.wm.save_as_mainfile(filepath=str(output_path))
     report = {
@@ -207,6 +269,7 @@ def main():
         "armature": rig.name,
         "bone_count": len(rig.data.bones),
         "mesh_attached": mesh.name if mesh else None,
+        "mesh_parts": [{"name": obj.name, "mode": next((part["mode"] for part in mesh_config["meshes"] if part["name"] == obj.name), "weighted")} for obj in meshes],
         "input_glb": str(Path(args.input_glb).resolve()) if args.input_glb else None,
         "input_blend": str(Path(args.input_blend).resolve()) if args.input_blend else None,
         "skinning_generated": weight_report is not None,
