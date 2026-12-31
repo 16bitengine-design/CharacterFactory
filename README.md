@@ -340,3 +340,26 @@ The integrated `create` config accepts:
 ```
 
 The workflow runs this stage after rigging (and after lip-sync if configured), preserves the source project, writes a new Blender project and records the created action inventory. It refuses to overwrite an existing action name and fails if a referenced pose bone is missing. The separate `motion_library` manifest can then cross-check these generated actions against declared clip metadata. Keyframe creation and curve inspection do not prove convincing movement, contacts, foot locking, expression readability or audio synchronization; those remain separate runtime/perceptual QA requirements.
+
+
+## Semantic-role motion grammar
+
+For a more automated starter library, CharacterFactory can synthesize bone keyframes from high-level action intents and an explicit semantic role map. A role maps to a real target bone, transform channel, axis, neutral value, amplitude and phase. Intents select roles and choose a deterministic `oscillate` or `pulse` pattern with a duration and sample count.
+
+```bash
+character-factory generate-motion examples/motion-grammar-quadruped.json \
+  --output build/generated-motion-authoring.json
+```
+
+The `create` workflow can run the same generator automatically when configured with:
+
+```json
+{
+  "motion_grammar": {
+    "manifest": "motion-grammar-quadruped.json",
+    "blender": "blender"
+  }
+}
+```
+
+The generated keyframes then flow into the Blender action-authoring stage. This gives the pipeline a deterministic, reproducible path from semantic action intent to real Blender actions, without assuming that every actor has human limbs. The supplied role map is the anatomy contract: CharacterFactory never guesses which bone is a wing, tail, leg, tentacle or mechanical joint. These are starter motions, not physically solved animation. The generator does not yet solve foot contacts, balance, collisions, gait semantics, secondary motion or convincing acting. Review generated actions and run runtime deformation/contact tests before production reuse. The quadruped grammar and matching motion-library metadata are included as examples.
