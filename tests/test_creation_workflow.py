@@ -518,7 +518,7 @@ def test_create_cross_validates_reusable_motion_actions(tmp_path, monkeypatch):
     result = run_creation_workflow(tmp_path / "run", input_path=source, config_path=config)
     stages = {item["stage"]: item for item in result["stages"]}
     assert stages["reusable_motion_library"]["status"] == "completed"
-    assert stages["reusable_motion_library"]["runtime_verified_clip_count"] == 4
+    assert stages["reusable_motion_library"]["validated_clip_count"] == 4
     assert result["artifacts"]["motion_action_validation"].endswith("blender-action-validation.json")
 
 
