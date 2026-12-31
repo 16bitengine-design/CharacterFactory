@@ -121,10 +121,10 @@ With Blender installed:
 character-factory blender-build-rig examples/rigs/quadruped-basic.json --blender blender --output build/quadruped-rig.blend
 ```
 
-This creates the armature and a `.rig-report.json` report. To opt into initial spatial skin weights for a mesh already in the Blender scene, add `--mesh-name BodyMesh --generate-weights`:
+This creates the armature and a `.rig-report.json` report. To import the reconstructed GLB directly and opt into initial spatial skin weights, use `--input-glb` and `--generate-weights`:
 
 ```bash
-character-factory blender-build-rig examples/rigs/quadruped-basic.json --mesh-name BodyMesh --generate-weights --max-influences 4 --falloff-power 2.0 --output build/quadruped-skinned.blend
+character-factory blender-build-rig examples/rigs/quadruped-basic.json --input-glb build/fox-3d/reconstructed-character.glb --generate-weights --max-influences 4 --falloff-power 2.0 --output build/fox-actor.blend
 ```
 
 The weights use nearest deform-bone segment distances and are a starting point only. They do not infer anatomical regions, avoid every joint seam, or guarantee useful deformation. Review and correct weights in Blender, then run deformation probes. See [the Blender rig builder guide](docs/BLENDER_RIG_BUILDER.md).
