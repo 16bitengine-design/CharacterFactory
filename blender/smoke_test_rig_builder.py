@@ -147,6 +147,50 @@ def run(output_path: Path):
     if eye_motion <= 1e-4:
         raise AssertionError(f"Rigid eye geometry did not follow its directly posed head bone (max_vertex_displacement={eye_motion}, parent_type={eye.parent_type}, parent_bone={eye.parent_bone}, head_pose={tuple(rig.pose.bones['head'].rotation_euler)}).")
 
+    # Build and exercise anatomy-neutral facial controls against evaluated geometry.
+    rig.pose.bones["head"].rotation_euler = (0.0, 0.0, 0.0)
+    eye.shape_key_add(name="Basis")
+    squint = eye.shape_key_add(name="EyeSquint")
+    for vertex in squint.data:
+        vertex.co.y -= 0.035
+    bpy.context.view_layer.update()
+    facial_manifest = {
+        "schema_version": "1.0", "character_id": "blender-runtime-smoke-test",
+        "anatomy": {"family": "avian", "articulation": ["beak hinge", "eyelid shape key"]},
+        "features": [{"id": "beak", "type": "beak"}, {"id": "eyelid", "type": "eyelid"}],
+        "controls": [
+            {"id": "beak-open", "feature_id": "beak", "target_type": "bone",
+             "target": "head", "channel": "rotation_euler", "axis": 1,
+             "min": 0.0, "max": 0.25, "neutral": 0.0},
+            {"id": "eye-squint", "feature_id": "eyelid", "target_type": "shape_key",
+             "target": "EyeSquint", "min": 0.0, "max": 1.0, "neutral": 0.0},
+        ],
+        "expressions": [
+            {"id": "curious", "pose": {"beak-open": 0.12, "eye-squint": 0.2}},
+            {"id": "alarmed", "pose": {"beak-open": 0.25, "eye-squint": 0.05}},
+        ],
+        "visemes": {
+            "closed": {"beak-open": 0.0},
+            "open": {"beak-open": 0.25},
+            "wide": {"beak-open": 0.18},
+            "rounded": {"beak-open": 0.10},
+            "teeth": {"beak-open": 0.05},
+        },
+        "symmetry": {"control_pairs": []},
+    }
+    facial_manifest_path = output_path.with_suffix(".facial-manifest.json")
+    facial_report_path = output_path.with_suffix(".facial-validation.json")
+    facial_manifest_path.write_text(json.dumps(facial_manifest, indent=2) + "\n", encoding="utf-8")
+    facial_script = Path(__file__).with_name("validate_facial_rig.py")
+    facial_spec = importlib.util.spec_from_file_location("character_factory_validate_facial_rig", facial_script)
+    facial_module = importlib.util.module_from_spec(facial_spec)
+    facial_spec.loader.exec_module(facial_module)
+    facial_report = facial_module.validate(facial_manifest_path, facial_report_path)
+    if facial_report.get("status") != "passed":
+        raise AssertionError("Blender facial control geometry validation failed: " + str(facial_report.get("errors")))
+    if not facial_report.get("neutral_state_restored"):
+        raise AssertionError("Blender facial controls did not restore their original neutral state.")
+
     # Create a real action using the active Blender version's keyframe API,
     # then inspect its stored F-curves through the same runtime inspector used
     # by the user-facing CLI.
@@ -253,6 +297,9 @@ def run(output_path: Path):
             "action_evaluates_skinned_mesh_deformation": True,
             "action_loop_endpoints_are_continuous": True,
             "configured_foot_contact_has_no_sliding": True,
+            "facial_bone_and_shape_key_controls_deform_geometry": True,
+            "facial_expressions_and_visemes_deform_geometry": True,
+            "facial_controls_restore_neutral_state": True,
         },
         "measurements": {
             "lower_bone_max_vertex_displacement": lower_motion,
@@ -267,6 +314,7 @@ def run(output_path: Path):
         },
         "animation_inspection": animation_report,
         "action_pose_metrics": action_pose_metrics,
+        "facial_validation": facial_report,
         "mesh_parts": part_report,
         "glb_roundtrip_file": str(glb_path),
         "scope": "synthetic Blender API integration fixture; not evidence of production anatomical skinning quality",
