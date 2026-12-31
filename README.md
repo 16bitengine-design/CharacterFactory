@@ -17,7 +17,7 @@ A character is **not complete** just because a mesh and armature exist. Completi
 
 ## Current status
 
-Both text-to-character creation and existing-image-to-character reconstruction are core product routes, converging on one automated actor pipeline. The repository currently validates character manifests and rig specifications, launches Blender to validate/export authored scenes, builds an anatomy-aware Blender armature hierarchy from a rig specification, and provides a Bloodshot source-checkout runner that verifies and renders a named Bloodshot film. The rig builder can attach multiple explicitly declared mesh parts, assigning deformable weighted parts or rigid bone attachments, and can optionally generate normalized spatial weights from nearest deform-bone segments. Mesh-part policies are explicit rather than guessed; spatial weights remain a geometry-only heuristic—not anatomy-aware skinning—and require visual deformation review. The repository now includes a headless Blender action-curve inspector for saved .blend projects; it checks real F-curves, keyframe counts and numeric validity, but does not prove acting quality or deformation. Configured ComfyUI concept/turnaround and Hunyuan3D-compatible reconstruction now run from the integrated orchestrator when services are configured. Reference approval is required by default; an explicit unreviewed override is recorded and cannot bypass identity conflicts. Anatomy-specific rigging, complete end-to-end orchestration and automatic facial-rig generation remain unimplemented. Anatomy-neutral facial-rig manifests can be validated and tested against live Blender geometry. Phoneme timestamps can be supplied by an installed provider; a local Montreal Forced Aligner adapter supports legacy dictionary/acoustic-model bundles and the newer Hugging Face model command. CharacterFactory compiles anatomy-specific viseme timelines, applies them as Blender actions and attaches dialogue audio to the VSE. The MFA adapter has mocked CI coverage but has not yet been exercised against a real installed MFA/model bundle; audio synchronization and perceptual lip-sync quality remain unverified.
+Both text-to-character creation and existing-image-to-character reconstruction are core product routes converging on one actor pipeline. The integrated `create` command can run configured ComfyUI concept/turnaround generation, gated Hunyuan3D-compatible reconstruction, supplied anatomy-specific Blender rigging, supplied anatomy-neutral facial controls, provider-driven phoneme alignment, viseme timeline compilation, Blender lip-sync action generation, and post-lip-sync facial geometry checks. Reusable motion manifests can also be cross-checked against actual Blender action names, frame ranges, curves and keyframe counts; declared loops require runtime endpoint evidence. Spatial skin weights remain heuristic and require visual deformation review. Live ComfyUI/Hunyuan3D/MFA services and models are external dependencies. No live provider inference or perceptual acting-quality certification is implied, and actor packaging remains blocked until independent evidence and recorded human approval satisfy all acceptance checks.
 
 ## Quick start
 
@@ -281,3 +281,19 @@ Add a character-matched facial manifest and, when dialogue is available, a real 
 The facial manifest must match the workflow character ID and declare controls, expression poses, visemes and a phoneme map. The Blender runtime test verifies that each declared control/pose produces measurable evaluated-mesh movement and that the original neutral geometry is restored. Audio alignment requires an installed provider; the optional MFA adapter needs its local executable, transcript and compatible acoustic/dictionary models. The pipeline then compiles anatomy-specific viseme keyframes, applies them as Blender actions, attaches the dialogue audio where supported, and rechecks facial geometry and action-curve evidence.
 
 This validates structural performance evidence, not whether a character's acting looks convincing or speech is perceptually intelligible. Listen to and visually review the rendered performance. Facial controls are supplied per character; CharacterFactory does not yet invent a correct facial rig for arbitrary geometry.
+
+
+## Validate reusable motion libraries
+
+A motion manifest describes reusable Blender actions, anatomy compatibility, frame ranges, required keyframe counts, loop policy and retarget profiles. With a `motion_library` section in the creation config, CharacterFactory validates the manifest and compares every declared clip with the action inventory extracted from the selected Blender project.
+
+```json
+{
+  "motion_library": {
+    "manifest": "motion-library-example.json",
+    "blender": "blender"
+  }
+}
+```
+
+The manifest's `character_id` must match the actor. Every declared `action_name` must exist in the Blender file; frame ranges and minimum keyframe counts must match. If a clip is declared as looping, the action must be assigned to an evaluated owner whose Blender runtime report proves endpoint continuity. Unassigned clips receive structural curve checks only. This stage validates that reusable actions exist and satisfy declared technical gates; it does not generate missing motion, prove artistic quality, or validate cross-anatomy retargeting. See [the example motion manifest](examples/motion-library-example.json).
