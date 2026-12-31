@@ -89,5 +89,18 @@
   },
   "symmetry": {
     "control_pairs": []
+  },
+  "phoneme_map": {
+    "M": "closed",
+    "B": "closed",
+    "P": "closed",
+    "AA": "open",
+    "AH": "open",
+    "IY": "wide",
+    "EH": "wide",
+    "UW": "rounded",
+    "OW": "rounded",
+    "F": "teeth",
+    "V": "teeth"
   }
 }
