@@ -8,7 +8,8 @@ from pathlib import Path
 
 
 def build_rig_smoke_test_command(blender: str, script: Path, report: Path) -> list[str]:
-    executable = shutil.which(blender) if not Path(blender).exists() else blender
+    candidate = Path(blender)
+    executable = str(candidate) if candidate.is_file() else shutil.which(blender)
     if not executable:
         raise FileNotFoundError(f"Blender executable not found: {blender}")
     return [
