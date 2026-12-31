@@ -68,3 +68,23 @@ def test_blender_author_motion_cli_invokes_authoring_runner(tmp_path, monkeypatc
                  "--output", str(output), "--report", str(report)])
     assert code == 0
     assert '"clip_count": 2' in capsys.readouterr().out
+
+
+
+def test_generate_motion_cli_writes_anatomy_role_keyframes(tmp_path, capsys):
+    import json
+    from character_factory.cli import main
+    grammar = tmp_path / "grammar.json"
+    grammar.write_text(json.dumps({
+        "schema_version": "1.0", "character_id": "actor", "anatomy_type": "avian",
+        "roles": {"wing": {"bone": "wing.L", "channel": "rotation_euler",
+                           "axis": 1, "amplitude": 0.4}},
+        "intents": [{"id": "flap", "action_name": "WingFlap", "category": "locomotion",
+                     "pattern": "oscillate", "roles": ["wing"], "duration_frames": 24,
+                     "samples": 9, "cycles": 1, "loop": True}]
+    }), encoding="utf-8")
+    output = tmp_path / "generated.json"
+    code = main(["generate-motion", str(grammar), "--output", str(output)])
+    assert code == 0
+    assert json.loads(output.read_text(encoding="utf-8"))["clips"][0]["action_name"] == "WingFlap"
+    assert '"clip_count": 1' in capsys.readouterr().out
