@@ -139,7 +139,14 @@ def assemble_actor_package(
             if evidence_path.as_posix() not in by_path:
                 raise ActorPackageError(f"Validation evidence is not included in package_files: {value}")
 
-    motion_path = by_path[_safe_relative(by_role["motion_library"]["path"], "Motion library path").as_posix()]\n    try:\n        from character_factory.motion_library import validate_motion_library_file\n        motion_report = validate_motion_library_file(motion_path, character_id)\n    except (OSError, ValueError) as exc:\n        raise ActorPackageError(f"Motion library validation failed: {exc}") from exc\n\n    glb_path = by_path[_safe_relative(by_role["glb_export"]["path"], "GLB export path").as_posix()]
+    motion_path = by_path[_safe_relative(by_role["motion_library"]["path"], "Motion library path").as_posix()]
+    try:
+        from character_factory.motion_library import validate_motion_library_file
+        motion_report = validate_motion_library_file(motion_path, character_id)
+    except (OSError, ValueError) as exc:
+        raise ActorPackageError(f"Motion library validation failed: {exc}") from exc
+
+    glb_path = by_path[_safe_relative(by_role["glb_export"]["path"], "GLB export path").as_posix()]
     try:
         glb_report = inspect_glb(glb_path)
     except (OSError, ValueError) as exc:
@@ -169,7 +176,8 @@ def assemble_actor_package(
         "acceptance": {
             "checks": sorted(REQUIRED_CHECKS),
             "human_review": {"reviewer": review["reviewer"], "reviewed_at": review["reviewed_at"]},
-            "glb_structural_features": glb_report["features"],\n            "motion_library": motion_report,
+            "glb_structural_features": glb_report["features"],
+            "motion_library": motion_report,
             "limitations": [
                 "Acceptance evidence is supplied by the validation report; package assembly does not independently rerun artistic or performance tests.",
                 "GLB structure checks do not prove visual quality, correct deformation, or playback in every target engine.",
