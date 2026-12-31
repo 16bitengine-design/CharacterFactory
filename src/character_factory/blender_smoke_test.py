@@ -32,10 +32,17 @@ def run_rig_smoke_test(report_path: Path, blender: str = "blender") -> int:
     required = {
         "weighted_body_has_armature_modifier",
         "weighted_body_vertices_have_normalized_weights",
-        "weighted_body_moves_under_pose",
+        "lower_and_upper_bones_both_influence_body",
+        "lower_bone_pose_deforms_body",
+        "upper_bone_pose_deforms_body",
         "rigid_eye_is_bone_parented",
         "rigid_eye_has_no_armature_modifier",
         "rigid_eye_moves_under_pose",
+        "glb_export_created_nonempty_file",
+        "glb_roundtrip_restored_armature",
+        "glb_roundtrip_restored_skinned_body",
+        "glb_roundtrip_preserved_bone_names",
+        "glb_roundtrip_preserved_vertex_groups",
     }
     checks = report.get("checks")
     if not isinstance(checks, dict) or not required.issubset(checks) or not all(checks[key] is True for key in required):
