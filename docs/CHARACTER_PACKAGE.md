@@ -58,7 +58,7 @@ Run the metadata gate independently:
 character-factory validate-motion-library animation/motion-library.json --character-id clockwork-fox
 ```
 
-Package assembly now runs this validator automatically. It rejects missing category coverage, duplicate action names, unverified seamless loops, invalid retarget anatomy and character-ID mismatches. This is a metadata gate; Blender action-curve inspection and actual motion/deformation quality still require runtime tests.
+Package assembly now runs this validator automatically. It rejects missing category coverage, duplicate action names, unverified seamless loops, invalid retarget anatomy and character-ID mismatches. The facial-rig package gate also requires an anatomy-specific phoneme-to-viseme map so the actor is speech-ready. This is a metadata gate; Blender action-curve inspection and actual motion/deformation quality still require runtime tests.
 
 
 ## Blender action-curve runtime inspection
