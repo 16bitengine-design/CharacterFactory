@@ -88,7 +88,11 @@ def run_creation_workflow(
         {"stage": "3d_reconstruction", "status": "not_started", "reason": "Requires an approved reference and configured reconstruction service."},
         {"stage": "mesh_cleanup_and_topology", "status": "not_started", "reason": "No generated mesh is available."},
         {"stage": "anatomy_rigging_and_skinning", "status": "not_started", "reason": "Requires a generated mesh and reviewed anatomy rig specification."},
-        {"stage": "deformation_facial_motion_and_lipsync_qa", "status": "not_started", "reason": "Actor-level controls and performance fixtures are not yet implemented."},
+        {"stage": "facial_rig_and_viseme_manifest", "status": "not_started", "reason": "Anatomy-neutral facial and phoneme-map validators exist, but no generated actor facial rig is available."},
+        {"stage": "audio_phoneme_alignment", "status": "blocked", "reason": "No dialogue audio or installed phoneme/forced-alignment provider was supplied."},
+        {"stage": "viseme_timeline_compilation", "status": "not_started", "reason": "The timeline compiler is implemented but requires validated phoneme timestamps and a character-specific facial rig."},
+        {"stage": "blender_lipsync_action_generation", "status": "not_started", "reason": "The Blender action applier is implemented but requires a saved actor project, facial rig and compiled timeline."},
+        {"stage": "deformation_facial_motion_and_lipsync_qa", "status": "not_started", "reason": "Runtime probes exist, but this run has no generated actor or approved performance evidence."},
         {"stage": "reusable_actor_package", "status": "not_started", "reason": "The actor acceptance gates have not passed."},
     ])
     result = {
@@ -102,7 +106,7 @@ def run_creation_workflow(
         "capability_policy": {
             "completed_means": "The named local stage ran and wrote its declared artifact.",
             "blocked_means": "A required provider, evidence gate or approval is missing.",
-            "not_started_means": "The stage is not yet connected to this orchestrator.",
+            "not_started_means": "The stage or provider exists but this run lacks its required upstream artifact or it is not yet executed by this orchestrator.",
             "actor_ready": False,
         },
         "next_action": "Configure the required vision/design/reconstruction providers and implement the remaining actor stages; do not treat this workflow report as a finished actor.",
