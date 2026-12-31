@@ -86,12 +86,14 @@ def compile_lipsync_timeline(alignment: Any, facial_rig: Any, fps: float = 24.0,
         end_frame = max(start_frame + 1, int(round(float(cue["end_seconds"]) * float(fps))) + 1)
         if index and start_frame < previous_end_frame:
             raise LipSyncError("Phoneme cues collapse into overlapping frame ranges at the selected FPS.")
-        if index and start_frame > previous_end_frame:
+        has_gap = index > 0 and start_frame > previous_end_frame
+        if has_gap:
             events[previous_end_frame + 1] = dict(neutral)
             current_pose = dict(neutral)
         pose = dict(neutral)
         pose.update({key: float(value) for key, value in visemes[viseme].items()})
-        transition_start = max(previous_start_frame if index else 1, start_frame - blend_frames)
+        minimum_transition_frame = previous_end_frame + 1 if has_gap else (previous_start_frame if index else 1)
+        transition_start = max(minimum_transition_frame, start_frame - blend_frames)
         if blend_frames > 0 and transition_start < start_frame:
             events[transition_start] = dict(current_pose)
         events[start_frame] = pose
