@@ -231,7 +231,8 @@ def main(argv: list[str] | None = None) -> int:
             return 2
         try:
             from character_factory.rig_builder import run_rig_build
-            return run_rig_build(args.spec, args.output, args.blender, args.mesh_name, args.armature_name,\n                                 args.generate_weights, args.max_influences, args.falloff_power, args.max_distance)
+            return run_rig_build(args.spec, args.output, args.blender, args.mesh_name, args.armature_name,
+                                 args.generate_weights, args.max_influences, args.falloff_power, args.max_distance)
         except (OSError, ValueError, json.JSONDecodeError) as exc:
             print(f"ERROR: {exc}", file=sys.stderr)
             return 2
