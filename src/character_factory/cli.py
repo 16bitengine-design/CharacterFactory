@@ -124,6 +124,13 @@ def main(argv: list[str] | None = None) -> int:
     animation.add_argument("--blender", default="blender")
     animation.add_argument("--report", type=Path, default=Path("build/blender-animation-validation.json"))
 
+    align_audio = commands.add_parser("align-audio", help="run an installed phoneme/forced-alignment provider")
+    align_audio.add_argument("audio", type=Path)
+    align_audio.add_argument("--character-id", required=True)
+    align_audio.add_argument("--provider", required=True)
+    align_audio.add_argument("--options", type=Path, help="Optional JSON provider options")
+    align_audio.add_argument("--output", type=Path, default=Path("build/phoneme-alignment.json"))
+
     lipsync = commands.add_parser("compile-lipsync", help="compile phoneme timestamps into anatomy-specific facial control keyframes")
     lipsync.add_argument("alignment", type=Path)
     lipsync.add_argument("facial_rig", type=Path)
@@ -284,6 +291,17 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(result, indent=2, ensure_ascii=False))
             return 0
         except (OSError, ValueError, RuntimeError) as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 2
+
+    if args.command == "align-audio":
+        try:
+            from character_factory.phoneme_aligner import run_phoneme_aligner
+            options = json.loads(args.options.read_text(encoding="utf-8")) if args.options else {}
+            result = run_phoneme_aligner(args.audio, args.character_id, args.provider, args.output, options)
+            print(json.dumps(result, indent=2, ensure_ascii=False))
+            return 0
+        except (OSError, ValueError, RuntimeError, json.JSONDecodeError) as exc:
             print(f"ERROR: {exc}", file=sys.stderr)
             return 2
 
