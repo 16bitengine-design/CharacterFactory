@@ -163,10 +163,14 @@ def test_mfa_rejects_unknown_command(tmp_path):
 def test_mfa_rejects_non_finite_timeout(tmp_path):
     audio = tmp_path / "voice.wav"
     audio.write_bytes(b"audio")
+    dictionary = tmp_path / "dict.txt"
+    dictionary.write_text("HELLO HH AH0 L OW1")
+    model = tmp_path / "model.zip"
+    model.write_bytes(b"model")
     with pytest.raises(ValueError, match="timeout_seconds"):
         MontrealForcedAligner().align(
             audio, "actor",
-            {"transcript": "hello", "dictionary": "missing", "acoustic_model": "missing",
+            {"transcript": "hello", "dictionary": str(dictionary), "acoustic_model": str(model),
              "timeout_seconds": float("nan")},
         )
 
