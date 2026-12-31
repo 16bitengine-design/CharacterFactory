@@ -60,3 +60,19 @@ def test_runner_rejects_success_without_report(tmp_path, monkeypatch):
                         lambda *a, **k: type("P", (), {"returncode": 0})())
     with pytest.raises(BlenderAnimationError, match="did not create"):
         run_animation_validation(blend, tmp_path / "missing.json")
+
+def test_report_rejects_assigned_action_with_no_evaluated_movement():
+    action = {"name": "Idle", "status": "passed", "fcurve_count": 3, "keyframe_count": 12,
+              "evaluation": {"status": "passed", "owner_count": 1,
+                             "max_transform_delta": 0.0, "moving_channels": []}}
+    with pytest.raises(BlenderAnimationError, match="no measurable transform change"):
+        validate_animation_report({"schema_version": "1.0", "status": "passed", "actions": [action]})
+
+
+def test_report_allows_unassigned_library_clip_with_structural_evidence():
+    action = {"name": "LibraryWalk", "status": "passed", "fcurve_count": 3, "keyframe_count": 12,
+              "evaluation": {"status": "not_evaluated_no_active_owner", "owner_count": 0,
+                             "max_transform_delta": None, "moving_channels": []}}
+    assert validate_animation_report({"schema_version": "1.0", "status": "passed",
+                                      "actions": [action]})["status"] == "passed"
+
