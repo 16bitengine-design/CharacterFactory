@@ -107,7 +107,7 @@ def test_run_motion_authoring_fails_when_blender_omits_action(tmp_path, monkeypa
     def fake_run(command, check=False):
         output.write_bytes(b"new blend")
         report.write_text(json.dumps({
-            "status": "passed", "character_id": "actor-01",
+            "status": "passed", "character_id": "actor-01", "anatomy_type": "quadruped",
             "created_action_count": 0, "actions": []
         }), encoding="utf-8")
         class Completed:
