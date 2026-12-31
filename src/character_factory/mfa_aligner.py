@@ -55,8 +55,12 @@ class MontrealForcedAligner:
             raise FileNotFoundError(f"Montreal Forced Aligner executable was not found: {executable}")
 
         timeout_seconds = options.get("timeout_seconds", 1800)
-        if isinstance(timeout_seconds, bool) or not isinstance(timeout_seconds, (int, float)) or timeout_seconds <= 0:
+        if isinstance(timeout_seconds, bool) or not isinstance(timeout_seconds, (int, float)) or not math.isfinite(timeout_seconds) or timeout_seconds <= 0:
             raise ValueError("timeout_seconds must be a positive number.")
+
+        num_jobs = options.get("num_jobs", 1)
+        if isinstance(num_jobs, bool) or not isinstance(num_jobs, int) or num_jobs < 1:
+            raise ValueError("num_jobs must be a positive integer.")
 
         with tempfile.TemporaryDirectory(prefix="character-factory-mfa-") as temporary:
             root = Path(temporary)
@@ -66,10 +70,10 @@ class MontrealForcedAligner:
             shutil.copy2(audio_path, corpus / ("utterance" + audio_path.suffix.lower()))
             (corpus / "utterance.lab").write_text(transcript.strip() + "\n", encoding="utf-8")
             if command_name == "align_hf":
-                command = [resolved_executable, "align_hf", "--output_format", output_format,
+                command = [resolved_executable, "align_hf", "--num_jobs", str(num_jobs), "--output_format", output_format,
                            str(corpus), model_id, str(output)]
             else:
-                command = [resolved_executable, command_name, "--output_format", output_format,
+                command = [resolved_executable, command_name, "--num_jobs", str(num_jobs), "--output_format", output_format,
                            str(corpus), str(dictionary_path), str(model_path), str(output)]
             try:
                 completed = subprocess.run(
