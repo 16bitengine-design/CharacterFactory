@@ -57,3 +57,11 @@
 - [ ] Validate target-application compatibility and publish per-format capability reports.
 
 A stage is not marked complete until its outputs exist and its declared validation tests pass. Structural validation alone is not proof of animation quality.
+
+
+## Multi-mesh rigging foundation
+- [x] Add a validated mesh-part manifest with explicit weighted and rigid attachment policies.
+- [x] Process multiple named Blender mesh objects without guessing their roles.
+- [x] Support per-part deform-bone allowlists and rigid bone attachment.
+- [ ] Add automatic mesh-part classification and confidence/evidence reporting.
+- [ ] Add Blender runtime fixtures covering rigid attachment transforms, weighted deformation, and export/re-import behaviour.
