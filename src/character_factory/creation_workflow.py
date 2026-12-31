@@ -89,7 +89,7 @@ def run_creation_workflow(
         {"stage": "mesh_cleanup_and_topology", "status": "not_started", "reason": "No generated mesh is available."},
         {"stage": "anatomy_rigging_and_skinning", "status": "not_started", "reason": "Requires a generated mesh and reviewed anatomy rig specification."},
         {"stage": "facial_rig_and_viseme_manifest", "status": "not_started", "reason": "Anatomy-neutral facial and phoneme-map validators exist, but no generated actor facial rig is available."},
-        {"stage": "audio_phoneme_alignment", "status": "blocked", "reason": "No dialogue audio or installed phoneme/forced-alignment provider was supplied."},
+        {"stage": "audio_phoneme_alignment", "status": "blocked", "reason": "This create invocation has no dialogue-audio input or alignment configuration. The optional MFA adapter requires a local MFA installation, transcript and compatible model assets."},
         {"stage": "viseme_timeline_compilation", "status": "not_started", "reason": "The timeline compiler is implemented but requires validated phoneme timestamps and a character-specific facial rig."},
         {"stage": "blender_lipsync_action_generation", "status": "not_started", "reason": "The Blender action applier is implemented but requires a saved actor project, facial rig and compiled timeline."},
         {"stage": "deformation_facial_motion_and_lipsync_qa", "status": "not_started", "reason": "Runtime probes exist, but this run has no generated actor or approved performance evidence."},
