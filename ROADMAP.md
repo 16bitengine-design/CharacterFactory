@@ -41,7 +41,7 @@
 - [x] Define an installable semantic vision provider interface with evidence attribution and confidence validation.\n- [x] Add a multi-view identity consistency gate that flags provider-declared invariant-feature conflicts and blocks reconstruction until reviewed.\n- [ ] Add a production vision provider and evaluate identity/anatomy accuracy on multi-view character references.\n- [ ] Build the pipeline orchestrator so both input modes run automatically without manual intermediate stage selection.
 - [x] Add a Hunyuan3D-compatible image-to-3D HTTP adapter with GLB structure/mesh validation and model-license provenance (geometry only; not actor-ready).\n- [ ] Integrate replaceable text-to-design and additional image-to-3D providers with license/provenance records.
 - [ ] Instantiate rig constraints and connect anatomy-specific rig templates to generated meshes.
-- [ ] Add automated mesh preparation and anatomy-aware skin-weight generation.
+- [x] Add opt-in nearest-deform-bone spatial skin-weight generation with normalized influences and unweighted-vertex reporting (heuristic only).\n- [ ] Develop anatomy-aware skin-region weighting and deformation-aware automatic correction.
 - [ ] Add facial rig generation and anatomy-aware speech mechanisms.
 - [ ] Add audio-to-viseme timing adapters and playback validation.
 
