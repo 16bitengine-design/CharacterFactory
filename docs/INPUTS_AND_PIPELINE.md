@@ -1,143 +1,169 @@
-# Input modes and automated pipeline
+# CharacterFactory
 
-## Product decision
+**Create once. Rig once. Animate endlessly. Reuse across movies.**
 
-CharacterFactory accepts **files, folders and ZIP bundles containing mixed file types**. Input handling is format-agnostic: supported formats are parsed by adapters; unsupported or unknown formats are still accepted, preserved byte-for-byte, fingerprinted and reported rather than rejected merely because their extension is unfamiliar.
+CharacterFactory is an open-source-first production pipeline for creating reusable digital actors from either a text brief or existing 2D references. Its target deliverable is a documented, validated character package with body and facial controls, speech/lip-sync support, animation-ready actions, and portable exports.
 
-Both character-creation modes remain first-class:
-- `text`: create an original character from written descriptions and supporting documents.
-- `image`: reconstruct a character from one or more supplied 2D reference images.
+## Production stages
 
-A single intake may contain both written briefs and visual references. The intake catalogue gives downstream stages one inventory and provenance record; the design resolver decides which content is relevant.
+1. **2D design** — character brief, identity record, turnaround/reference views, and visual consistency checks.
+2. **3D reconstruction** — image/brief-to-mesh adapter, topology and material checks, and editable source scene.
+3. **Body rigging** — anatomy-specific skeletons, skinning, deformation checks, and retargeting profile.
+4. **Face and speech** — facial controls or morph targets, viseme set, audio-to-viseme timing, and expression library.
+5. **Performance library** — reusable locomotion, gestures, reactions, interaction actions, and animation naming conventions.
+6. **Validation and export** — automated test report plus source and interchange formats.
 
-## Input coverage
+A character is **not complete** just because a mesh and armature exist. Completion requires configured tests for body movement, facial expression, speech/viseme coverage, export, and identity/continuity metadata.
 
-Examples include:
-- Text and structured data: TXT, Markdown, RST, CSV, TSV, JSON, YAML, XML, HTML, source-code and log files.
-- Images: PNG, JPEG, WebP, GIF, BMP, TIFF, SVG, AVIF and HEIC.
-- Documents: PDF, DOC/DOCX, ODT, RTF, PPT/PPTX, XLS/XLSX and EPUB.
-- Audio/video: WAV, MP3, FLAC, OGG, M4A, AAC, MP4, MOV, MKV, WebM and AVI.
-- 3D and scene assets: GLB, glTF, FBX, OBJ, STL, USD/USDZ, BLEND and VRM.
-- Archives: ZIP, including mixed folders of references and documents.
-- Any other file: retained as an opaque input and identified as unknown until a suitable adapter is installed.
+## Current status
 
-This list describes intake recognition and preservation, not a promise that every format already has a semantic parser. DOCX, PPTX, XLSX, ODT and EPUB now have bounded ZIP/XML text or table extraction. WAV technical metadata is extracted with the Python standard library; video metadata is extracted when FFmpeg’s `ffprobe` is installed; GLB 2.0 actor structure is inspected using CharacterFactory’s existing GLB inspector. PDF text extraction is available with the optional `documents` extra (`pip install character-factory[documents]`). Raster image analysis is available with the optional `images` extra (`pip install character-factory[images]`): EXIF-corrected dimensions and aspect ratio, frame count, transparency and visible alpha bounds, a five-colour dominant palette, and a 64-bit average hash for coarse visual similarity checks. These are technical image features, not semantic recognition: the adapter does not identify characters, infer anatomy, read design labels, or reconstruct 3D geometry. Scanned-PDF OCR, semantic image understanding and anatomy recognition, vector SVG interpretation, audio transcription and full FBX/OBJ/USD scene parsing are not yet implemented. Accepting a PDF or DOCX does not yet mean OCR or document-layout extraction is implemented; accepting a GLB does not mean all skinning, animation and material features are supported by every downstream engine.
+Both text-to-character creation and existing-image-to-character reconstruction are core product routes, converging on one automated actor pipeline. The repository currently validates character manifests and rig specifications, launches Blender to validate/export authored scenes, builds an anatomy-aware Blender armature hierarchy from a rig specification, and provides a Bloodshot source-checkout runner that verifies and renders a named Bloodshot film. The rig builder can attach an existing mesh with an Armature modifier, but it does **not** generate skin weights. Text-driven design generation, image-to-3D reconstruction, automatic skinning, end-to-end orchestration, and audio-driven lip-sync remain unimplemented.
 
-## Intake safety and preservation
+## Quick start
 
-The `character-factory intake SOURCE --workspace WORKSPACE` command copies source files into a workspace without modifying them, expands ZIP archives separately, rejects archive path traversal, symbolic links, suspicious compression ratios and oversized bundles, and writes `inputs/intake-report.json`. The report records source path, detected category, MIME guess, size, SHA-256 and parser status. UTF-8 text, CSV and JSON receive bounded previews.
-
-Current safety limits: 512 MiB per file, 2 GiB expanded total, 2,000 files and a 200:1 ZIP compression ratio. Nested archives are not recursively expanded. Password-protected archives and non-ZIP archive formats are preserved but not expanded.
-
-## Character reference inventory
-
-After intake, build a machine-readable inventory of supplied image references:
+Requires Python 3.11 or newer.
 
 ```bash
-character-factory analyze-references inputs/intake-report.json \
-  --workspace ./character-workspace \
-  --character-id clockwork-fox \
-  --output design/reference-brief.json
+python -m venv .venv
+# Windows: .venv\\Scripts\\activate
+# Linux/macOS: source .venv/bin/activate
+python -m pip install -e ".[dev]"
+character-factory validate examples/character-minimal.json
+character-factory inspect-glb build/actor.glb --require-skin --require-animation --require-materials
+pytest
 ```
 
-Optional view labels are supplied explicitly in a JSON file mapping exact intake source names to labels such as front, side, back or detail:
+## Give CharacterFactory one prompt
 
-```json
-{
-  "fox-front.png": "front",
-  "fox-side.png": "side"
-}
-```
-
-Pass that file with `--view-map views.json`. Labels are never guessed from filenames or pixels. The brief carries source hashes, paths and technical image features forward, and marks semantic observations as not analyzed. It does not claim to recognise a character, infer hidden anatomy or generate geometry. Missing image files are listed as skipped; paths that escape the workspace are rejected.
-
-## Shared pipeline
-
-1. **Intake and identity** — catalogue supplied files, assign a stable character ID, record provenance and licenses, and preserve design intent.
-2. **Design resolution** — combine text briefs, documents and the technical reference inventory; use a configured semantic vision provider to analyse identity and anatomy, then flag conflicts and uncertainty. Without that provider, semantic analysis remains explicitly pending.
-3. **3D reconstruction** — produce editable geometry, materials and textures. Prefer multi-view references; flag occluded or inferred anatomy.
-4. **Anatomy and rigging** — select or compose an anatomy-appropriate rig, bind the mesh, build expressive controls, and validate deformation.
-5. **Speech and motion** — prepare visemes or an anatomy-appropriate speech channel, audio timing, reusable actions and retargeting metadata.
-6. **Validation and packaging** — run required checks, export supported formats, and produce a machine-readable report and reusable character package.
-
-## Automation contract
-
-The intended user-facing operation is one pipeline invocation after inputs and provider configuration are available. The orchestrator must not ask the user to manually choose each intermediate stage. It may stop with a clear actionable failure when required input is missing, providers are unavailable, licenses are incompatible, or validation fails. It must never silently downgrade a failed stage to success.
-
-## Input manifest shape
-
-A character manifest declares a primary source mode and references one or more files in the intake workspace. Mixed bundles can contain both text and images; the primary mode selects the creation route while all relevant supporting files remain available to adapters.
-
-## Current implementation boundary
-
-The intake command copies and inventories arbitrary files, safely expands ZIPs, and extracts basic text/CSV/JSON previews. Format-specific PDF/Office/OCR/audio/video/3D parsers, image understanding, text-to-design, image-to-3D reconstruction, automatic complete rigging, and end-to-end orchestration remain separate work. Intake acceptance must never be presented as full semantic support.
-
-
-## Pluggable semantic vision providers
-
-Semantic understanding is a separate, optional stage. Providers are installed as Python entry points in the `character_factory.vision_providers` group. Each entry point must load a zero-argument factory returning an object with `name` and `analyze(brief)`. The provider receives the complete reference inventory, including workspace paths and technical image features, and returns an object with an `observations` array. Each observation must include a non-empty `feature` and `value`, `evidence_type` (`observed`, `inferred` or `unknown`), numeric `confidence` from 0 to 1, and one or more valid `source_reference_ids`. Unknown observations must have zero confidence. Optional `uncertainty` records occlusion or ambiguity.
-
-Run an installed provider against an existing brief:
+Create an inspectable design preview from one natural-language prompt:
 
 ```bash
-character-factory analyze-semantics design/reference-brief.json --provider PROVIDER_NAME
+character-factory prompt-preview "Create a mysterious mechanical fox with six articulated tail segments, glowing turquoise eyes, a brass muzzle, and a small notch in its left ear. Make it cinematic and suitable for a 3D animated film." --output build/fox-design-preview.json
 ```
 
-The command rejects claims without valid source attribution, invalid confidence values, unknown evidence categories and references that do not exist. Results are written atomically to the brief. No vision provider is bundled or silently selected: without an installed provider, semantic analysis remains pending. Provider code is trusted executable code and should only be installed from sources you trust. This interface validates structure and provenance, not whether a model's visual interpretation is artistically correct.
-
-
-## Multi-view identity consistency gate
-
-Vision providers must classify every observation's `scope` as either `identity_invariant` (stable character properties such as species, eye count or core body plan) or `view_dependent` (what is visible from a particular camera angle, including occlusion and visible-side markings). CharacterFactory compares only identity-invariant observations. If different views produce conflicting values for the same invariant feature, the brief is marked `needs_review`, conflicts are attributed to their source references, and the CLI exits with status 1. View-dependent differences are not treated as contradictions. The reconstruction gate `assert_semantics_ready(brief)` refuses briefs with unresolved conflicts. This is a conservative evidence-consistency check, not a claim that the model has correctly recognised the character.
-
-
-## Built-in multi-image vision provider
-
-The repository includes an OpenAI-compatible vision adapter named `openai-compatible`. It submits all reference images together in one request, with their stable reference IDs and explicit view labels. It expects a vision-capable chat-completions model and a server that supports image data URLs and JSON-object responses. No vendor SDK or extra Python dependency is required.
-
-Configure it with environment variables (do not commit API keys):
-
-- `CHARACTER_FACTORY_VISION_BASE_URL`: API base URL; defaults to `https://api.openai.com/v1`. For a local OpenAI-compatible server, use its local `/v1` base URL.
-- `CHARACTER_FACTORY_VISION_MODEL`: required model identifier for a vision-capable model.
-- `CHARACTER_FACTORY_VISION_API_KEY`: optional for local servers; required by hosted services that authenticate with bearer keys.
-- `CHARACTER_FACTORY_VISION_TIMEOUT`: request timeout in seconds; defaults to 120.
-- `CHARACTER_FACTORY_VISION_MAX_IMAGE_BYTES`: per-image limit; defaults to 15 MiB.
-
-Install the repository in editable mode after adding the provider entry point, then configure the environment and run:
+Or read the prompt from a UTF-8 text file:
 
 ```bash
-character-factory analyze-semantics design/reference-brief.json --provider openai-compatible
+character-factory prompt-preview --prompt-file character-prompt.txt --output build/character-design-preview.json
 ```
 
-The adapter validates that each source path resolves inside the workspace, rejects missing/oversized/non-raster inputs and sends images as data URLs. The returned model output is still passed through CharacterFactory's evidence, attribution and cross-view consistency validators. This does not guarantee model accuracy; review conflicts and uncertain anatomy before reconstruction. Hosted inference may incur provider charges. A local server avoids hosted API charges but requires a compatible vision model and sufficient hardware.
+The command prints JSON and optionally saves it. It preserves the exact prompt, creates a structured design brief, records identity constraints, flags unresolved details and outlines the production stages. Anatomy classification is a keyword hint. This is an offline prompt preview, **not** generated concept art, a 3D model or an automatically rigged actor. See [the sample output](examples/prompt-preview-sample.json).
 
+## Generate a real concept image from one prompt
 
-## Generate concept art with ComfyUI
+CharacterFactory can submit one natural-language prompt to a configured ComfyUI server and save the generated image(s) and a JSON design manifest. ComfyUI is open-source software; generation still requires a running server, a compatible workflow, installed model weights and suitable compute. The repository does not bundle a model or promise free hosted GPU capacity.
 
-CharacterFactory includes an optional ComfyUI adapter using the server's documented HTTP API: POST an API-format workflow to `/prompt`, poll `/history/{prompt_id}`, and retrieve generated image bytes from `/view`. The user supplies the exported API workflow and the positive text node ID; no default checkpoint or workflow is assumed because node IDs and installed models vary by setup.
-
-Example:
+Export a workflow from ComfyUI in **API format**, identify the positive text-encoder node ID (usually a CLIPTextEncode node), then run:
 
 ```bash
-character-factory generate-concept "A copper-plated fox automaton with turquoise eyes." \
-  --workflow workflow_api.json --prompt-node 6 \
-  --output-dir build/copper-fox
+character-factory generate-concept "A mysterious mechanical fox with six articulated tail segments, glowing turquoise eyes, a brass muzzle, and a notch in its left ear. Cinematic 3D animated-film character." --workflow workflow_api.json --prompt-node 6 --output-dir build/fox
 ```
 
-Use `--negative-prompt-node` if the workflow has a separate negative text encoder. The optional server URL is `--server-url` or `CHARACTER_FACTORY_COMFYUI_URL` (default `http://127.0.0.1:8188`). The workflow must expose a SaveImage output. ComfyUI's API-format workflow and server routes are documented by the [official ComfyUI API examples](https://docs.comfy.org/development/comfyui-server/api-examples) and [server routes](https://docs.comfy.org/development/comfyui-server/comms_routes).
+Optionally set `--negative-prompt-node` to a negative text-encoder node ID. Configure the server with `--server-url http://127.0.0.1:8188` or `CHARACTER_FACTORY_COMFYUI_URL`. The command waits for completion, downloads the output images and writes `character-design-preview.json`.
 
-The adapter creates one concept-generation job, not a guaranteed coherent multi-view sheet. Model quality, hardware requirements, custom-node dependencies, and license terms depend on the workflow and checkpoint selected by the operator. It does not generate 3D geometry or a rig.
+This generates concept artwork only. Consistent multi-view turnarounds, image-to-3D reconstruction, rigging and actor packaging remain separate pipeline stages. See [ComfyUI API workflow documentation](https://docs.comfy.org/development/comfyui-server/api-examples).
 
+## Generate consistent turnaround views from an approved concept
 
-### Reference-conditioned turnaround views
-
-Once a concept image has been reviewed, `generate-turnaround` uploads that image to ComfyUI and injects it into a user-supplied image-to-image API workflow. It submits separate view prompts (front, left side, back and three-quarter by default) while reusing the same reference image. The workflow must expose a positive text encoder node with `inputs.text` and a LoadImage node with `inputs.image`, connected to an image-conditioned generation path.
+After generating and approving one concept image, use it as a reference for front, side, back and three-quarter views:
 
 ```bash
-character-factory generate-turnaround "A copper mechanical fox with turquoise eyes." \
-  --reference-image build/fox/01-concept.png \
-  --workflow image_to_image_api.json --prompt-node 6 --image-node 15 \
-  --output-dir build/fox-turnaround
+character-factory generate-turnaround "A copper mechanical fox with turquoise eyes and six articulated tail segments." --reference-image build/fox/01-concept.png --workflow image_to_image_api.json --prompt-node 6 --image-node 15 --output-dir build/fox-turnaround
 ```
 
-The output includes each view image and `character-turnaround.json`. Reference conditioning encourages continuity but cannot guarantee exact identity across generated views. The view set must pass visual review before reconstruction; this command does not infer missing anatomy or create a 3D model.
+The supplied ComfyUI API workflow must contain a positive text encoder and a LoadImage node wired into an image-conditioned generation graph. CharacterFactory uploads the approved image and reuses it for each requested view. This improves identity continuity but does not guarantee identical geometry or markings; review the views before 3D reconstruction. See [pipeline details](docs/INPUTS_AND_PIPELINE.md).
+
+## Accept mixed input files
+
+CharacterFactory accepts individual files, folders, ZIP archives and mixed bundles. Known types are catalogued by category; unknown formats are still preserved for future adapters. Original files are retained, ZIP extraction is guarded against path traversal and archive bombs, and an intake report records SHA-256 fingerprints and parser status. Basic UTF-8 text, CSV and JSON previews plus bounded DOCX/PPTX/XLSX/ODT/EPUB extraction are supported. Optional extras add PDF text extraction and raster image metadata. WAV metadata, optional FFprobe video metadata and GLB structural inspection are also supported. OCR, image understanding, audio transcription and richer FBX/OBJ/USD parsing remain future adapters.
+
+```bash
+character-factory intake ./character-reference-bundle.zip --workspace ./work/clockwork-fox
+character-factory intake ./brief-and-images --workspace ./work/new-character
+```
+
+See [Input modes and automated pipeline](docs/INPUTS_AND_PIPELINE.md) for supported categories and current limitations.
+
+## Inspect an exported actor GLB
+
+The dependency-free inspector reports nodes, meshes, materials, skins/joints, animation clips, morph targets, textures and external asset references. Add `--require-skin`, `--require-animation`, `--require-morph-targets`, and/or `--require-materials` to make missing actor features fail the command. For the current Bloodshot generic GLB scene importer, use `--require-bloodshot-static-scene`; it rejects files containing skinning, animation clips or morph targets:
+
+```bash
+character-factory inspect-glb build/actor.glb --require-skin --require-animation --require-morph-targets --require-materials
+character-factory inspect-glb build/static-actor.glb --require-bloodshot-static-scene
+```
+
+This checks GLB structure only. It does not prove good weights, correct deformation, facial quality, playback, or actual Bloodshot rendering. The static-scene flag is a fail-closed feature gate based on Bloodshot's documented importer limitations, not a runtime pass. See [the dual-engine workflow](docs/DUAL_ENGINE_WORKFLOW.md) for the separate runtime fixture gate.
+
+## Build a rig hierarchy in Blender
+
+With Blender installed:
+
+```bash
+character-factory blender-build-rig examples/rigs/quadruped-basic.json --blender blender --output build/quadruped-rig.blend
+```
+
+This creates the armature and a `.rig-report.json` report. It does not generate vertex weights. See [the Blender rig builder guide](docs/BLENDER_RIG_BUILDER.md).
+
+## Design principles
+
+- Support humans, animals, machines, multi-limbed, winged, serpentine, and abstract anatomy.
+- Preserve stable character IDs and approved visual identity across productions.
+- Keep editable source assets alongside interchange exports.
+- Use replaceable adapters; no single vendor lock-in.
+- Prefer free/open-source components; document hardware, model-weight, license, and service constraints.
+- Never silently substitute a paid API or upload private assets to an external provider.
+- Record provenance and licenses for models, textures, and audio.
+
+## Dual-engine strategy: Blender + Bloodshot
+
+CharacterFactory uses both engines as complementary tools:
+
+- **Blender** is the reusable character-asset workbench: detailed mesh/topology editing, materials, anatomy-specific armatures, skinning, facial rigs, corrective shapes, editable actor sources, and interchange exports.
+- **Bloodshot** is the code-first performance and film workbench: deterministic shot-time animation, procedural 2D/3D elements, cameras, lighting, simulation, compositing, editing, sound design/mixing, rendering, and visual/audio QA. It also has native character-rig, skinning, motion-performance, and viseme capabilities that we can use where its rig model fits the actor.
+- **CharacterFactory** owns shared character identity, manifests, stage orchestration, engine adapters, provenance, validation gates, and delivery packages.
+
+The intended hand-off is a tested actor package from Blender (candidate GLB/glTF interchange, only after feature-level tests) into a Bloodshot shot. Bloodshot may also create procedural actors, props, effects, and environments directly. Blender remains available for assets or features Bloodshot cannot yet consume reliably. Engine choice is capability-driven per stage; no rig, morph target, material, or animation may be silently discarded.
+
+See [Dual-engine workflow](docs/DUAL_ENGINE_WORKFLOW.md) for responsibilities, interchange rules, and platform constraints.
+
+## Planned interfaces
+
+- Blender Python API for procedural character assets, rig operations, skinning, validation, and exports.
+- Bloodshot adapter for code-authored performances, deterministic rendering, simulation, compositing, editing, audio, and QA.
+- GLB/glTF as the first candidate interchange boundary, with FBX and other formats only where tested feature support permits.
+- Facial animation via rig controls and/or morph targets; verify actual Bloodshot import/consumption before relying on it.
+- Audio-driven lip-sync and sound mixing as replaceable adapters; users may supply recorded dialogue.
+
+## Documentation
+
+- [Architecture](docs/ARCHITECTURE.md)
+- [Input modes and automated pipeline](docs/INPUTS_AND_PIPELINE.md)
+- [Character package contract](docs/CHARACTER_PACKAGE.md)
+- [Blender workflow](docs/BLENDER_WORKFLOW.md)
+- [Blender rig builder](docs/BLENDER_RIG_BUILDER.md)
+- [Roadmap](ROADMAP.md)
+- [Contributing](CONTRIBUTING.md)
+
+## Important limitations
+
+Image-to-3D reconstruction quality, topology, anatomy detection, and auto-rigging depend on the selected models and compute. A single flat image cannot reliably reveal hidden anatomy; multiple consistent views are preferred. The pipeline must expose uncertainty and validation failures rather than label uncertain outputs production-ready.
+
+
+## Image-to-3D reconstruction adapter
+
+The optional `reconstruct-3d` command calls a Hunyuan3D-compatible HTTP server. The upstream Hunyuan3D-2 API accepts an image encoded as base64 in JSON at `POST /generate` and responds with a generated mesh file. CharacterFactory sends the image, requests GLB output, validates the returned GLB 2.0 container and checks that it contains mesh primitives.
+
+```bash
+character-factory reconstruct-3d build/fox-turnaround/01-front.png \
+  --server-url http://127.0.0.1:8080 \
+  --model-id tencent/Hunyuan3D-2 \
+  --model-license "Tencent Hunyuan Non-Commercial License" \
+  --output-dir build/fox-3d
+```
+
+The inference server, model weights, GPU compute and dependencies must be installed separately. CharacterFactory does not install or download them. The adapter records model identifier, license reference, generation seed, source image, GLB feature inventory and actor-readiness flags. It never labels a generated static mesh as animation-ready.
+
+**License gate:** The Hunyuan3D-2 repository identifies its software/weights under a Tencent Hunyuan non-commercial license. Check the exact current terms for the selected checkpoint and all dependencies before use, especially for commercial work. The output manifest always sets `license_status` to `review_required`; a supplied license string is provenance, not permission. See the [official repository](https://github.com/Tencent-Hunyuan/Hunyuan3D-2), [API guide](https://github.com/Tencent-Hunyuan/Hunyuan3D-2/blob/main/docs/source/started/api.md), and [license text](https://github.com/Tencent-Hunyuan/Hunyuan3D-2/blob/main/LICENSE).
+
+The resulting GLB is only a reconstruction candidate. A single image cannot expose hidden anatomy; inspect geometry from all angles and compare against approved references. The adapter does not produce a skeleton, skin weights, facial controls, visemes, actions or lip-sync. The next stage is Blender-based mesh preparation and anatomy-specific rigging.
