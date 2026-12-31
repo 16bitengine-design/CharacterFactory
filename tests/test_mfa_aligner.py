@@ -119,3 +119,41 @@ def test_mfa_provider_reports_cli_failure(tmp_path, monkeypatch):
         module.MontrealForcedAligner().align(
             audio, "actor", {"transcript": "hello", "dictionary": str(dictionary), "acoustic_model": str(model)}
         )
+
+
+
+def test_mfa_huggingface_command_does_not_require_legacy_dictionary(tmp_path, monkeypatch):
+    import character_factory.mfa_aligner as module
+
+    audio = tmp_path / "voice.wav"
+    audio.write_bytes(b"audio")
+    monkeypatch.setattr(module.shutil, "which", lambda executable: "/usr/bin/mfa")
+    captured = []
+
+    class Completed:
+        returncode = 0
+        stdout = ""
+        stderr = ""
+
+    def fake_run(command, **kwargs):
+        captured.extend(command)
+        output = Path(command[-1])
+        output.mkdir(parents=True)
+        (output / "utterance.TextGrid").write_text(GRID)
+        return Completed()
+
+    monkeypatch.setattr(module.subprocess, "run", fake_run)
+    result = module.MontrealForcedAligner().align(
+        audio, "actor-2",
+        {"transcript": "hello", "command": "align_hf", "model_id": "org/model"},
+    )
+    assert captured[1] == "align_hf"
+    assert "org/model" in captured
+    assert result["provider"]["command"] == "align_hf"
+
+
+def test_mfa_rejects_unknown_command(tmp_path):
+    audio = tmp_path / "voice.wav"
+    audio.write_bytes(b"audio")
+    with pytest.raises(ValueError, match="command must be"):
+        MontrealForcedAligner().align(audio, "actor", {"transcript": "hello", "command": "unknown"})
