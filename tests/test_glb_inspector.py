@@ -36,6 +36,7 @@ def test_inspects_actor_features(tmp_path):
     assert report["features"]["animation_channels"] == 1
     assert report["features"]["morph_targets_total"] == 2
     assert report["node_names"] == ["Root", "Pelvis"]
+    assert not report["bloodshot_static_scene_compatible"]
     assert check_requirements(
         report, require_skin=True, require_animation=True,
         require_morph_targets=True, require_materials=True,
@@ -74,3 +75,14 @@ def test_rejects_declared_length_mismatch(tmp_path):
     path.write_bytes(path.read_bytes() + b"x")
     with pytest.raises(GlbInspectionError, match="length header"):
         inspect_glb(path)
+
+
+def test_static_geometry_is_bloodshot_scene_candidate(tmp_path):
+    report = inspect_glb(make_glb(tmp_path, {
+        "asset": {"version": "2.0"},
+        "nodes": [{"name": "ActorMesh", "mesh": 0}],
+        "meshes": [{"primitives": [{"attributes": {"POSITION": 0}}]}],
+        "materials": [{"name": "Clay"}],
+    }))
+    assert report["bloodshot_static_scene_compatible"]
+    assert check_requirements(report, require_bloodshot_static_scene=True) == []
