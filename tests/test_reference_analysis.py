@@ -29,6 +29,7 @@ def test_builds_evidence_preserving_reference_inventory(tmp_path):
     output = tmp_path / "design" / "reference-brief.json"
     brief = build_reference_brief(report, tmp_path, "char-fox", output, {"front.png": "front"})
     assert brief["reference_count"] == 1
+    assert brief["workspace"] == str(tmp_path.resolve())
     assert brief["references"][0]["view_label"] == "front"
     assert brief["references"][0]["technical_features"]["width"] == 120
     assert brief["references"][0]["semantic_observations"] is None
