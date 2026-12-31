@@ -34,6 +34,13 @@
     "reference_approved": false,
     "allow_unreviewed_reference": false
   },
+  "rigging": {
+    "spec": "rigs/quadruped-basic.json",
+    "generate_weights": true,
+    "max_influences": 4,
+    "falloff_power": 2.0,
+    "blender": "blender"
+  },
   "motion_grammar": {
     "manifest": "motion-grammar-quadruped.json",
     "blender": "blender"
