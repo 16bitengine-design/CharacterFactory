@@ -6,6 +6,7 @@ records downstream provider gates without pretending unconfigured services ran.
 from __future__ import annotations
 
 import json
+import math
 import re
 from pathlib import Path
 from typing import Any
@@ -109,6 +110,41 @@ def run_creation_workflow(
         for key in ("blender", "mesh_name"):
             if key in rigging_config and (not isinstance(rigging_config[key], str) or not rigging_config[key].strip()):
                 raise WorkflowError(f"config.rigging.{key} must be a non-empty string.")
+    facial_config = config.get("facial_rig")
+    if facial_config is not None:
+        if not isinstance(facial_config, dict) or not isinstance(facial_config.get("manifest"), str) or not facial_config["manifest"].strip():
+            raise WorkflowError("config.facial_rig requires a manifest file path.")
+        facial_path = Path(facial_config["manifest"]).expanduser()
+        if not facial_path.is_absolute():
+            facial_path = Path(config_path).expanduser().resolve().parent / facial_path
+        if not facial_path.is_file():
+            raise WorkflowError(f"Configured facial rig manifest does not exist: {facial_path}")
+        facial_config["manifest"] = str(facial_path.resolve())
+        if "blender" in facial_config and (not isinstance(facial_config["blender"], str) or not facial_config["blender"].strip()):
+            raise WorkflowError("config.facial_rig.blender must be a non-empty string.")
+    lipsync_config = config.get("lipsync")
+    if lipsync_config is not None:
+        if not isinstance(lipsync_config, dict):
+            raise WorkflowError("config.lipsync must be an object.")
+        for key in ("audio", "provider"):
+            if not isinstance(lipsync_config.get(key), str) or not lipsync_config[key].strip():
+                raise WorkflowError(f"config.lipsync requires a non-empty {key}.")
+        audio_path = Path(lipsync_config["audio"]).expanduser()
+        if not audio_path.is_absolute():
+            audio_path = Path(config_path).expanduser().resolve().parent / audio_path
+        if not audio_path.is_file() or audio_path.stat().st_size <= 0:
+            raise WorkflowError(f"Configured lip-sync audio is missing or empty: {audio_path}")
+        lipsync_config["audio"] = str(audio_path.resolve())
+        if "options" in lipsync_config and not isinstance(lipsync_config["options"], dict):
+            raise WorkflowError("config.lipsync.options must be a JSON object.")
+        for key, default in (("fps", 24.0), ("blend_frames", 2)):
+            value = lipsync_config.get(key, default)
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+                raise WorkflowError(f"config.lipsync.{key} must be finite.")
+        if lipsync_config.get("fps", 24.0) <= 0 or isinstance(lipsync_config.get("blend_frames", 2), bool) or not isinstance(lipsync_config.get("blend_frames", 2), int) or lipsync_config.get("blend_frames", 2) < 0:
+            raise WorkflowError("config.lipsync requires fps > 0 and blend_frames >= 0.")
+        if "blender" in lipsync_config and (not isinstance(lipsync_config["blender"], str) or not lipsync_config["blender"].strip()):
+            raise WorkflowError("config.lipsync.blender must be a non-empty string.")
     if reconstruction_config is not None:
         if not isinstance(reconstruction_config, dict):
             raise WorkflowError("config.reconstruction must be an object.")
@@ -352,17 +388,124 @@ def run_creation_workflow(
         except (OSError, ValueError, RuntimeError, WorkflowError) as exc:
             rigging_stage = {"stage": "anatomy_rigging_and_skinning", "status": "blocked", "reason": str(exc)}
 
+    facial_stage: dict[str, Any]
+    facial_validation_report: dict[str, Any] | None = None
+    facial_manifest_path = Path(facial_config["manifest"]) if facial_config else None
+    if facial_config is None:
+        facial_stage = {"stage": "facial_rig_and_viseme_manifest", "status": "blocked",
+                        "reason": "No config.facial_rig manifest was supplied; CharacterFactory does not invent anatomy-specific facial controls."}
+    elif rigging_stage.get("status") != "completed":
+        facial_stage = {"stage": "facial_rig_and_viseme_manifest", "status": "blocked",
+                        "reason": "Facial runtime validation requires a successfully rigged Blender project."}
+    else:
+        try:
+            from character_factory.facial_rig import validate_facial_rig_file
+            from character_factory.blender_facial import run_facial_validation
+            contract = validate_facial_rig_file(facial_manifest_path, identity)
+            facial_validation_path = output / "facial" / "facial-validation.json"
+            facial_validation_report = run_facial_validation(
+                Path(artifacts["rigged_blend"]), facial_manifest_path, facial_validation_path,
+                str(facial_config.get("blender", rigging_config.get("blender", "blender"))))
+            artifacts["facial_manifest"] = str(facial_manifest_path)
+            artifacts["facial_validation_report"] = str(facial_validation_path)
+            facial_stage = {"stage": "facial_rig_and_viseme_manifest", "status": "completed",
+                            "anatomy_family": contract["anatomy_family"],
+                            "control_count": contract["control_count"],
+                            "expression_count": contract["expression_count"],
+                            "viseme_count": contract["viseme_count"],
+                            "runtime_geometry_validation": "passed",
+                            "evidence": str(facial_validation_path),
+                            "limitations": contract["limitations"]}
+        except (OSError, ValueError, RuntimeError) as exc:
+            facial_stage = {"stage": "facial_rig_and_viseme_manifest", "status": "blocked", "reason": str(exc)}
+
+    alignment_stage: dict[str, Any]
+    timeline_stage: dict[str, Any]
+    lipsync_stage: dict[str, Any]
+    performance_stage: dict[str, Any]
+    if lipsync_config is None:
+        alignment_stage = {"stage": "audio_phoneme_alignment", "status": "blocked",
+                           "reason": "No config.lipsync audio/provider configuration was supplied. A real aligner and any required models must be installed."}
+        timeline_stage = {"stage": "viseme_timeline_compilation", "status": "blocked",
+                          "reason": "No phoneme alignment input was generated."}
+        lipsync_stage = {"stage": "blender_lipsync_action_generation", "status": "blocked",
+                         "reason": "No compiled viseme timeline is available."}
+        performance_stage = {"stage": "deformation_facial_motion_and_lipsync_qa", "status": "blocked",
+                             "reason": "No audio-driven facial action was generated."}
+    elif facial_stage.get("status") != "completed":
+        alignment_stage = {"stage": "audio_phoneme_alignment", "status": "blocked",
+                           "reason": "Audio alignment cannot proceed until a matching facial rig passes runtime validation."}
+        timeline_stage = {"stage": "viseme_timeline_compilation", "status": "blocked",
+                          "reason": "A validated anatomy-specific facial rig is required."}
+        lipsync_stage = {"stage": "blender_lipsync_action_generation", "status": "blocked",
+                         "reason": "A validated facial rig and compiled timeline are required."}
+        performance_stage = {"stage": "deformation_facial_motion_and_lipsync_qa", "status": "blocked",
+                             "reason": "Upstream facial and lip-sync stages did not pass."}
+    else:
+        try:
+            from character_factory.phoneme_aligner import run_phoneme_aligner
+            from character_factory.lipsync import compile_lipsync_files
+            from character_factory.blender_lipsync import run_lipsync_application
+            alignment_path = output / "lipsync" / "phoneme-alignment.json"
+            alignment = run_phoneme_aligner(
+                lipsync_config["audio"], identity, lipsync_config["provider"], alignment_path,
+                lipsync_config.get("options", {}))
+            artifacts["phoneme_alignment"] = str(alignment_path)
+            alignment_stage = {"stage": "audio_phoneme_alignment", "status": "completed",
+                               "provider": lipsync_config["provider"],
+                               "phoneme_count": len(alignment["phonemes"]),
+                               "audio_duration_seconds": alignment["audio"]["duration_seconds"],
+                               "evidence": str(alignment_path)}
+            timeline_path = output / "lipsync" / "viseme-timeline.json"
+            timeline = compile_lipsync_files(
+                alignment_path, facial_manifest_path, timeline_path,
+                float(lipsync_config.get("fps", 24.0)), int(lipsync_config.get("blend_frames", 2)))
+            artifacts["viseme_timeline"] = str(timeline_path)
+            timeline_stage = {"stage": "viseme_timeline_compilation", "status": "completed",
+                              "cue_count": timeline["cue_count"], "anatomy_family": timeline["anatomy_family"],
+                              "evidence": str(timeline_path)}
+            output_blend = output / "lipsync" / (identity + "-lipsync.blend")
+            lipsync_report_path = output / "lipsync" / "blender-lipsync-report.json"
+            applied = run_lipsync_application(
+                Path(artifacts["rigged_blend"]), timeline_path, facial_manifest_path,
+                output_blend, lipsync_report_path,
+                str(lipsync_config.get("blender", facial_config.get("blender", rigging_config.get("blender", "blender")))))
+            artifacts["lipsync_blend"] = str(output_blend)
+            artifacts["lipsync_report"] = str(lipsync_report_path)
+            lipsync_stage = {"stage": "blender_lipsync_action_generation", "status": "completed",
+                             "action_count": len(applied["actions"]),
+                             "audio": applied.get("audio"),
+                             "evidence": str(lipsync_report_path)}
+            post_validation_path = output / "lipsync" / "post-lipsync-facial-validation.json"
+            post_validation = run_facial_validation(
+                output_blend, facial_manifest_path, post_validation_path,
+                str(lipsync_config.get("blender", facial_config.get("blender", rigging_config.get("blender", "blender")))))
+            artifacts["post_lipsync_facial_validation"] = str(post_validation_path)
+            performance_stage = {"stage": "deformation_facial_motion_and_lipsync_qa", "status": "completed",
+                                 "facial_geometry_response": "passed",
+                                 "action_curve_report": "passed",
+                                 "post_lipsync_neutral_restoration": post_validation["neutral_state_restored"],
+                                 "evidence": [str(lipsync_report_path), str(post_validation_path)],
+                                 "limitations": ["This validates action curves and measurable facial geometry response, not perceptual acting quality or phoneme intelligibility.",
+                                                 "Audio strip timing is structurally checked; listening review remains required."]}
+        except (OSError, ValueError, RuntimeError) as exc:
+            if "alignment_stage" not in locals() or alignment_stage.get("status") != "completed":
+                alignment_stage = {"stage": "audio_phoneme_alignment", "status": "blocked", "reason": str(exc)}
+            timeline_stage = {"stage": "viseme_timeline_compilation", "status": "blocked", "reason": "Upstream alignment or timeline compilation failed: " + str(exc)}
+            lipsync_stage = {"stage": "blender_lipsync_action_generation", "status": "blocked", "reason": "Upstream timeline or Blender application failed: " + str(exc)}
+            performance_stage = {"stage": "deformation_facial_motion_and_lipsync_qa", "status": "blocked", "reason": "Upstream lip-sync action generation or runtime facial validation failed: " + str(exc)}
+
     # Downstream stages remain explicit rather than being silently skipped.
     stages.extend([
         reconstruction_stage,
         {"stage": "mesh_cleanup_and_topology", "status": "not_started", "reason": "Mesh cleanup and topology correction have not been executed by this workflow."},
         rigging_stage,
-        {"stage": "facial_rig_and_viseme_manifest", "status": "not_started", "reason": "Anatomy-neutral facial and phoneme-map validators exist, but no generated actor facial rig is available."},
-        {"stage": "audio_phoneme_alignment", "status": "blocked", "reason": "This create invocation has no dialogue-audio input or alignment configuration. The optional MFA adapter requires a local MFA installation, transcript and compatible model assets."},
-        {"stage": "viseme_timeline_compilation", "status": "not_started", "reason": "The timeline compiler is implemented but requires validated phoneme timestamps and a character-specific facial rig."},
-        {"stage": "blender_lipsync_action_generation", "status": "not_started", "reason": "The Blender action applier is implemented but requires a saved actor project, facial rig and compiled timeline."},
-        {"stage": "deformation_facial_motion_and_lipsync_qa", "status": "not_started", "reason": "Runtime probes exist, but this run has no generated actor or approved performance evidence."},
-        {"stage": "reusable_actor_package", "status": "not_started", "reason": "The actor acceptance gates have not passed."},
+        facial_stage,
+        alignment_stage,
+        timeline_stage,
+        lipsync_stage,
+        performance_stage,
+        {"stage": "reusable_actor_package", "status": "not_started", "reason": "Actor acceptance gates still require visual deformation, locomotion, export round-trip and multi-character evidence."},
     ])
     result = {
         "schema_version": "1.0",
@@ -378,7 +521,7 @@ def run_creation_workflow(
             "not_started_means": "The stage or provider exists but this run lacks its required upstream artifact or it is not yet executed by this orchestrator.",
             "actor_ready": False,
         },
-        "next_action": "Review the reconstructed mesh and heuristic skinning, then configure anatomy-specific facial controls and performance validation; do not treat the current rigged GLB as a finished actor.",
+        "next_action": "Review geometry, skinning and facial performance, then complete locomotion, multi-character and export-roundtrip evidence before actor packaging.",
     }
     report_path = output / "creation-workflow.json"
     report_path.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
