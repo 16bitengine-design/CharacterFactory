@@ -124,6 +124,12 @@ def main(argv: list[str] | None = None) -> int:
     animation.add_argument("--blender", default="blender")
     animation.add_argument("--report", type=Path, default=Path("build/blender-animation-validation.json"))
 
+    lipsync = commands.add_parser("compile-lipsync", help="compile phoneme timestamps into anatomy-specific facial control keyframes")
+    lipsync.add_argument("alignment", type=Path)
+    lipsync.add_argument("facial_rig", type=Path)
+    lipsync.add_argument("--fps", type=float, default=24.0)
+    lipsync.add_argument("--output", type=Path, default=Path("build/lipsync-timeline.json"))
+
     facial_runtime = commands.add_parser("blender-validate-facial-rig", help="verify facial controls deform Blender geometry and restore neutral state")
     facial_runtime.add_argument("blend_file", type=Path)
     facial_runtime.add_argument("manifest", type=Path)
@@ -278,6 +284,16 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(result, indent=2, ensure_ascii=False))
             return 0
         except (OSError, ValueError, RuntimeError) as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 2
+
+    if args.command == "compile-lipsync":
+        try:
+            from character_factory.lipsync import compile_lipsync_files
+            result = compile_lipsync_files(args.alignment, args.facial_rig, args.output, args.fps)
+            print(json.dumps(result, indent=2, ensure_ascii=False))
+            return 0
+        except (OSError, ValueError) as exc:
             print(f"ERROR: {exc}", file=sys.stderr)
             return 2
 
