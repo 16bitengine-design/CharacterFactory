@@ -8,16 +8,16 @@ The `blender-build-rig` command converts a validated, provider-neutral rig JSON 
 character-factory blender-build-rig examples/rigs/quadruped-basic.json --blender blender --output build/quadruped-rig.blend
 ```
 
-To attach an existing mesh object in the Blender scene, provide its exact object name:
+To import a reconstructed GLB directly, use `--input-glb`. A source with exactly one mesh is selected automatically:
 
 ```bash
-character-factory blender-build-rig rig.json --mesh-name BodyMesh --output build/actor.blend
+character-factory blender-build-rig rig.json --input-glb build/reconstructed-character.glb --output build/actor.blend
 ```
 
-The optional mesh is parented to the new armature and receives an Armature modifier. By default, vertex groups and skin weights are not generated. To opt into a spatial starting point:
+The imported mesh is parented to the new armature and receives an Armature modifier. You can alternatively pass `--input-blend scene.blend` to open an existing Blender scene. The two source options are mutually exclusive. If a source contains multiple meshes, pass `--mesh-name` with the exact object name; the builder refuses to guess which mesh is the character body. By default, vertex groups and skin weights are not generated. To opt into a spatial starting point:
 
 ```bash
-character-factory blender-build-rig rig.json --mesh-name BodyMesh --generate-weights --max-influences 4 --falloff-power 2.0 --output build/actor.blend
+character-factory blender-build-rig rig.json --input-glb build/reconstructed-character.glb --generate-weights --max-influences 4 --falloff-power 2.0 --output build/actor.blend
 ```
 
 The opt-in method measures each mesh vertex against deform-bone line segments in armature-local coordinates, selects the nearest bones, and normalizes inverse-distance weights. The report records weighted/unweighted vertex counts, influence counts and the algorithm. `--max-distance` can leave vertices outside a chosen rig-local radius unweighted. Existing vertex groups are removed when regeneration is requested so stale assignments are not silently mixed with the new rig.
