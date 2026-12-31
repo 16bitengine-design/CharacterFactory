@@ -19,6 +19,15 @@ def _load_facial_helpers():
     return module
 
 
+def _load_animation_helpers():
+    import importlib.util
+    path = Path(__file__).with_name("validate_animation.py")
+    spec = importlib.util.spec_from_file_location("character_factory_animation_helpers", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 def _owner_for(binding):
     if binding["kind"] == "bone":
         return binding["object"]
@@ -88,6 +97,7 @@ def apply_timeline(timeline_path: Path, manifest_path: Path,
         previous_frame = frame
 
     helpers = _load_facial_helpers()
+    animation_helpers = _load_animation_helpers()
     bindings = {control["id"]: helpers._control_target(control) for control in controls}
     owners = {}
     for control in controls:
@@ -120,7 +130,7 @@ def apply_timeline(timeline_path: Path, manifest_path: Path,
         # Linear curves preserve the supplied phoneme boundary timing; visual coarticulation
         # is a later, separately authored/validated performance stage.
         for action in actions.values():
-            for curve in helpers._all_fcurves(action):
+            for curve in animation_helpers._all_fcurves(action):
                 for point in curve.keyframe_points:
                     point.interpolation = "LINEAR"
         scene.frame_set(keyframes[0]["frame"])
@@ -136,7 +146,7 @@ def apply_timeline(timeline_path: Path, manifest_path: Path,
     action_rows = []
     for owner in owners.values():
         action = actions[id(owner)]
-        curves = helpers._all_fcurves(action)
+        curves = animation_helpers._all_fcurves(action)
         action_rows.append({"owner": owner.name, "action": action.name,
                             "fcurve_count": len(curves),
                             "keyframe_count": sum(len(curve.keyframe_points) for curve in curves)})
