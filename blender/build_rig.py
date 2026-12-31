@@ -21,6 +21,9 @@ def parse_args():
     parser.add_argument("--spec", required=True)
     parser.add_argument("--output", required=True)
     parser.add_argument("--mesh-name", default="")
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("--input-glb", help="Import a reconstructed GLB into the fresh Blender scene")
+    source.add_argument("--input-blend", help="Open an existing Blender scene before building the rig")
     parser.add_argument("--armature-name", default="CharacterFactory_Rig")
     parser.add_argument("--generate-weights", action="store_true",
                         help="Generate opt-in inverse-distance weights from nearest deform-bone segments")
@@ -96,6 +99,35 @@ def generate_spatial_weights(mesh, rig, spec, max_influences=4, falloff_power=2.
     }
 
 
+def import_mesh_source(input_glb=None, input_blend=None, mesh_name=""):
+    """Load an optional GLB/Blend source and resolve one target mesh safely."""
+    if input_glb:
+        source = Path(input_glb).resolve()
+        if not source.is_file():
+            raise FileNotFoundError("Input GLB not found: " + str(source))
+        before = set(bpy.data.objects)
+        result = bpy.ops.import_scene.gltf(filepath=str(source))
+        if "FINISHED" not in result:
+            raise RuntimeError("Blender glTF importer did not finish successfully.")
+        imported = [obj for obj in bpy.data.objects if obj not in before and obj.type == "MESH"]
+    elif input_blend:
+        source = Path(input_blend).resolve()
+        if not source.is_file():
+            raise FileNotFoundError("Input Blender scene not found: " + str(source))
+        bpy.ops.wm.open_mainfile(filepath=str(source))
+        imported = [obj for obj in bpy.data.objects if obj.type == "MESH"]
+    else:
+        return mesh_name
+    if mesh_name:
+        if not any(obj.name == mesh_name for obj in imported):
+            raise ValueError("Requested mesh is not part of the loaded source: " + mesh_name)
+        return mesh_name
+    if len(imported) != 1:
+        names = ", ".join(obj.name for obj in imported) or "(none)"
+        raise ValueError("Loaded source must contain exactly one mesh unless --mesh-name is supplied; found: " + names)
+    return imported[0].name
+
+
 def build(spec, armature_name, mesh_name="", generate_weights=False,
           max_influences=4, falloff_power=2.0, max_distance=None):
     data = bpy.data.armatures.new(armature_name + "_Data")
@@ -150,8 +182,9 @@ def main():
     spec = json.loads(spec_path.read_text(encoding="utf-8"))
     if not isinstance(spec, dict) or not isinstance(spec.get("bones"), list):
         raise ValueError("Invalid rig spec: expected a JSON object with a bones list.")
+    resolved_mesh_name = import_mesh_source(args.input_glb, args.input_blend, args.mesh_name)
     rig, mesh, weight_report = build(
-        spec, args.armature_name, args.mesh_name, args.generate_weights,
+        spec, args.armature_name, resolved_mesh_name, args.generate_weights,
         args.max_influences, args.falloff_power, args.max_distance,
     )
     output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -163,6 +196,8 @@ def main():
         "armature": rig.name,
         "bone_count": len(rig.data.bones),
         "mesh_attached": mesh.name if mesh else None,
+        "input_glb": str(Path(args.input_glb).resolve()) if args.input_glb else None,
+        "input_blend": str(Path(args.input_blend).resolve()) if args.input_blend else None,
         "skinning_generated": weight_report is not None,
         "skinning": weight_report,
         "limitations": [
