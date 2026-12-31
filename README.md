@@ -29,8 +29,19 @@ python -m venv .venv
 # Linux/macOS: source .venv/bin/activate
 python -m pip install -e ".[dev]"
 character-factory validate examples/character-minimal.json
+character-factory inspect-glb build/actor.glb --require-skin --require-animation --require-materials
 pytest
 ```
+
+## Inspect an exported actor GLB
+
+The dependency-free inspector reports nodes, meshes, materials, skins/joints, animation clips, morph targets, textures and external asset references. Add `--require-skin`, `--require-animation`, `--require-morph-targets`, and/or `--require-materials` to make missing actor features fail the command:
+
+```bash
+character-factory inspect-glb build/actor.glb --require-skin --require-animation --require-morph-targets --require-materials
+```
+
+This checks GLB structure only. It does not prove good weights, correct deformation, facial quality, playback, or Bloodshot compatibility. See [the dual-engine workflow](docs/DUAL_ENGINE_WORKFLOW.md) for the separate runtime fixture gate.
 
 ## Build a rig hierarchy in Blender
 
