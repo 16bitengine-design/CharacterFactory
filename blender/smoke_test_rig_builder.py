@@ -272,8 +272,7 @@ def run(output_path: Path):
     }
     timeline = compile_lipsync_timeline(alignment, facial_manifest, fps=24.0)
     timeline_path = output_path.with_suffix(".lipsync-timeline.json")
-    timeline_path.write_text(json.dumps(timeline, indent=2) + "
-", encoding="utf-8")
+    timeline_path.write_text(json.dumps(timeline, indent=2) + "\n", encoding="utf-8")
     apply_script = Path(__file__).with_name("apply_lipsync_timeline.py")
     apply_spec = importlib.util.spec_from_file_location("character_factory_apply_lipsync", apply_script)
     apply_module = importlib.util.module_from_spec(apply_spec)
@@ -384,8 +383,7 @@ def run(output_path: Path):
         "glb_roundtrip_file": str(glb_path),
         "scope": "synthetic Blender API integration fixture; not evidence of production anatomical skinning quality",
     }
-    output_path.write_text(json.dumps(report, indent=2) + "
-", encoding="utf-8")
+    output_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report, indent=2))
     return report
 
@@ -405,8 +403,7 @@ def main():
             "status": "failed", "error": str(exc),
             "traceback": traceback.format_exc(),
             "blender_version": bpy.app.version_string,
-        }, indent=2) + "
-", encoding="utf-8")
+        }, indent=2) + "\n", encoding="utf-8")
         raise
 
 
