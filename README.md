@@ -17,7 +17,7 @@ A character is **not complete** just because a mesh and armature exist. Completi
 
 ## Current status
 
-The foundation includes manifest validation, provider-neutral engine contracts, anatomy profiles, and a Blender scene validation/export bridge. The Blender bridge packages an already-authored and rigged scene; it does not yet reconstruct a character from a flat image or auto-rig arbitrary anatomy. AI generation, reconstruction, automatic rigging, and audio-driven lip-sync remain future integrations.
+The product contract supports both text-to-character creation and existing-image-to-character reconstruction, with both paths converging on one automated actor pipeline. The current implementation is still foundational: it validates manifests and rig definitions and exports already-authored Blender scenes. Text-driven design generation, image-to-3D reconstruction, automatic rig construction/skinning, end-to-end orchestration, and audio-driven lip-sync are not yet implemented.
 
 ## Quick start
 
@@ -52,6 +52,7 @@ pytest
 ## Documentation
 
 - [Architecture](docs/ARCHITECTURE.md)
+- [Input modes and automated pipeline](docs/INPUTS_AND_PIPELINE.md)
 - [Character package contract](docs/CHARACTER_PACKAGE.md)\n- [Blender workflow](docs/BLENDER_WORKFLOW.md)
 - [Roadmap](ROADMAP.md)
 - [Contributing](CONTRIBUTING.md)
