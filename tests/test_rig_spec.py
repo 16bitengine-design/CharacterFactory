@@ -31,7 +31,7 @@ def test_rejects_parent_cycle():
     spec = minimal_rig()
     spec["bones"][1]["parent"] = "tail_01"
     spec["bones"][2]["parent"] = "spine"
-    with pytest.raises(ValueError, match="exactly one root"):
+    with pytest.raises(ValueError, match="contains a cycle"):
         validate_rig_spec(spec)
 
 
