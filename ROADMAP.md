@@ -64,4 +64,9 @@ A stage is not marked complete until its outputs exist and its declared validati
 - [x] Process multiple named Blender mesh objects without guessing their roles.
 - [x] Support per-part deform-bone allowlists and rigid bone attachment.
 - [ ] Add automatic mesh-part classification and confidence/evidence reporting.
-- [ ] Add Blender runtime fixtures covering rigid attachment transforms, weighted deformation, and export/re-import behaviour.
+- [ ] Add Blender runtime fixtures covering rigid attachment transforms, weighted deformation, and export/re-import behaviour.\n\n## Blender rig runtime verification
+
+- [x] Add a headless Blender fixture that exercises weighted mesh deformation and rigid bone-parented mesh movement under a posed bone.
+- [x] Add a CLI runner that validates the Blender runtime report and fails closed when checks are missing.
+- [ ] Run the fixture on supported Blender versions in a dedicated Blender-enabled CI worker.
+- [ ] Expand runtime fixtures to multi-bone deformation, realistic joint regions, and GLB export/re-import round trips.
