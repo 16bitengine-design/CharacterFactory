@@ -44,6 +44,15 @@ def validate_animation_report(report: dict[str, Any]) -> dict[str, Any]:
         names.add(action["name"])
         if action.get("status") != "passed":
             raise BlenderAnimationError(f"Action {action['name']} did not pass.")
+        evaluation = action.get("evaluation")
+        if evaluation is not None:
+            if not isinstance(evaluation, dict):
+                raise BlenderAnimationError(f"Action {action['name']} has malformed evaluation evidence.")
+            if evaluation.get("owner_count", 0) > 0:
+                if evaluation.get("status") != "passed":
+                    raise BlenderAnimationError(f"Action {action['name']} failed sampled playback evaluation.")
+                if not isinstance(evaluation.get("max_transform_delta"), (int, float)) or evaluation["max_transform_delta"] <= 1e-5:
+                    raise BlenderAnimationError(f"Action {action['name']} produced no measurable transform change.")
         if not isinstance(action.get("fcurve_count"), int) or action["fcurve_count"] < 1:
             raise BlenderAnimationError(f"Action {action['name']} has no inspected F-curves.")
         if not isinstance(action.get("keyframe_count"), int) or action["keyframe_count"] < 2:
@@ -52,7 +61,8 @@ def validate_animation_report(report: dict[str, Any]) -> dict[str, Any]:
         "status": "passed",
         "action_count": len(actions),
         "actions": [{"name": item["name"], "fcurve_count": item["fcurve_count"],
-                     "keyframe_count": item["keyframe_count"]} for item in actions],
+                     "keyframe_count": item["keyframe_count"],
+                     "evaluation": item.get("evaluation", {"status": "not_reported"})} for item in actions],
         "limitations": report.get("scope", []),
     }
 
