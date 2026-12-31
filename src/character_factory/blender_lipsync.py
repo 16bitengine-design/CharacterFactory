@@ -17,10 +17,11 @@ def run_lipsync_application(blend_file: Path, timeline: Path, facial_rig: Path,
     executable = str(Path(blender)) if Path(blender).is_file() else shutil.which(blender)
     if not executable:
         raise FileNotFoundError(f"Blender executable not found: {blender}")
-    if blend_file.resolve() == output_blend.resolve():
-        raise ValueError("Output blend must not overwrite the source project.")
-    if report_path.resolve() in {blend_file.resolve(), output_blend.resolve()}:
-        raise ValueError("Report path must be separate from the input and output blend files.")
+    input_paths = {blend_file.resolve(), timeline.resolve(), facial_rig.resolve()}
+    if output_blend.resolve() in input_paths:
+        raise ValueError("Output blend must not overwrite any input file.")
+    if report_path.resolve() in input_paths | {output_blend.resolve()}:
+        raise ValueError("Report path must be separate from all input and output files.")
     for label, path in (("Blender project", blend_file), ("Timeline", timeline), ("Facial rig", facial_rig)):
         if not path.is_file():
             raise FileNotFoundError(f"{label} not found: {path}")
