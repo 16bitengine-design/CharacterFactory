@@ -157,3 +157,33 @@ def test_mfa_rejects_unknown_command(tmp_path):
     audio.write_bytes(b"audio")
     with pytest.raises(ValueError, match="command must be"):
         MontrealForcedAligner().align(audio, "actor", {"transcript": "hello", "command": "unknown"})
+
+
+
+def test_mfa_rejects_non_finite_timeout(tmp_path):
+    audio = tmp_path / "voice.wav"
+    audio.write_bytes(b"audio")
+    with pytest.raises(ValueError, match="timeout_seconds"):
+        MontrealForcedAligner().align(
+            audio, "actor",
+            {"transcript": "hello", "dictionary": "missing", "acoustic_model": "missing",
+             "timeout_seconds": float("nan")},
+        )
+
+
+def test_mfa_rejects_invalid_worker_count(tmp_path, monkeypatch):
+    import character_factory.mfa_aligner as module
+
+    audio = tmp_path / "voice.wav"
+    audio.write_bytes(b"audio")
+    dictionary = tmp_path / "dict.txt"
+    dictionary.write_text("HELLO HH AH0 L OW1")
+    model = tmp_path / "model.zip"
+    model.write_bytes(b"model")
+    monkeypatch.setattr(module.shutil, "which", lambda executable: "/usr/bin/mfa")
+    with pytest.raises(ValueError, match="num_jobs"):
+        module.MontrealForcedAligner().align(
+            audio, "actor",
+            {"transcript": "hello", "dictionary": str(dictionary), "acoustic_model": str(model),
+             "num_jobs": 0},
+        )
