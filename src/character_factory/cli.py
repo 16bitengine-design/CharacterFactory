@@ -44,6 +44,13 @@ def main(argv: list[str] | None = None) -> int:
     intake_cmd.add_argument("source", type=Path)
     intake_cmd.add_argument("--workspace", type=Path, required=True)
 
+    references = commands.add_parser("analyze-references", help="build a technical inventory from supplied character reference images")
+    references.add_argument("intake_report", type=Path)
+    references.add_argument("--workspace", type=Path, required=True)
+    references.add_argument("--character-id", required=True)
+    references.add_argument("--output", type=Path, required=True)
+    references.add_argument("--view-map", type=Path, help="Optional JSON object mapping exact source filenames to view labels")
+
     validate = commands.add_parser("validate", help="validate a character manifest")
     validate.add_argument("manifest", type=Path)
 
@@ -76,6 +83,16 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(report, indent=2, ensure_ascii=False))
             return 0
         except (OSError, ValueError) as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 2
+    if args.command == "analyze-references":
+        try:
+            from character_factory.reference_analysis import build_reference_brief
+            view_map = json.loads(args.view_map.read_text(encoding="utf-8")) if args.view_map else None
+            brief = build_reference_brief(args.intake_report, args.workspace, args.character_id, args.output, view_map)
+            print(json.dumps(brief, indent=2, ensure_ascii=False))
+            return 0
+        except (OSError, ValueError, json.JSONDecodeError) as exc:
             print(f"ERROR: {exc}", file=sys.stderr)
             return 2
     if args.command == "inspect-glb":
