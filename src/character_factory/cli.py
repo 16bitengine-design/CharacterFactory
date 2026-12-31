@@ -135,6 +135,7 @@ def main(argv: list[str] | None = None) -> int:
     lipsync.add_argument("alignment", type=Path)
     lipsync.add_argument("facial_rig", type=Path)
     lipsync.add_argument("--fps", type=float, default=24.0)
+    lipsync.add_argument("--blend-frames", type=int, default=2, help="Linear coarticulation transition length in frames")
     lipsync.add_argument("--output", type=Path, default=Path("build/lipsync-timeline.json"))
 
     apply_lipsync = commands.add_parser("blender-apply-lipsync", help="apply a compiled viseme timeline as Blender facial animation actions")
@@ -317,7 +318,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "compile-lipsync":
         try:
             from character_factory.lipsync import compile_lipsync_files
-            result = compile_lipsync_files(args.alignment, args.facial_rig, args.output, args.fps)
+            result = compile_lipsync_files(args.alignment, args.facial_rig, args.output, args.fps, args.blend_frames)
             print(json.dumps(result, indent=2, ensure_ascii=False))
             return 0
         except (OSError, ValueError) as exc:
