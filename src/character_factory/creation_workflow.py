@@ -122,6 +122,26 @@ def run_creation_workflow(
         motion_config["manifest"] = str(motion_path.resolve())
         if "blender" in motion_config and (not isinstance(motion_config["blender"], str) or not motion_config["blender"].strip()):
             raise WorkflowError("config.motion_library.blender must be a non-empty string.")
+    package_config = config.get("package")
+    if package_config is not None:
+        if not isinstance(package_config, dict):
+            raise WorkflowError("config.package must be an object.")
+        for key in ("character_manifest", "validation_report", "output"):
+            if not isinstance(package_config.get(key), str) or not package_config[key].strip():
+                raise WorkflowError(f"config.package requires a non-empty {key} path.")
+        for key in ("character_manifest", "validation_report"):
+            package_path = Path(package_config[key]).expanduser()
+            if not package_path.is_absolute():
+                package_path = Path(config_path).expanduser().resolve().parent / package_path
+            if not package_path.is_file():
+                raise WorkflowError(f"Configured package {key} file does not exist: {package_path}")
+            package_config[key] = str(package_path.resolve())
+        package_output = Path(package_config["output"]).expanduser()
+        if not package_output.is_absolute():
+            package_output = Path(config_path).expanduser().resolve().parent / package_output
+        if package_output.resolve() in {Path(package_config["character_manifest"]), Path(package_config["validation_report"])}:
+            raise WorkflowError("Package output must not overwrite its manifest or validation report.")
+        package_config["output"] = str(package_output.resolve())
     facial_config = config.get("facial_rig")
     if facial_config is not None:
         if not isinstance(facial_config, dict) or not isinstance(facial_config.get("manifest"), str) or not facial_config["manifest"].strip():
@@ -542,6 +562,29 @@ def run_creation_workflow(
         except (OSError, ValueError, RuntimeError) as exc:
             motion_stage = {"stage": "reusable_motion_library", "status": "blocked", "reason": str(exc)}
 
+    package_stage: dict[str, Any]
+    if package_config is None:
+        package_stage = {"stage": "reusable_actor_package", "status": "blocked",
+                         "reason": "No config.package acceptance manifest/report/output was supplied; final package assembly requires recorded review and all actor evidence."}
+    elif any(stage.get("status") != "completed" for stage in (rigging_stage, facial_stage, performance_stage, motion_stage)):
+        package_stage = {"stage": "reusable_actor_package", "status": "blocked",
+                         "reason": "Local rigging, facial performance, lip-sync QA and reusable motion stages must pass before final package assembly."}
+    else:
+        try:
+            from character_factory.actor_package import assemble_actor_package
+            packaged = assemble_actor_package(
+                package_config["character_manifest"], package_config["validation_report"],
+                package_config["output"])
+            artifacts["actor_package"] = packaged["package"]
+            artifacts["actor_package_manifest"] = packaged["package_manifest"]
+            package_stage = {"stage": "reusable_actor_package", "status": "completed",
+                             "package_status": packaged["status"],
+                             "asset_count": packaged["asset_count"],
+                             "evidence": package_config["validation_report"],
+                             "package": packaged["package"]}
+        except (OSError, ValueError, RuntimeError) as exc:
+            package_stage = {"stage": "reusable_actor_package", "status": "blocked", "reason": str(exc)}
+
     # Downstream stages remain explicit rather than being silently skipped.
     stages.extend([
         reconstruction_stage,
@@ -553,23 +596,23 @@ def run_creation_workflow(
         lipsync_stage,
         performance_stage,
         motion_stage,
-        {"stage": "reusable_actor_package", "status": "not_started", "reason": "Actor acceptance gates still require visual deformation, locomotion, export round-trip and multi-character evidence."},
+        package_stage,
     ])
     result = {
         "schema_version": "1.0",
         "workflow": "character_creation",
         "character_id": identity,
         "source_mode": source_mode,
-        "status": "blocked_pending_dependencies_or_stages",
+        "status": "accepted_reusable_actor" if package_stage.get("status") == "completed" else "blocked_pending_dependencies_or_stages",
         "artifacts": artifacts,
         "stages": stages,
         "capability_policy": {
             "completed_means": "The named local stage ran and wrote its declared artifact.",
             "blocked_means": "A required provider, evidence gate or approval is missing.",
             "not_started_means": "The stage or provider exists but this run lacks its required upstream artifact or it is not yet executed by this orchestrator.",
-            "actor_ready": False,
+            "actor_ready": package_stage.get("status") == "completed",
         },
-        "next_action": "Review geometry, skinning, facial performance and reusable motion; complete locomotion, multi-character interaction and export-roundtrip evidence before actor packaging.",
+        "next_action": "Use the packaged actor when the evidence-gated package stage passes; otherwise resolve the blocked stage reasons and complete the missing actor acceptance evidence.",
     }
     report_path = output / "creation-workflow.json"
     report_path.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
