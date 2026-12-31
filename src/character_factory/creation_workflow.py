@@ -110,6 +110,18 @@ def run_creation_workflow(
         for key in ("blender", "mesh_name"):
             if key in rigging_config and (not isinstance(rigging_config[key], str) or not rigging_config[key].strip()):
                 raise WorkflowError(f"config.rigging.{key} must be a non-empty string.")
+    motion_config = config.get("motion_library")
+    if motion_config is not None:
+        if not isinstance(motion_config, dict) or not isinstance(motion_config.get("manifest"), str) or not motion_config["manifest"].strip():
+            raise WorkflowError("config.motion_library requires a manifest file path.")
+        motion_path = Path(motion_config["manifest"]).expanduser()
+        if not motion_path.is_absolute():
+            motion_path = Path(config_path).expanduser().resolve().parent / motion_path
+        if not motion_path.is_file():
+            raise WorkflowError(f"Configured motion library manifest does not exist: {motion_path}")
+        motion_config["manifest"] = str(motion_path.resolve())
+        if "blender" in motion_config and (not isinstance(motion_config["blender"], str) or not motion_config["blender"].strip()):
+            raise WorkflowError("config.motion_library.blender must be a non-empty string.")
     facial_config = config.get("facial_rig")
     if facial_config is not None:
         if not isinstance(facial_config, dict) or not isinstance(facial_config.get("manifest"), str) or not facial_config["manifest"].strip():
@@ -495,6 +507,39 @@ def run_creation_workflow(
             lipsync_stage = {"stage": "blender_lipsync_action_generation", "status": "blocked", "reason": "Upstream timeline or Blender application failed: " + str(exc)}
             performance_stage = {"stage": "deformation_facial_motion_and_lipsync_qa", "status": "blocked", "reason": "Upstream lip-sync action generation or runtime facial validation failed: " + str(exc)}
 
+    motion_stage: dict[str, Any]
+    if motion_config is None:
+        motion_stage = {"stage": "reusable_motion_library", "status": "blocked",
+                        "reason": "No config.motion_library manifest was supplied; motion metadata and Blender actions have not been cross-validated."}
+    elif rigging_stage.get("status") != "completed":
+        motion_stage = {"stage": "reusable_motion_library", "status": "blocked",
+                        "reason": "Motion validation requires a successfully rigged Blender project."}
+    else:
+        try:
+            from character_factory.motion_library import validate_motion_library_file, validate_motion_library_against_animation_report
+            from character_factory.blender_animation import run_animation_validation
+            motion_manifest_path = Path(motion_config["manifest"])
+            motion_contract = validate_motion_library_file(motion_manifest_path, identity)
+            animation_blend = Path(artifacts.get("lipsync_blend", artifacts["rigged_blend"]))
+            animation_report_path = output / "motion" / "blender-action-validation.json"
+            animation_report = run_animation_validation(
+                animation_blend, animation_report_path,
+                str(motion_config.get("blender", lipsync_config.get("blender", facial_config.get("blender", rigging_config.get("blender", "blender")))
+                    if lipsync_config else motion_config.get("blender", facial_config.get("blender", rigging_config.get("blender", "blender")))))
+            motion_validation = validate_motion_library_against_animation_report(
+                json.loads(motion_manifest_path.read_text(encoding="utf-8")), animation_report, identity)
+            artifacts["motion_library_manifest"] = str(motion_manifest_path)
+            artifacts["motion_action_validation"] = str(animation_report_path)
+            artifacts["motion_library_validation"] = motion_validation
+            motion_stage = {"stage": "reusable_motion_library", "status": "completed",
+                            "clip_count": motion_contract["clip_count"],
+                            "runtime_verified_clip_count": motion_validation["clip_count"],
+                            "animation_action_count": animation_report["action_count"],
+                            "evidence": str(animation_report_path),
+                            "limitations": motion_validation["limitations"]}
+        except (OSError, ValueError, RuntimeError) as exc:
+            motion_stage = {"stage": "reusable_motion_library", "status": "blocked", "reason": str(exc)}
+
     # Downstream stages remain explicit rather than being silently skipped.
     stages.extend([
         reconstruction_stage,
@@ -505,6 +550,7 @@ def run_creation_workflow(
         timeline_stage,
         lipsync_stage,
         performance_stage,
+        motion_stage,
         {"stage": "reusable_actor_package", "status": "not_started", "reason": "Actor acceptance gates still require visual deformation, locomotion, export round-trip and multi-character evidence."},
     ])
     result = {
@@ -521,7 +567,7 @@ def run_creation_workflow(
             "not_started_means": "The stage or provider exists but this run lacks its required upstream artifact or it is not yet executed by this orchestrator.",
             "actor_ready": False,
         },
-        "next_action": "Review geometry, skinning and facial performance, then complete locomotion, multi-character and export-roundtrip evidence before actor packaging.",
+        "next_action": "Review geometry, skinning, facial performance and reusable motion; complete locomotion, multi-character interaction and export-roundtrip evidence before actor packaging.",
     }
     report_path = output / "creation-workflow.json"
     report_path.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
