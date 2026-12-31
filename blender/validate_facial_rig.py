@@ -73,6 +73,7 @@ def _set_control(binding, control, value):
         binding["target"].value = float(value)
     else:
         binding["object"][binding["target"]] = float(value)
+        binding["object"].update_tag()
 
 
 def _reset_controls(controls, bindings):
@@ -86,6 +87,7 @@ def _mesh_set(meshes):
 
 
 def _measure(before, meshes):
+    bpy.context.scene.frame_set(bpy.context.scene.frame_current)
     bpy.context.view_layer.update()
     after = _mesh_set(meshes)
     rows = {}
