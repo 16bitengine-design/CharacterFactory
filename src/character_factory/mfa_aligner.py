@@ -50,7 +50,7 @@ class MontrealForcedAligner:
             output = root / "aligned"
             corpus.mkdir()
             shutil.copy2(audio_path, corpus / ("utterance" + audio_path.suffix.lower()))
-            (corpus / "utterance.lab").write_text(transcript.strip() + "\\n", encoding="utf-8")
+            (corpus / "utterance.lab").write_text(transcript.strip() + "\n", encoding="utf-8")
             command = [
                 resolved_executable, "align", "--output_format", output_format,
                 str(corpus), str(dictionary_path), str(model_path), str(output),
@@ -89,17 +89,17 @@ class MontrealForcedAligner:
 
 def parse_phone_tier(textgrid: str, tier_name: str = "phones") -> list[dict[str, Any]]:
     """Parse a Praat long TextGrid interval tier without third-party packages."""
-    items = re.split(r"(?m)^\\s*item\\s*\\[\\d+\\]\\s*:", textgrid)
+    items = re.split(r"(?m)^\s*item\s*\[\d+\]\s*:", textgrid)
     for item in items[1:]:
-        name_match = re.search(r'(?m)^\\s*name\\s*=\\s*"((?:[^"\\]|\\.)*)"', item)
+        name_match = re.search(r'(?m)^\s*name\s*=\s*"([^"]*)"', item)
         if not name_match or name_match.group(1) != tier_name:
             continue
-        intervals = re.split(r"(?m)^\\s*intervals\\s*\\[\\d+\\]\\s*:", item)
+        intervals = re.split(r"(?m)^\s*intervals\s*\[\d+\]\s*:", item)
         cues = []
         for interval in intervals[1:]:
-            start = re.search(r"(?m)^\\s*xmin\\s*=\\s*([-+0-9.eE]+)", interval)
-            end = re.search(r"(?m)^\\s*xmax\\s*=\\s*([-+0-9.eE]+)", interval)
-            label = re.search(r'(?m)^\\s*text\\s*=\\s*"((?:[^"\\]|\\.)*)"', interval)
+            start = re.search(r"(?m)^\s*xmin\s*=\s*([-+0-9.eE]+)", interval)
+            end = re.search(r"(?m)^\s*xmax\s*=\s*([-+0-9.eE]+)", interval)
+            label = re.search(r'(?m)^\s*text\s*=\s*"([^"]*)"', interval)
             if not start or not end or not label:
                 continue
             symbol = label.group(1).strip()
