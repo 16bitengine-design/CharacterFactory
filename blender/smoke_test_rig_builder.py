@@ -114,7 +114,7 @@ def run(output_path: Path):
         raise AssertionError("Both deform bones must receive non-zero skinning influence.")
 
     lower_before = _world_vertices(body)
-    eye_before = _world_origin(eye)
+    eye_before = _world_vertices(eye)
     rig.pose.bones["upper"].rotation_mode = "XYZ"
     rig.pose.bones["upper"].rotation_euler[1] = 0.45
     bpy.context.view_layer.update()
@@ -136,10 +136,10 @@ def run(output_path: Path):
     rig.pose.bones["head"].rotation_mode = "XYZ"
     rig.pose.bones["head"].rotation_euler[1] = 0.4
     bpy.context.view_layer.update()
-    eye_after = _world_origin(eye)
-    eye_motion = (eye_after - eye_before).length
+    eye_after = _world_vertices(eye)
+    eye_motion = _max_displacement(eye_before, eye_after)
     if eye_motion <= 1e-4:
-        raise AssertionError(f"Rigid eye did not follow its directly posed head bone (before={tuple(eye_before)}, after={tuple(eye_after)}, parent_type={eye.parent_type}, parent_bone={eye.parent_bone}, head_pose={tuple(rig.pose.bones['head'].rotation_euler)}).")
+        raise AssertionError(f"Rigid eye geometry did not follow its directly posed head bone (max_vertex_displacement={eye_motion}, parent_type={eye.parent_type}, parent_bone={eye.parent_bone}, head_pose={tuple(rig.pose.bones['head'].rotation_euler)}).")
 
     body_object_name = body.name
     body_vertex_count = len(body.data.vertices)
