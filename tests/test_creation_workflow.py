@@ -503,7 +503,7 @@ def test_create_cross_validates_reusable_motion_actions(tmp_path, monkeypatch):
         report_path.parent.mkdir(parents=True, exist_ok=True)
         report_path.write_text("{}", encoding="utf-8")
         return {"status": "passed", "action_count": len(clips), "actions": [
-            {"name": name, "frame_start": 1.0, "frame_end": float(end),
+            {"name": name, "status": "passed", "frame_start": 1.0, "frame_end": float(end),
              "fcurve_count": 3, "keyframe_count": keys,
              "evaluation": {"status": "not_evaluated_no_active_owner", "owner_count": 0,
                             "max_transform_delta": None, "moving_channels": []}}
