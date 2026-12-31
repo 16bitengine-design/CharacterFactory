@@ -6,6 +6,7 @@ import json
 import math
 import sys
 import traceback
+import wave
 from pathlib import Path
 
 import bpy
@@ -240,9 +241,15 @@ def run(output_path: Path):
 
     # Compile supplied phoneme timing and apply it as native Blender actions.
     from character_factory.lipsync import compile_lipsync_timeline
+    dialogue_audio_path = output_path.with_suffix(".dialogue.wav")
+    with wave.open(str(dialogue_audio_path), "wb") as audio_file:
+        audio_file.setnchannels(1)
+        audio_file.setsampwidth(2)
+        audio_file.setframerate(24000)
+        audio_file.writeframes(b"\\x00\\x00" * int(24000 * 0.8))
     alignment = {
         "schema_version": "1.0", "character_id": "blender-runtime-smoke-test",
-        "audio": {"duration_seconds": 0.8},
+        "audio": {"path": str(dialogue_audio_path.resolve()), "duration_seconds": 0.8},
         "provider": {"name": "fixture", "version": "1"},
         "phonemes": [
             {"symbol": "M", "start_seconds": 0.0, "end_seconds": 0.18, "confidence": 1.0},
@@ -260,6 +267,8 @@ def run(output_path: Path):
                                                   replace_active_action=True)
     if lipsync_report.get("status") != "passed" or len(lipsync_report.get("actions", [])) < 2:
         raise AssertionError("Blender did not create separate armature and shape-key lip-sync actions.")
+    if not lipsync_report.get("audio", {}).get("attached"):
+        raise AssertionError("Dialogue audio was not attached to the Blender sequence editor.")
     wide_frame = next(cue["start_frame"] for cue in timeline["cues"] if cue["viseme"] == "wide")
     bpy.context.scene.frame_set(timeline["keyframes"][0]["frame"])
     neutral_eye = _world_vertices(eye)
@@ -337,6 +346,7 @@ def run(output_path: Path):
             "facial_controls_restore_neutral_state": True,
             "phoneme_timeline_creates_blender_actions": True,
             "applied_lipsync_action_animates_facial_geometry": True,
+            "dialogue_audio_attached_to_blender_timeline": True,
         },
         "measurements": {
             "lower_bone_max_vertex_displacement": lower_motion,
