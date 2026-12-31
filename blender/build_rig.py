@@ -1,7 +1,9 @@
-"""Build a Blender armature from a validated CharacterFactory rig specification.
+"""Build an anatomy-specific Blender armature and optionally generate heuristic weights.
 
-This creates anatomy-aware bone hierarchy only. It deliberately does not claim
-to generate skin weights or a finished deforming actor.
+Run through Blender:
+  blender --background --python blender/build_rig.py -- --spec ... --output ...
+Weight generation is an opt-in spatial nearest-bone-segment heuristic. It does
+not infer anatomy or replace deformation review.
 """
 from __future__ import annotations
 
@@ -20,10 +22,78 @@ def parse_args():
     parser.add_argument("--output", required=True)
     parser.add_argument("--mesh-name", default="")
     parser.add_argument("--armature-name", default="CharacterFactory_Rig")
+    parser.add_argument("--generate-weights", action="store_true",
+                        help="Generate opt-in inverse-distance weights from nearest deform-bone segments")
+    parser.add_argument("--max-influences", type=int, default=4)
+    parser.add_argument("--falloff-power", type=float, default=2.0)
+    parser.add_argument("--max-distance", type=float, default=None,
+                        help="Optional maximum mesh-local-to-rig-local distance; vertices outside remain unweighted")
     return parser.parse_args(argv)
 
 
-def build(spec, armature_name, mesh_name=""):
+def generate_spatial_weights(mesh, rig, spec, max_influences=4, falloff_power=2.0, max_distance=None):
+    """Assign normalized spatial weights; return a transparent quality report."""
+    repo_src = Path(__file__).resolve().parents[1] / "src"
+    if str(repo_src) not in sys.path:
+        sys.path.insert(0, str(repo_src))
+    from character_factory.skinning import nearest_segment_weights
+
+    deform_bones = [
+        {
+            "name": bone.name,
+            "head": tuple(bone.head_local),
+            "tail": tuple(bone.tail_local),
+            "deform": bone.use_deform,
+        }
+        for bone in rig.data.bones
+    ]
+    # This is an explicit regeneration operation: remove old groups to avoid
+    # accidentally retaining stale weights from a previous skeleton.
+    for group in list(mesh.vertex_groups):
+        mesh.vertex_groups.remove(group)
+    groups = {
+        bone["name"]: mesh.vertex_groups.new(name=bone["name"])
+        for bone in deform_bones if bone["deform"]
+    }
+    rig_inverse = rig.matrix_world.inverted()
+    weighted_vertices = 0
+    unweighted_vertices = 0
+    influence_histogram = {}
+    for vertex in mesh.data.vertices:
+        world_position = mesh.matrix_world @ vertex.co
+        rig_position = rig_inverse @ world_position
+        weights = nearest_segment_weights(
+            tuple(rig_position), deform_bones,
+            max_influences=max_influences,
+            falloff_power=falloff_power,
+            max_distance=max_distance,
+        )
+        if not weights:
+            unweighted_vertices += 1
+            continue
+        total = sum(weights.values())
+        if abs(total - 1.0) > 1e-6:
+            raise RuntimeError("Generated vertex weights are not normalized.")
+        for name, weight in weights.items():
+            groups[name].add([vertex.index], float(weight), "REPLACE")
+        weighted_vertices += 1
+        influence_histogram[str(len(weights))] = influence_histogram.get(str(len(weights)), 0) + 1
+
+    return {
+        "algorithm": "nearest_deform_bone_segment_inverse_distance",
+        "weighted_vertices": weighted_vertices,
+        "unweighted_vertices": unweighted_vertices,
+        "deform_bone_count": len(groups),
+        "max_influences": max_influences,
+        "falloff_power": falloff_power,
+        "max_distance": max_distance,
+        "influence_count_histogram": influence_histogram,
+        "quality_status": "heuristic_needs_visual_deformation_review",
+    }
+
+
+def build(spec, armature_name, mesh_name="", generate_weights=False,
+          max_influences=4, falloff_power=2.0, max_distance=None):
     data = bpy.data.armatures.new(armature_name + "_Data")
     rig = bpy.data.objects.new(armature_name, data)
     bpy.context.collection.objects.link(rig)
@@ -50,13 +120,23 @@ def build(spec, armature_name, mesh_name=""):
     mesh = bpy.data.objects.get(mesh_name) if mesh_name else None
     if mesh_name and (mesh is None or mesh.type != "MESH"):
         raise ValueError("Requested mesh object was not found or is not a mesh: " + mesh_name)
+    weight_report = None
     if mesh is not None:
-        modifier = mesh.modifiers.new(name="CharacterFactory_Armature", type="ARMATURE")
-        modifier.object = rig
-        # No automatic weights: anatomy-specific skinning must be supplied and tested.
+        world_matrix = mesh.matrix_world.copy()
         mesh.parent = rig
+        mesh.matrix_world = world_matrix
+        modifier = next((item for item in mesh.modifiers if item.type == "ARMATURE"), None)
+        if modifier is None:
+            modifier = mesh.modifiers.new(name="CharacterFactory_Armature", type="ARMATURE")
+        modifier.object = rig
+        if generate_weights:
+            weight_report = generate_spatial_weights(
+                mesh, rig, spec, max_influences, falloff_power, max_distance
+            )
+    elif generate_weights:
+        raise ValueError("--generate-weights requires --mesh-name.")
 
-    return rig, mesh
+    return rig, mesh, weight_report
 
 
 def main():
@@ -66,7 +146,10 @@ def main():
     spec = json.loads(spec_path.read_text(encoding="utf-8"))
     if not isinstance(spec, dict) or not isinstance(spec.get("bones"), list):
         raise ValueError("Invalid rig spec: expected a JSON object with a bones list.")
-    rig, mesh = build(spec, args.armature_name, args.mesh_name)
+    rig, mesh, weight_report = build(
+        spec, args.armature_name, args.mesh_name, args.generate_weights,
+        args.max_influences, args.falloff_power, args.max_distance,
+    )
     output_path.parent.mkdir(parents=True, exist_ok=True)
     bpy.ops.wm.save_as_mainfile(filepath=str(output_path))
     report = {
@@ -76,8 +159,13 @@ def main():
         "armature": rig.name,
         "bone_count": len(rig.data.bones),
         "mesh_attached": mesh.name if mesh else None,
-        "skinning_generated": False,
-        "limitations": ["Vertex weights were not generated. The armature modifier does not prove mesh deformation."],
+        "skinning_generated": weight_report is not None,
+        "skinning": weight_report,
+        "limitations": [
+            "Spatial weights are a heuristic based on distance to deform-bone segments, not anatomy or surface-semantic inference.",
+            "Weights must be reviewed and corrected in Blender; the report does not claim production-quality deformation.",
+            "No facial controls, visemes, motion actions or audio lip-sync are generated.",
+        ],
         "blend_file": str(output_path),
     }
     report_path = output_path.with_suffix(".rig-report.json")
