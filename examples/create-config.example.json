@@ -23,5 +23,14 @@
       "timeout_seconds": 900,
       "poll_interval_seconds": 2
     }
+  },
+  "reconstruction": {
+    "server_url": "http://127.0.0.1:8080",
+    "model_id": "tencent/Hunyuan3D-2",
+    "model_license": "Tencent Hunyuan 3D 2.0 Community License Agreement",
+    "texture": true,
+    "seed": 1234,
+    "timeout_seconds": 1800,
+    "allow_unreviewed_reference": false
   }
 }
