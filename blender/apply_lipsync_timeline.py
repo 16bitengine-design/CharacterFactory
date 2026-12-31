@@ -51,21 +51,29 @@ def apply_timeline(timeline_path: Path, manifest_path: Path,
                    replace_active_action: bool = False) -> dict:
     timeline = json.loads(Path(timeline_path).read_text(encoding="utf-8"))
     manifest = json.loads(Path(manifest_path).read_text(encoding="utf-8"))
-    from character_factory.facial_rig import validate_facial_rig
-    validate_facial_rig(manifest, timeline.get("character_id"))
     if not isinstance(timeline, dict) or timeline.get("schema_version") != "1.0":
         raise ValueError("Lip-sync timeline must use schema_version 1.0.")
+    from character_factory.facial_rig import validate_facial_rig
+    validate_facial_rig(manifest, timeline.get("character_id"))
+    fps = timeline.get("fps")
+    if isinstance(fps, bool) or not isinstance(fps, (int, float)) or not math.isfinite(fps) or fps <= 0:
+        raise ValueError("Lip-sync timeline fps must be a finite positive number.")
     if timeline.get("anatomy_family") != manifest["anatomy"]["family"]:
         raise ValueError("Timeline anatomy family does not match the facial rig.")
     controls = manifest["controls"]
     control_ids = {item["id"] for item in controls}
-    if sorted(control_ids) != sorted(timeline.get("controls", [])):
+    timeline_controls = timeline.get("controls")
+    if not isinstance(timeline_controls, list) or any(not isinstance(item, str) for item in timeline_controls):
+        raise ValueError("Timeline controls must be an array of control IDs.")
+    if sorted(control_ids) != sorted(timeline_controls):
         raise ValueError("Timeline control IDs do not match the facial rig.")
     keyframes = timeline.get("keyframes")
     if not isinstance(keyframes, list) or len(keyframes) < 2:
         raise ValueError("Timeline must contain at least two keyframes.")
     previous_frame = 0
     for index, item in enumerate(keyframes):
+        if not isinstance(item, dict):
+            raise ValueError("Timeline keyframe entries must be objects.")
         frame, pose = item.get("frame"), item.get("pose")
         if isinstance(frame, bool) or not isinstance(frame, int) or frame <= previous_frame:
             raise ValueError("Timeline frames must be positive, unique and strictly increasing.")
