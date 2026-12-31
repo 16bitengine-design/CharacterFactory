@@ -14,7 +14,7 @@ To import a reconstructed GLB directly, use `--input-glb`. A source with exactly
 character-factory blender-build-rig rig.json --input-glb build/reconstructed-character.glb --output build/actor.blend
 ```
 
-The imported mesh is parented to the new armature and receives an Armature modifier. You can alternatively pass `--input-blend scene.blend` to open an existing Blender scene. The two source options are mutually exclusive. If a source contains multiple meshes, pass `--mesh-name` with the exact object name; the builder refuses to guess which mesh is the character body. By default, vertex groups and skin weights are not generated. To opt into a spatial starting point:
+The imported mesh is parented to the new armature and receives an Armature modifier. You can alternatively pass `--input-blend scene.blend` to open an existing Blender scene. The two source options are mutually exclusive. If a source contains multiple meshes, either pass `--mesh-name` for one exact object or provide `--mesh-config` to assign policies to multiple objects. The builder refuses to guess mesh roles. By default, vertex groups and skin weights are not generated. To opt into a spatial starting point:
 
 ```bash
 character-factory blender-build-rig rig.json --input-glb build/reconstructed-character.glb --generate-weights --max-influences 4 --falloff-power 2.0 --output build/actor.blend
@@ -26,12 +26,35 @@ The allowlist must name existing deform bones. Unknown names, non-deform bones a
 
 **This is still a spatial heuristic, not automatic anatomy-aware skinning.** It has no knowledge of surface regions, joints, muscle volumes, separate armour/eye/teeth meshes, or intended deformation. It can assign a vertex to a geometrically nearby but anatomically wrong bone. Use it only as an initial weight proposal; inspect and correct weights in Blender and run representative deformation probes. Do not label the result production-ready solely because all vertices have normalized weights.
 
+## Multiple mesh parts
+
+Use a JSON manifest when a reconstructed actor contains separate body, eye, tooth, armour or accessory meshes. Each imported object must be named exactly as it appears in Blender. A part uses one of two policies:
+
+- `weighted`: parent to the armature and add an Armature modifier. Optional `allowed_bones` limits the set of bones that may influence this part.
+- `rigid`: attach the whole object to one existing deform bone, suitable for rigid eyes, armour plates or accessories that should not bend.
+
+Example:
+
+```bash
+character-factory blender-build-rig examples/rigs/quadruped-basic.json \
+  --input-glb build/reconstructed-character.glb \
+  --mesh-config examples/mesh-parts-example.json \
+  --generate-weights \
+  --output build/fox-actor.blend
+```
+
+The example manifest is illustrative: replace its object names with exact imported object names and ensure each referenced bone exists in the selected rig. The runner validates manifest structure and the Blender script validates imported mesh names and bone references. Every listed mesh is processed; unlisted meshes are left untouched. The report records each processed part and its policy.
+
+Rigid attachment does not create a deformation weight map. Weighted parts with weight generation disabled receive an Armature modifier but no newly generated vertex groups. If weight generation is enabled, the existing vertex groups on each weighted part are replaced by the selected heuristic weights.
+
+This is **explicit part assignment**, not automatic mesh classification. CharacterFactory does not yet recognize an eye, tooth, armour plate or limb from geometry on its own.
+
 ## Current scope
 
 - Creates an armature and one edit bone per validated bone definition.
 - Applies each bone's head, tail, deform flag and parent relationship.
 - Keeps parent-child bones unconnected unless a future explicit connection field is introduced.
-- Can attach an existing mesh by exact object name.
+- Can attach one mesh by exact name or process multiple explicitly declared mesh parts from a manifest.\n- Supports weighted deformable parts and rigid bone-parented parts.
 - Can optionally generate nearest-segment spatial weights for deform bones; disabled by default.
 - Supports explicit deform-bone allowlists to constrain a mesh part to a declared rig region.
 - Saves a `.blend` file and a sibling `.rig-report.json` report.
