@@ -131,3 +131,14 @@ def test_rejects_empty_audio_path():
     alignment["audio"]["path"] = " "
     with pytest.raises(LipSyncError, match="audio.path"):
         validate_alignment(alignment)
+
+
+
+def test_alignment_without_confidence_preserves_unknown_value():
+    alignment = _alignment()
+    for cue in alignment["phonemes"]:
+        cue.pop("confidence")
+    report = validate_alignment(alignment)
+    assert report["confidence_min"] is None
+    timeline = compile_lipsync_timeline(alignment, _rig())
+    assert all(cue["confidence"] is None for cue in timeline["cues"])
