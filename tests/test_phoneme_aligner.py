@@ -35,7 +35,7 @@ def test_runs_provider_and_persists_validated_alignment(tmp_path, monkeypatch):
         wav.setnchannels(1)
         wav.setsampwidth(2)
         wav.setframerate(24000)
-        wav.writeframes(b"\\x00\\x00" * 12000)
+        wav.writeframes(bytes(24000))
     class Point:
         name = "fixture"
         def load(self):
@@ -68,7 +68,7 @@ def test_rejects_provider_duration_mismatch_with_wav(tmp_path, monkeypatch):
         wav.setnchannels(1)
         wav.setsampwidth(2)
         wav.setframerate(24000)
-        wav.writeframes(b"\\x00\\x00" * 12000)
+        wav.writeframes(bytes(24000))
 
     class Point:
         name = "fixture"
