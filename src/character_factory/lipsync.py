@@ -58,11 +58,14 @@ def validate_alignment(data: Any, character_id: str | None = None) -> dict[str, 
             "confidence_min": min(float(cue.get("confidence", 1.0)) for cue in phonemes)}
 
 
-def compile_lipsync_timeline(alignment: Any, facial_rig: Any, fps: float = 24.0) -> dict[str, Any]:
+def compile_lipsync_timeline(alignment: Any, facial_rig: Any, fps: float = 24.0,
+                             blend_frames: int = 2) -> dict[str, Any]:
     alignment_report = validate_alignment(alignment)
     rig_report = validate_facial_rig(facial_rig, alignment_report["character_id"])
     if isinstance(fps, bool) or not isinstance(fps, (int, float)) or not math.isfinite(fps) or fps <= 0:
         raise LipSyncError("fps must be a finite positive number.")
+    if isinstance(blend_frames, bool) or not isinstance(blend_frames, int) or blend_frames < 0:
+        raise LipSyncError("blend_frames must be a non-negative integer.")
     phoneme_map = facial_rig.get("phoneme_map")
     if not isinstance(phoneme_map, dict) or not phoneme_map:
         raise LipSyncError("Facial rig must define phoneme_map for audio-driven lip-sync.")
@@ -72,6 +75,8 @@ def compile_lipsync_timeline(alignment: Any, facial_rig: Any, fps: float = 24.0)
     events: dict[int, dict[str, float]] = {1: dict(neutral)}
     cue_rows = []
     previous_end_frame = 1
+    previous_start_frame = 1
+    current_pose = dict(neutral)
     for index, cue in enumerate(alignment["phonemes"]):
         symbol = cue["symbol"].upper()
         viseme = phoneme_map.get(symbol)
@@ -82,19 +87,30 @@ def compile_lipsync_timeline(alignment: Any, facial_rig: Any, fps: float = 24.0)
         if index and start_frame < previous_end_frame:
             raise LipSyncError("Phoneme cues collapse into overlapping frame ranges at the selected FPS.")
         if index and start_frame > previous_end_frame:
-            events[start_frame - 1] = dict(neutral)
+            events[previous_end_frame + 1] = dict(neutral)
+            current_pose = dict(neutral)
         pose = dict(neutral)
         pose.update({key: float(value) for key, value in visemes[viseme].items()})
+        transition_start = max(previous_start_frame if index else 1, start_frame - blend_frames)
+        if blend_frames > 0 and transition_start < start_frame:
+            events[transition_start] = dict(current_pose)
         events[start_frame] = pose
         cue_rows.append({"phoneme": symbol, "viseme": viseme, "start_frame": start_frame,
                          "end_frame": end_frame, "confidence": float(cue.get("confidence", 1.0)),
                          "pose": pose})
+        previous_start_frame = start_frame
         previous_end_frame = end_frame
-    events[previous_end_frame + 1] = dict(neutral)
+        current_pose = pose
+    final_neutral_frame = previous_end_frame + 1
+    fade_start = max(previous_start_frame, final_neutral_frame - blend_frames)
+    if blend_frames > 0 and fade_start < final_neutral_frame:
+        events[fade_start] = dict(current_pose)
+    events[final_neutral_frame] = dict(neutral)
     keyframes = [{"frame": frame, "pose": pose} for frame, pose in sorted(events.items())]
     return {
         "schema_version": "1.0", "character_id": alignment_report["character_id"],
-        "fps": float(fps), "audio_duration_seconds": alignment_report["audio_duration_seconds"],
+        "fps": float(fps), "blend_frames": blend_frames,
+        "audio_duration_seconds": alignment_report["audio_duration_seconds"],
         "audio": dict(alignment.get("audio", {})),
         "anatomy_family": rig_report["anatomy_family"],
         "phoneme_count": alignment_report["phoneme_count"], "cue_count": len(cue_rows),
@@ -103,13 +119,13 @@ def compile_lipsync_timeline(alignment: Any, facial_rig: Any, fps: float = 24.0)
         "limitations": [
             "This compiles supplied phoneme timestamps; it does not perform speech recognition or forced alignment.",
             "Timeline values use the supplied anatomy-specific phoneme_map and viseme control poses.",
-            "Audio playback, synchronization drift, coarticulation quality and rendered performance require runtime validation."
+            "Blend frames provide a simple linear coarticulation transition; they are not a perceptual speech model.",
+            "Audio playback, synchronization drift and rendered performance require runtime validation."
         ]
     }
 
-
 def compile_lipsync_files(alignment_path: str | Path, facial_rig_path: str | Path,
-                          output_path: str | Path, fps: float = 24.0) -> dict[str, Any]:
+                          output_path: str | Path, fps: float = 24.0, blend_frames: int = 2) -> dict[str, Any]:
     try:
         alignment = json.loads(Path(alignment_path).read_text(encoding="utf-8"))
         facial_rig = json.loads(Path(facial_rig_path).read_text(encoding="utf-8"))
@@ -120,7 +136,7 @@ def compile_lipsync_files(alignment_path: str | Path, facial_rig_path: str | Pat
         audio_path = Path(audio_metadata["path"]).expanduser()
         if not audio_path.is_absolute():
             audio_metadata["path"] = str((Path(alignment_path).resolve().parent / audio_path).resolve())
-    result = compile_lipsync_timeline(alignment, facial_rig, fps)
+    result = compile_lipsync_timeline(alignment, facial_rig, fps, blend_frames)
     target = Path(output_path)
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
