@@ -44,6 +44,7 @@ def nearest_segment_weights(
     max_influences: int = 4,
     falloff_power: float = 2.0,
     max_distance: float | None = None,
+    allowed_bones: Iterable[str] | None = None,
 ) -> dict[str, float]:
     """Compute normalized inverse-distance weights for nearest deform bones."""
     if not isinstance(max_influences, int) or max_influences < 1:
@@ -52,16 +53,28 @@ def nearest_segment_weights(
         raise ValueError("falloff_power must be finite and greater than zero.")
     if max_distance is not None and (not math.isfinite(max_distance) or max_distance <= 0):
         raise ValueError("max_distance must be finite and greater than zero when supplied.")
+    allowed = None if allowed_bones is None else set(allowed_bones)
+    if allowed is not None and (not allowed or not all(isinstance(name, str) and name for name in allowed)):
+        raise ValueError("allowed_bones must contain at least one non-empty bone name.")
     distances = []
+    seen_names = set()
     for bone in bones:
         if not isinstance(bone.get("name"), str) or not bone["name"]:
             raise ValueError("Every deform bone must have a non-empty name.")
-        if not bone.get("deform", True):
+        name = bone["name"]
+        if name in seen_names:
+            raise ValueError(f"Duplicate bone name: {name}")
+        seen_names.add(name)
+        if not bone.get("deform", True) or (allowed is not None and name not in allowed):
             continue
         distance = point_segment_distance(point, bone["head"], bone["tail"])
         distances.append((distance, bone["name"]))
+    if allowed is not None:
+        missing = allowed - seen_names
+        if missing:
+            raise ValueError("Unknown allowed bone name(s): " + ", ".join(sorted(missing)))
     if not distances:
-        raise ValueError("Rig has no deform bones available for skinning.")
+        raise ValueError("No eligible deform bones available for skinning.")
     distances.sort(key=lambda item: (item[0], item[1]))
     if max_distance is not None and distances[0][0] > max_distance:
         return {}
