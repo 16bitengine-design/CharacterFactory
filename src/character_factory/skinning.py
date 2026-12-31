@@ -58,6 +58,7 @@ def nearest_segment_weights(
         raise ValueError("allowed_bones must contain at least one non-empty bone name.")
     distances = []
     seen_names = set()
+    deform_names = set()
     for bone in bones:
         if not isinstance(bone.get("name"), str) or not bone["name"]:
             raise ValueError("Every deform bone must have a non-empty name.")
@@ -65,7 +66,10 @@ def nearest_segment_weights(
         if name in seen_names:
             raise ValueError(f"Duplicate bone name: {name}")
         seen_names.add(name)
-        if not bone.get("deform", True) or (allowed is not None and name not in allowed):
+        if not bone.get("deform", True):
+            continue
+        deform_names.add(name)
+        if allowed is not None and name not in allowed:
             continue
         distance = point_segment_distance(point, bone["head"], bone["tail"])
         distances.append((distance, bone["name"]))
@@ -73,8 +77,11 @@ def nearest_segment_weights(
         missing = allowed - seen_names
         if missing:
             raise ValueError("Unknown allowed bone name(s): " + ", ".join(sorted(missing)))
+        non_deform = allowed - deform_names
+        if non_deform:
+            raise ValueError("Allowed bone(s) are not deform bones: " + ", ".join(sorted(non_deform)))
     if not distances:
-        raise ValueError("No eligible deform bones available for skinning.")
+        raise ValueError("Rig has no deform bones available for skinning.")
     distances.sort(key=lambda item: (item[0], item[1]))
     if max_distance is not None and distances[0][0] > max_distance:
         return {}
