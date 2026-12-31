@@ -555,7 +555,8 @@ def run_creation_workflow(
             artifacts["motion_library_validation"] = motion_validation
             motion_stage = {"stage": "reusable_motion_library", "status": "completed",
                             "clip_count": motion_contract["clip_count"],
-                            "runtime_verified_clip_count": motion_validation["clip_count"],
+                            "validated_clip_count": motion_validation["clip_count"],
+                            "assigned_runtime_clip_count": sum(1 for item in motion_validation["verified_clips"] if item["runtime_owner_count"] > 0),
                             "animation_action_count": animation_report["action_count"],
                             "evidence": str(animation_report_path),
                             "limitations": motion_validation["limitations"]}
