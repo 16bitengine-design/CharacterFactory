@@ -50,7 +50,20 @@ def main(argv: list[str] | None = None) -> int:
     rig.add_argument("--mesh-name", default="", help="Optional existing mesh object to attach (weights are not generated)")
     rig.add_argument("--armature-name", default="CharacterFactory_Rig")
 
+    bloodshot = commands.add_parser("bloodshot-render", help="verify and render a Bloodshot film project")
+    bloodshot.add_argument("--checkout", type=Path, required=True, help="Bloodshot source checkout")
+    bloodshot.add_argument("--film", required=True, help="Bloodshot film/project name, e.g. copper_relay")
+    bloodshot.add_argument("--output", type=Path, required=True, help="Rendered movie output path")
+    bloodshot.add_argument("--launcher", default=None, help="Optional path to scripts/bloodshot or scripts/bloodshot.cmd")
+
     args = parser.parse_args(argv)
+    if args.command == "bloodshot-render":
+        try:
+            from character_factory.bloodshot_runner import run_project
+            return run_project(args.checkout, args.film, args.output, args.launcher)
+        except (OSError, ValueError, RuntimeError) as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 2
     if args.command == "blender-build-rig":
         if not args.spec.is_file():
             print(f"ERROR: rig spec not found: {args.spec}", file=sys.stderr)
