@@ -51,7 +51,7 @@ def run_rig_smoke_test(report_path: Path, blender: str = "blender") -> int:
         "configured_foot_contact_has_no_sliding",
         "facial_bone_and_shape_key_controls_deform_geometry",
         "facial_expressions_and_visemes_deform_geometry",
-        "facial_controls_restore_neutral_state",
+        "facial_controls_restore_neutral_state",\n        "facial_custom_property_controls_drive_geometry",
         "phoneme_timeline_creates_blender_actions",
         "applied_lipsync_action_animates_facial_geometry",
         "dialogue_audio_attached_to_blender_timeline",
