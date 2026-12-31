@@ -21,7 +21,7 @@ Examples include:
 - Archives: ZIP, including mixed folders of references and documents.
 - Any other file: retained as an opaque input and identified as unknown until a suitable adapter is installed.
 
-This list describes intake recognition and preservation, not a promise that every format already has a semantic parser. Accepting a PDF or DOCX does not yet mean OCR or document-layout extraction is implemented; accepting a GLB does not mean all skinning, animation and material features are supported by every downstream engine.
+This list describes intake recognition and preservation, not a promise that every format already has a semantic parser. DOCX, PPTX, XLSX, ODT and EPUB now have bounded ZIP/XML text or table extraction. PDF text extraction is available with the optional `documents` extra (`pip install character-factory[documents]`). Raster image dimensions, colour mode, format and frame count are available with the optional `images` extra (`pip install character-factory[images]`). Scanned-PDF OCR, image understanding and vector SVG interpretation are not yet implemented. Accepting a PDF or DOCX does not yet mean OCR or document-layout extraction is implemented; accepting a GLB does not mean all skinning, animation and material features are supported by every downstream engine.
 
 ## Intake safety and preservation
 
