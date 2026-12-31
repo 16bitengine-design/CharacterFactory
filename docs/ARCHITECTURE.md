@@ -21,8 +21,19 @@ Rig profiles are data-driven, not a single humanoid skeleton. Initial families: 
 ## Movie-readiness
 A reusable actor requires approved identity references, editable model/materials, anatomy-appropriate rig, body deformation and motion tests, facial expression controls, visemes or documented speech strategy, reusable actions, retarget metadata, export validation, and machine-readable evidence. Non-human speech may use beak/mandible movement, light patterns, display panels, or other anatomy-appropriate channels.
 
-## Execution
-Blender is the open-source scene/rig/export workhorse and can be automated with its Python API in background mode. Heavy AI inference is separate: local when hardware permits or through an explicitly configured remote worker. GitHub Actions is for lightweight checks, not a free persistent GPU host.
+## Dual-engine execution
+Blender and Bloodshot are complementary execution engines behind CharacterFactory adapters.
+
+- **Blender owns reusable character assets by default:** mesh/topology authoring, materials, anatomy-specific armatures, skinning, facial rigs, corrective shapes, editable source files, and tested interchange exports.
+- **Bloodshot owns shot-level performance by default:** code-defined time-based acting, procedural geometry/effects, cameras, lighting, simulation, compositing, editorial assembly, audio mixing, deterministic frame rendering, and visual/audio QA.
+- **CharacterFactory owns orchestration:** manifests, stable identity, provenance/licensing, capability probes, stage scheduling, validation policy, hand-off metadata, and final packages.
+
+This is a default split, not a rigid restriction. Bloodshot can create procedural actors and 3D elements directly; Blender can handle shots or simulations when Bloodshot lacks a needed feature. The orchestrator selects an engine per stage only after a live capability probe and a tested interchange contract.
+
+GLB/glTF is the first candidate boundary because Blender exports it and Bloodshot documents GLB/glTF viewing and 3D asset workflows. Do not assume every feature round-trips: test skeleton hierarchy, skin weights, animation clips, morph targets, material graphs, coordinate conventions, and scale with a fixture before relying on them. Preserve the Blender source and Bloodshot source project; interchange files are bridge assets, not the only source of truth.
+
+## Execution and platform constraints
+Blender can be automated with its Python API in background mode. Bloodshot is young and fast-moving: v0.1.1 provides a standalone Linux x86-64 CLI and macOS arm64 build; Windows x64 is documented as experimental/source-build territory. The first shared worker target should therefore be a tested Linux x86-64 environment, not an assumption that both engines are equally mature on Windows. Probe actual CPU/GPU backends and memory before choosing render settings. Heavy AI inference and sustained rendering belong on an explicitly configured remote worker when local hardware is insufficient. GitHub Actions is for lightweight checks, not a free persistent GPU host.
 
 
 ## Anatomy-aware rig specifications
