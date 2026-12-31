@@ -53,8 +53,12 @@ def _evaluated_mesh_points(mesh_obj, limit=256):
             return []
         step = max(1, int(math.ceil(count / float(limit))))
         matrix = evaluated.matrix_world.copy()
-        return [matrix @ mesh.vertices[index].co
-                for index in range(0, count, step)][:limit]
+        points = [matrix @ mesh.vertices[index].co
+                  for index in range(0, count, step)][:limit]
+        if any(not all(math.isfinite(float(component)) for component in point)
+               for point in points):
+            raise ValueError("Evaluated mesh contains non-finite world-space vertices: " + mesh_obj.name)
+        return points
     finally:
         evaluated.to_mesh_clear()
 
@@ -96,7 +100,10 @@ def _evaluate_action(action, start, end, tolerance=1e-5):
             mesh_rows = []
             for mesh_name, by_frame in mesh_snapshots.items():
                 point_sets = list(by_frame.values())
-                point_count = min((len(points) for points in point_sets), default=0)
+                sample_counts = sorted({len(points) for points in point_sets})
+                if len(sample_counts) > 1:
+                    raise ValueError("Evaluated mesh topology/sample count changed during action: " + mesh_name)
+                point_count = sample_counts[0] if sample_counts else 0
                 max_vertex_delta = 0.0
                 for i, left in enumerate(point_sets):
                     for right in point_sets[i + 1:]:
