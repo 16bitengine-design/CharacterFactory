@@ -109,3 +109,44 @@ def test_quadruped_examples_share_matching_generated_action_contracts():
         }
         expected_keyframes = len(clip["frames"]) * 3 * len(unique_bone_channels)
         assert metadata["keyframe_count"] == expected_keyframes
+
+
+def test_gait_cycle_generates_staggered_stance_and_swing_phases():
+    data = _grammar()
+    data["roles"] = {
+        "left": {"bone": "leg.L", "channel": "rotation_euler", "axis": 1,
+                 "amplitude": 0.4, "phase": 0.0},
+        "right": {"bone": "leg.R", "channel": "rotation_euler", "axis": 1,
+                  "amplitude": 0.4, "phase": 3.141592653589793},
+    }
+    data["intents"] = [{
+        "id": "walk", "action_name": "Walk", "category": "locomotion",
+        "pattern": "gait_cycle", "roles": ["left", "right"],
+        "duration_frames": 24, "samples": 9, "cycles": 1,
+        "duty_factor": 0.6, "loop": True,
+    }]
+    result = synthesize_motion_manifest(data)
+    frames = result["clips"][0]["frames"]
+    left = [frame["bones"]["leg.L"]["rotation_euler"][1] for frame in frames]
+    right = [frame["bones"]["leg.R"]["rotation_euler"][1] for frame in frames]
+    assert left[0] == pytest.approx(0.0)
+    assert right[0] == pytest.approx(0.0)
+    assert max(left) > 0.3
+    assert max(right) > 0.3
+    assert left != right
+    assert left[0] == pytest.approx(left[-1])
+    assert right[0] == pytest.approx(right[-1])
+
+
+def test_gait_cycle_requires_locomotion_and_valid_duty_factor():
+    data = _grammar()
+    data["intents"] = [{
+        "id": "gesture", "action_name": "Gesture", "category": "gesture",
+        "pattern": "gait_cycle", "roles": ["tail"],
+    }]
+    with pytest.raises(MotionGrammarError, match="only valid for locomotion"):
+        synthesize_motion_manifest(data)
+    data["intents"][0]["category"] = "locomotion"
+    data["intents"][0]["duty_factor"] = 0.95
+    with pytest.raises(MotionGrammarError, match="duty_factor"):
+        synthesize_motion_manifest(data)
