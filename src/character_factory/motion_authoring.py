@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import json
 import math
+import shutil
+import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -117,8 +119,6 @@ def validate_motion_authoring_file(path: str | Path, character_id: str | None = 
 def run_motion_authoring(blend_file: str | Path, manifest_path: str | Path,
                          output_blend: str | Path, report_path: str | Path,
                          blender: str = "blender") -> dict[str, Any]:
-    import shutil
-    import subprocess
     source, manifest = Path(blend_file), Path(manifest_path)
     output, report = Path(output_blend), Path(report_path)
     if not source.is_file():
