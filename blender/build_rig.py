@@ -13,6 +13,7 @@ import sys
 from pathlib import Path
 
 import bpy
+from mathutils import Matrix
 
 
 def parse_args():
@@ -191,6 +192,17 @@ def build(spec, armature_name, mesh_name="", generate_weights=False,
             obj.parent_bone = attach_bone
             for modifier in [item for item in obj.modifiers if item.type == "ARMATURE"]:
                 obj.modifiers.remove(modifier)
+            bpy.context.view_layer.update()
+            pose_bone = rig.pose.bones[attach_bone]
+            # Bone-parent transforms are evaluated at the bone tail by default.
+            # Establish the inverse in world space, then restore the mesh's
+            # pre-parenting world transform so the rest pose does not jump.
+            bone_parent_world = (
+                rig.matrix_world
+                @ Matrix.Translation(pose_bone.tail - pose_bone.head)
+                @ pose_bone.matrix
+            )
+            obj.matrix_parent_inverse = bone_parent_world.inverted()
             obj.matrix_world = world_matrix
             weight_reports[name] = {"mode": "rigid", "attach_bone": attach_bone, "quality_status": "explicit_rigid_attachment"}
         else:
