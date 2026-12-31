@@ -123,6 +123,8 @@ def run_creation_workflow(
         if "blender" in motion_grammar_config and (not isinstance(motion_grammar_config["blender"], str) or not motion_grammar_config["blender"].strip()):
             raise WorkflowError("config.motion_grammar.blender must be a non-empty string.")
     motion_authoring_config = config.get("motion_authoring")
+    if motion_authoring_config is not None and motion_grammar_config is not None:
+        raise WorkflowError("Supply either config.motion_grammar or config.motion_authoring, not both.")
     if motion_authoring_config is not None:
         if not isinstance(motion_authoring_config, dict) or not isinstance(motion_authoring_config.get("manifest"), str) or not motion_authoring_config["manifest"].strip():
             raise WorkflowError("config.motion_authoring requires a manifest file path.")
