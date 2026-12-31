@@ -108,8 +108,19 @@ def assemble_actor_package(
             raise ActorPackageError(f"Asset {role} requires a license/provenance reference.")
         if not isinstance(item.get("source"), str) or not item["source"].strip():
             raise ActorPackageError(f"Asset {role} requires source provenance.")
-        resolved = (root / Path(*relative.parts)).resolve()
-        if root not in resolved.parents or not resolved.is_file() or resolved.is_symlink():
+        candidate = root.joinpath(*relative.parts)
+        cursor = root
+        symlink_found = False
+        for part in relative.parts:
+            cursor = cursor / part
+            if cursor.is_symlink():
+                symlink_found = True
+                break
+        try:
+            resolved = candidate.resolve(strict=True)
+        except OSError:
+            resolved = candidate
+        if symlink_found or root not in resolved.parents or not resolved.is_file():
             raise ActorPackageError(f"Asset {role} is missing, a symlink, or escapes the manifest directory.")
         if resolved.stat().st_size == 0:
             raise ActorPackageError(f"Asset {role} is empty.")
