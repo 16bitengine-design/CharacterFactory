@@ -82,6 +82,26 @@ def run_creation_workflow(
     reconstruction_image: Path | None = None
     reconstruction_config = config.get("reconstruction")
     reference_approved = bool(reconstruction_config.get("reference_approved", False)) if isinstance(reconstruction_config, dict) else False
+    rigging_config = config.get("rigging")
+    if rigging_config is not None:
+        if not isinstance(rigging_config, dict):
+            raise WorkflowError("config.rigging must be an object.")
+        if not isinstance(rigging_config.get("spec"), str) or not rigging_config["spec"].strip():
+            raise WorkflowError("config.rigging requires a rig specification path.")
+        for path_key in ("spec", "mesh_parts"):
+            if rigging_config.get(path_key):
+                rig_path = Path(rigging_config[path_key]).expanduser()
+                if not rig_path.is_absolute():
+                    rig_path = Path(config_path).expanduser().resolve().parent / rig_path
+                if not rig_path.is_file():
+                    raise WorkflowError(f"Configured rigging {path_key} file does not exist: {rig_path}")
+                rigging_config[path_key] = str(rig_path.resolve())
+        if rigging_config.get("generate_weights", True) is not True:
+            raise WorkflowError("Integrated rigging requires generate_weights=true; unweighted armatures are not actor skinning.")
+        if isinstance(rigging_config.get("max_influences", 4), bool) or not isinstance(rigging_config.get("max_influences", 4), int) or not 1 <= rigging_config.get("max_influences", 4) <= 8:
+            raise WorkflowError("config.rigging.max_influences must be an integer from 1 to 8.")
+        if isinstance(rigging_config.get("falloff_power", 2.0), bool) or not isinstance(rigging_config.get("falloff_power", 2.0), (int, float)) or rigging_config.get("falloff_power", 2.0) <= 0:
+            raise WorkflowError("config.rigging.falloff_power must be a positive number.")
     if reconstruction_config is not None:
         if not isinstance(reconstruction_config, dict):
             raise WorkflowError("config.reconstruction must be an object.")
@@ -264,11 +284,70 @@ def run_creation_workflow(
                 "glb": reconstructed["model"],
             }
 
+    rigging_stage: dict[str, Any]
+    if rigging_config is None:
+        rigging_stage = {"stage": "anatomy_rigging_and_skinning", "status": "blocked",
+                         "reason": "No config.rigging anatomy-specific rig specification was supplied."}
+    elif reconstruction_stage.get("status") != "completed":
+        rigging_stage = {"stage": "anatomy_rigging_and_skinning", "status": "blocked",
+                         "reason": "Rigging requires a successfully reconstructed GLB."}
+    else:
+        try:
+            from character_factory.rig_spec import validate_rig_spec
+            from character_factory.rig_builder import run_rig_build
+            from character_factory.rig_export import run_rigged_glb_export
+            rig_spec_path = Path(rigging_config["spec"])
+            rig_spec_data = json.loads(rig_spec_path.read_text(encoding="utf-8"))
+            normalized_rig = validate_rig_spec(rig_spec_data)
+            if normalized_rig.get("character_id") != identity:
+                raise WorkflowError("Rig specification character_id must exactly match the creation workflow character_id.")
+            blend_path = output / "rigging" / (identity + ".blend")
+            mesh_parts_path = Path(rigging_config["mesh_parts"]) if rigging_config.get("mesh_parts") else None
+            return_code = run_rig_build(
+                rig_spec_path, blend_path,
+                blender=str(rigging_config.get("blender", "blender")),
+                mesh_name=str(rigging_config.get("mesh_name", "")),
+                generate_weights=True,
+                max_influences=int(rigging_config.get("max_influences", 4)),
+                falloff_power=float(rigging_config.get("falloff_power", 2.0)),
+                max_distance=float(rigging_config["max_distance"]) if rigging_config.get("max_distance") is not None else None,
+                input_glb=Path(artifacts["reconstructed_glb"]),
+                mesh_config=mesh_parts_path,
+            )
+            rig_report_path = blend_path.with_suffix(".rig-report.json")
+            if return_code != 0 or not blend_path.is_file() or not rig_report_path.is_file():
+                raise WorkflowError("Blender rig builder did not produce a successful .blend project and rig report.")
+            rig_report = json.loads(rig_report_path.read_text(encoding="utf-8"))
+            if rig_report.get("status") != "succeeded" or rig_report.get("anatomy_type") != normalized_rig["anatomy_type"]:
+                raise WorkflowError("Blender rig report failed or does not match the validated anatomy family.")
+            exported = run_rigged_glb_export(
+                blend_path, output / "rigging" / (identity + "-rigged.glb"),
+                blender=str(rigging_config.get("blender", "blender")),
+            )
+            artifacts["rigged_blend"] = str(blend_path)
+            artifacts["rig_report"] = str(rig_report_path)
+            artifacts["rigged_glb"] = exported["glb"]
+            artifacts["rigged_glb_export_report"] = exported["report"]
+            artifacts["rigged_glb_inspection"] = exported["inspection"]
+            rigging_stage = {
+                "stage": "anatomy_rigging_and_skinning", "status": "completed",
+                "anatomy_type": normalized_rig["anatomy_type"],
+                "bone_count": rig_report.get("bone_count"),
+                "skinning_quality": "heuristic_needs_visual_deformation_review",
+                "glb_structural_status": exported["status"],
+                "evidence": [str(rig_report_path), exported["report"]],
+                "limitations": ["Nearest-bone spatial weights are heuristic, not anatomy-aware.",
+                                "Structural GLB skin checks do not prove deformation quality.",
+                                "Visual Blender review and anatomy-specific deformation tests remain required."],
+            }
+        except (OSError, ValueError, RuntimeError, WorkflowError) as exc:
+            rigging_stage = {"stage": "anatomy_rigging_and_skinning", "status": "blocked", "reason": str(exc)}
+
     # Downstream stages remain explicit rather than being silently skipped.
     stages.extend([
         reconstruction_stage,
-        {"stage": "mesh_cleanup_and_topology", "status": "not_started", "reason": "No generated mesh is available."},
-        {"stage": "anatomy_rigging_and_skinning", "status": "not_started", "reason": "Requires a generated mesh and reviewed anatomy rig specification."},
+        {"stage": "mesh_cleanup_and_topology", "status": "not_started", "reason": "Mesh cleanup and topology correction have not been executed by this workflow."},
+        rigging_stage,
         {"stage": "facial_rig_and_viseme_manifest", "status": "not_started", "reason": "Anatomy-neutral facial and phoneme-map validators exist, but no generated actor facial rig is available."},
         {"stage": "audio_phoneme_alignment", "status": "blocked", "reason": "This create invocation has no dialogue-audio input or alignment configuration. The optional MFA adapter requires a local MFA installation, transcript and compatible model assets."},
         {"stage": "viseme_timeline_compilation", "status": "not_started", "reason": "The timeline compiler is implemented but requires validated phoneme timestamps and a character-specific facial rig."},
