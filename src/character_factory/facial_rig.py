@@ -45,7 +45,7 @@ def validate_facial_rig(data: Any, character_id: str | None = None) -> dict[str,
         fid, kind = feature.get("id"), feature.get("type")
         if not isinstance(fid, str) or not fid.strip() or fid in feature_ids:
             raise FacialRigError(f"features[{i}].id must be non-empty and unique.")
-        if kind not in FEATURE_TYPES:
+        if not isinstance(kind, str) or kind not in FEATURE_TYPES:
             raise FacialRigError(f"features[{i}].type is unsupported.")
         feature_ids.add(fid)
     control_ids: set[str] = set()
@@ -55,7 +55,7 @@ def validate_facial_rig(data: Any, character_id: str | None = None) -> dict[str,
         cid, target_type, target = control.get("id"), control.get("target_type"), control.get("target")
         if not isinstance(cid, str) or not cid.strip() or cid in control_ids:
             raise FacialRigError(f"controls[{i}].id must be non-empty and unique.")
-        if target_type not in TARGET_TYPES or not isinstance(target, str) or not target.strip():
+        if not isinstance(target_type, str) or target_type not in TARGET_TYPES or not isinstance(target, str) or not target.strip():
             raise FacialRigError(f"controls[{i}] requires a supported target_type and non-empty target.")
         if control.get("feature_id") not in feature_ids:
             raise FacialRigError(f"controls[{i}].feature_id must reference a declared feature.")
@@ -107,7 +107,7 @@ def validate_facial_rig(data: Any, character_id: str | None = None) -> dict[str,
         raise FacialRigError("symmetry.control_pairs must be an array.")
     for pair in pairs:
         if (not isinstance(pair, list) or len(pair) != 2 or
-                any(item not in control_ids for item in pair) or pair[0] == pair[1]):
+                any(not isinstance(item, str) or item not in control_ids for item in pair) or pair[0] == pair[1]):
             raise FacialRigError("Each symmetry pair must contain two distinct declared control IDs.")
     return {
         "character_id": identity,
