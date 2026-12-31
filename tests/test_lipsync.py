@@ -118,3 +118,16 @@ def test_coarticulation_does_not_blend_across_silence_gap():
     assert keyframes[second_start]["beak-open"] == 1
     assert keyframes[third_start - 6]["beak-open"] == 0
     assert keyframes[third_start]["beak-open"] == 0.1
+
+def test_rejects_invalid_audio_fingerprint():
+    alignment = _alignment()
+    alignment["audio"]["sha256"] = "not-a-sha256"
+    with pytest.raises(LipSyncError, match="64-character hexadecimal"):
+        validate_alignment(alignment)
+
+
+def test_rejects_empty_audio_path():
+    alignment = _alignment()
+    alignment["audio"]["path"] = " "
+    with pytest.raises(LipSyncError, match="audio.path"):
+        validate_alignment(alignment)
