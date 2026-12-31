@@ -101,7 +101,7 @@ def synthesize_motion_manifest(grammar: Any, character_id: str | None = None) ->
                 vector = [1.0, 1.0, 1.0] if role["channel"] == "scale" else [0.0, 0.0, 0.0]
                 vector[role["axis"]] = value
                 bone_channels = bones.setdefault(role["bone"], {})
-                existing = bone_channels.get(role["channel"], [0.0, 0.0, 0.0])
+                existing = bone_channels.get(role["channel"], [1.0, 1.0, 1.0] if role["channel"] == "scale" else [0.0, 0.0, 0.0])
                 existing[role["axis"]] = value
                 bone_channels[role["channel"]] = existing
             frames.append({"frame": round(frame_number, 6), "bones": bones})
