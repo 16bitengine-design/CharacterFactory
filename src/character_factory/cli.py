@@ -1,0 +1,59 @@
+"""Command-line tools for validating CharacterFactory manifests."""
+from __future__ import annotations
+import argparse
+import json
+import sys
+from pathlib import Path
+from typing import Any
+
+REQUIRED_TOP_LEVEL = {"schema_version", "character_id", "display_name", "anatomy", "source_design", "capabilities", "assets", "validation"}
+
+def validate_character(data: Any) -> list[str]:
+    errors: list[str] = []
+    if not isinstance(data, dict):
+        return ["Character manifest must be a JSON object."]
+    missing = sorted(REQUIRED_TOP_LEVEL - data.keys())
+    if missing:
+        errors.append("Missing required fields: " + ", ".join(missing))
+    if data.get("schema_version") != "1.0":
+        errors.append("schema_version must be '1.0'.")
+    for field in ("character_id", "display_name"):
+        if field in data and (not isinstance(data[field], str) or not data[field].strip()):
+            errors.append(f"{field} must be a non-empty string.")
+    anatomy = data.get("anatomy")
+    if anatomy is not None and (not isinstance(anatomy, dict) or not isinstance(anatomy.get("type"), str) or not anatomy["type"].strip()):
+        errors.append("anatomy.type must identify the character's anatomy family.")
+    capabilities = data.get("capabilities")
+    if capabilities is not None:
+        if not isinstance(capabilities, dict):
+            errors.append("capabilities must be an object.")
+        else:
+            for key in ("body_animation", "facial_animation", "speech_lipsync"):
+                if not isinstance(capabilities.get(key), bool):
+                    errors.append(f"capabilities.{key} must be true or false.")
+    return errors
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="character-factory")
+    commands = parser.add_subparsers(dest="command", required=True)
+    validate = commands.add_parser("validate", help="validate a character manifest")
+    validate.add_argument("manifest", type=Path)
+    args = parser.parse_args(argv)
+    try:
+        data = json.loads(args.manifest.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        print(f"ERROR: file not found: {args.manifest}", file=sys.stderr)
+        return 2
+    except json.JSONDecodeError as exc:
+        print(f"ERROR: invalid JSON: {exc}", file=sys.stderr)
+        return 2
+    errors = validate_character(data)
+    if errors:
+        for error in errors:
+            print(f"FAIL: {error}")
+        return 1
+    print(f"PASS: {data['character_id']} ({data['display_name']})")
+    return 0
+
+if __name__ == "__main__":
+    raise SystemExit(main())
