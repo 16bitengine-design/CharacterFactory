@@ -2,13 +2,13 @@
 
 **Create once. Rig once. Animate endlessly. Reuse across movies.**
 
-CharacterFactory is an open-source-first production pipeline for creating reusable digital actors from either a text brief or an existing 2D reference. Its target deliverable is a documented, validated character package with body and facial controls, speech/lip-sync support, animation-ready actions, and portable exports.
+CharacterFactory is an open-source-first production pipeline for creating reusable digital actors from either a text brief or existing 2D references. Its target deliverable is a documented, validated character package with body and facial controls, speech/lip-sync support, animation-ready actions, and portable exports.
 
 ## Production stages
 
 1. **2D design** — character brief, identity record, turnaround/reference views, and visual consistency checks.
 2. **3D reconstruction** — image/brief-to-mesh adapter, topology and material checks, and editable source scene.
-3. **Body rigging** — anatomy-specific skeleton templates, skinning, deformation checks, and retargeting profile.
+3. **Body rigging** — anatomy-specific skeletons, skinning, deformation checks, and retargeting profile.
 4. **Face and speech** — facial controls or morph targets, viseme set, audio-to-viseme timing, and expression library.
 5. **Performance library** — reusable locomotion, gestures, reactions, interaction actions, and animation naming conventions.
 6. **Validation and export** — automated test report plus source and interchange formats.
@@ -17,7 +17,7 @@ A character is **not complete** just because a mesh and armature exist. Completi
 
 ## Current status
 
-The product contract supports both text-to-character creation and existing-image-to-character reconstruction, with both paths converging on one automated actor pipeline. The current implementation is still foundational: it validates manifests and rig definitions and exports already-authored Blender scenes. Text-driven design generation, image-to-3D reconstruction, automatic rig construction/skinning, end-to-end orchestration, and audio-driven lip-sync are not yet implemented.
+Both text-to-character creation and existing-image-to-character reconstruction are core product routes, converging on one automated actor pipeline. The repository currently validates character manifests and rig specifications, launches Blender to validate/export authored scenes, and builds an anatomy-aware Blender armature hierarchy from a rig specification. The rig builder can attach an existing mesh with an Armature modifier, but it does **not** generate skin weights. Text-driven design generation, image-to-3D reconstruction, automatic skinning, end-to-end orchestration, and audio-driven lip-sync remain unimplemented.
 
 ## Quick start
 
@@ -31,6 +31,16 @@ python -m pip install -e ".[dev]"
 character-factory validate examples/character-minimal.json
 pytest
 ```
+
+## Build a rig hierarchy in Blender
+
+With Blender installed:
+
+```bash
+character-factory blender-build-rig examples/rigs/quadruped-basic.json --blender blender --output build/quadruped-rig.blend
+```
+
+This creates the armature and a `.rig-report.json` report. It does not generate vertex weights. See [the Blender rig builder guide](docs/BLENDER_RIG_BUILDER.md).
 
 ## Design principles
 
@@ -53,10 +63,12 @@ pytest
 
 - [Architecture](docs/ARCHITECTURE.md)
 - [Input modes and automated pipeline](docs/INPUTS_AND_PIPELINE.md)
-- [Character package contract](docs/CHARACTER_PACKAGE.md)\n- [Blender workflow](docs/BLENDER_WORKFLOW.md)
+- [Character package contract](docs/CHARACTER_PACKAGE.md)
+- [Blender workflow](docs/BLENDER_WORKFLOW.md)
+- [Blender rig builder](docs/BLENDER_RIG_BUILDER.md)
 - [Roadmap](ROADMAP.md)
 - [Contributing](CONTRIBUTING.md)
 
-## Blender integration\n\nThe current `blender-export` command validates configured mesh/armature links, required bones, required facial shape keys, and animation-data presence before exporting editable `.blend`, `.glb`, and `.fbx` files plus a JSON report. See [the Blender workflow](docs/BLENDER_WORKFLOW.md) for the export specification and exact requirements. Blender must be installed separately.\n\n## Important limitations
+## Important limitations
 
 Image-to-3D reconstruction quality, topology, anatomy detection, and auto-rigging depend on the selected models and compute. A single flat image cannot reliably reveal hidden anatomy; multiple consistent views are preferred. The pipeline must expose uncertainty and validation failures rather than label uncertain outputs production-ready.
