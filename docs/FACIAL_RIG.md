@@ -44,3 +44,13 @@ class MyAligner:
 ```
 
 Run an installed provider with `character-factory align-audio voice.wav --character-id actor-01 --provider provider-name`. CharacterFactory adds provider/audio provenance, validates the returned timestamps and writes the alignment JSON. No speech-recognition or forced-alignment provider is bundled by default; this avoids silently choosing a paid service or downloading large speech models.
+
+## Applying the timeline in Blender
+
+After a compatible actor has a saved `.blend` project and a compiled timeline, create native Blender actions:
+
+```bash
+character-factory blender-apply-lipsync actor.blend build/lipsync-timeline.json facial-rig.json --output build/actor-lipsync.blend --report build/lipsync-application.json
+```
+
+The applier creates separate actions for armature bone controls, shape-key datablocks and custom-property owners. It refuses to overwrite an existing active action unless `--replace-active-action` is explicitly supplied. The source project is never overwritten. It verifies that actions contain F-curves and keyframes, then writes a JSON report. This stage does not embed or play the audio file, and linear interpolation is only a baseline; coarticulation and rendered speech-quality evaluation are still outstanding.
