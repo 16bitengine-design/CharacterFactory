@@ -9,10 +9,10 @@ CharacterFactory uses Blender and Bloodshot together. Neither is a universal rep
 | Work | Default engine | Notes |
 |---|---|---|
 | Character mesh, topology, UVs and detailed materials | Blender | Preserve editable source. |
-| Anatomy-specific armature, skinning and corrective deformation | Blender | Validate weights and deformation before hand-off. |
+| Anatomy-specific armature, skinning and corrective deformation | Blender by default; Bloodshot for supported native rigs | Validate weights and deformation; do not force every anatomy into Bloodshot's documented 21-joint performance rig. |
 | Facial controls, morph targets and reusable actor rig | Blender | Export only after target-format tests. |
 | Procedural props, environments and stylized geometry | Bloodshot or Blender | Choose by complexity and downstream needs. |
-| Shot-time acting, deterministic motion and camera work | Bloodshot | Prefer time-addressable code and seeded variation. |
+| Shot-time acting, deterministic motion and camera work | Bloodshot | Prefer time-addressable code and seeded variation. Bloodshot also has native character rigging, visemes, skinning and performance-capture systems. |
 | Cloth, particles, fluids, destruction and other effects | Either | Select by supported solver, quality and performance. |
 | Lighting, path tracing and rendering | Either | Benchmark the actual scene. |
 | Compositing, editing, sound design and mix | Bloodshot | Blender remains available for specialist scene work. |
@@ -22,9 +22,9 @@ CharacterFactory uses Blender and Bloodshot together. Neither is a universal rep
 
 1. CharacterFactory creates or receives the character identity record and approved references.
 2. The selected design/reconstruction provider creates geometry and materials.
-3. Blender prepares the reusable actor: anatomy-specific rig, skin weights, face controls, visemes or a documented non-human speech mechanism, and reusable actions.
-4. Blender exports a candidate GLB/glTF interchange asset while preserving the editable Blender source.
-5. A Bloodshot import fixture verifies the exact features required: hierarchy, transforms, skinning, animation clips, morph targets, materials, scale and coordinate conventions.
+3. CharacterFactory selects the rigging route per anatomy. Blender is the default for custom anatomy and detailed facial controls. Bloodshot's native character rig/performance pipeline is an alternative where its supported rig model and motion representation fit.
+4. Export a candidate GLB/glTF actor and preserve the editable Blender source or Bloodshot source project. Bloodshot documents GLB/glTF scene import and a character-performance path that produces skinned GLB plus a motion track.
+5. A Bloodshot fixture verifies the exact features required: hierarchy, transforms, skinning, animation clips, morph targets/visemes, materials, scale and coordinate conventions.
 6. Bloodshot authors or renders the shot using the validated actor, adding procedural scene elements, motion, effects, edit and sound.
 7. CharacterFactory collects engine logs, versions, licenses, validation reports and deliverables.
 
@@ -38,7 +38,7 @@ The orchestrator chooses an engine per stage only after probing the installed bu
 
 ## Platform and maturity
 
-Bloodshot is early-stage software and changes quickly before 1.0. The current public release notes describe a standalone macOS arm64 CLI; Linux x86-64 and Windows x64 are supported through source/headless builds, with Windows still experimental. The source setup guide documents Linux and Windows toolchain setup. CharacterFactory should probe the installed build rather than infer availability from OS alone. Do not promise a turnkey Windows setup until it has been tested on the actual Windows version and hardware.
+Bloodshot is early-stage software and changes quickly before 1.0. The current public release notes describe a standalone macOS arm64 CLI; Linux x86-64 and Windows x64 are supported through source/headless builds, with Windows still experimental. The source setup guide documents Linux and Windows toolchain setup. CharacterFactory should probe the installed build rather than infer availability from OS alone. Bloodshot's architecture documents native character rigging, visemes, skinning, locomotion/dynamics and performance capture; its performance path currently describes a 21-joint rig, so use it selectively rather than treating it as a universal anatomy system. Do not promise a turnkey Windows setup until it has been tested on the actual Windows version and hardware.
 
 ## Bloodshot project runner
 
