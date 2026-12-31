@@ -31,7 +31,9 @@ def test_command_requires_existing_blend(tmp_path, monkeypatch):
 def test_report_requires_real_action_curves_and_keyframes():
     report = {
         "schema_version": "1.0", "status": "passed",
-        "actions": [{"name": "Walk", "status": "passed", "fcurve_count": 3, "keyframe_count": 24}],
+        "actions": [{"name": "Walk", "status": "passed", "fcurve_count": 3, "keyframe_count": 24,
+                     "evaluation": {"status": "passed", "owner_count": 1,
+                                    "max_transform_delta": 0.3, "moving_channels": ["bone:upper"]}}],
         "scope": ["curve inspection only"],
     }
     result = validate_animation_report(report)
