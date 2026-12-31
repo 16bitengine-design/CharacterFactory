@@ -68,6 +68,8 @@ def run_rig_build(
         raise ValueError("A mesh-part config requires --input-glb or --input-blend.")
     if mesh_config is not None and mesh_name:
         raise ValueError("Use either --mesh-config or --mesh-name, not both.")
+    if mesh_config is not None and allowed_bones is not None:
+        raise ValueError("Use per-part allowed_bones in --mesh-config instead of global allowed_bones.")
     for source in (input_glb, input_blend):
         if source is not None and not source.is_file():
             raise FileNotFoundError(f"Blender mesh source not found: {source}")
