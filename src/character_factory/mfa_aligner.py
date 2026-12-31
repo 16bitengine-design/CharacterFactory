@@ -113,3 +113,8 @@ def parse_phone_tier(textgrid: str, tier_name: str = "phones") -> list[dict[str,
             })
         return cues
     raise ValueError(f"TextGrid does not contain an interval tier named '{tier_name}'.")
+
+
+def create_provider() -> MontrealForcedAligner:
+    """Entry-point factory for the local MFA adapter."""
+    return MontrealForcedAligner()
