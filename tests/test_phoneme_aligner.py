@@ -46,4 +46,5 @@ def test_runs_provider_and_persists_validated_alignment(tmp_path, monkeypatch):
     result = run_phoneme_aligner(audio, "actor-1", "fixture", output, {"language": "en"})
     assert result["character_id"] == "actor-1"
     assert result["audio"]["path"] == str(audio.resolve())
+    assert result["audio"]["sha256"]\n    assert result["provider"]["name"] == "fixture"
     assert json.loads(output.read_text())["phonemes"][0]["symbol"] == "M"
