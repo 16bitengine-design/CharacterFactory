@@ -272,6 +272,7 @@ def run(output_path: Path):
     }
     timeline = compile_lipsync_timeline(alignment, facial_manifest, fps=24.0)
     timeline_path = output_path.with_suffix(".lipsync-timeline.json")
+    # Persist the exact compiled timeline before handing it to Blender action generation.
     timeline_path.write_text(json.dumps(timeline, indent=2) + "\n", encoding="utf-8")
     apply_script = Path(__file__).with_name("apply_lipsync_timeline.py")
     apply_spec = importlib.util.spec_from_file_location("character_factory_apply_lipsync", apply_script)
