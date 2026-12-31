@@ -222,3 +222,43 @@ The `rigging` section connects a supplied rig specification to the reconstructed
 The rig specification must declare an anatomy family and its `character_id` must exactly match the workflow character ID. No generic humanoid rig is substituted. A mesh-parts manifest is optional only when Blender can resolve exactly one imported mesh; multi-mesh GLBs need explicit weighted/rigid assignments. Weight generation is deliberately explicit and uses the existing nearest-deform-bone spatial heuristic. The workflow checks the Blender rig report, exports a skinned GLB and verifies that GLB contains skin bindings and weighted primitives.
 
 A successful stage means the specified rig was built and a structurally skinned GLB was exported. It does **not** mean the weights are anatomically correct. The report labels the weights `heuristic_needs_visual_deformation_review`; topology correction, visual deformation tests and performance validation remain mandatory. Blender and all required runtime components must be installed on the machine executing the workflow.
+
+
+## Integrated facial controls and audio-driven lip-sync
+
+The integrated workflow accepts a supplied anatomy-specific facial manifest:
+
+```json
+{
+  "facial_rig": {
+    "manifest": "facial-rig.json",
+    "blender": "blender"
+  }
+}
+```
+
+The manifest's `character_id` must match the creation run. It describes anatomical features (for example beak, muzzle, mandible, eyelid, face plate), controls bound to Blender bones, shape keys or numeric custom properties, expression poses, visemes and phoneme mappings. CharacterFactory first validates the manifest, then launches Blender to confirm the declared targets exist and that each control, expression and viseme changes evaluated mesh geometry. The runtime check also restores and verifies the original neutral state. This is evidence of geometry response, not perceptual expression quality.
+
+When dialogue audio is supplied, configure an installed phoneme aligner:
+
+```json
+{
+  "lipsync": {
+    "audio": "dialogue.wav",
+    "provider": "mfa",
+    "options": {
+      "command": "align",
+      "transcript": "Exact dialogue transcript",
+      "dictionary_path": "models/dictionary.dict",
+      "acoustic_model_path": "models/acoustic-model.zip"
+    },
+    "fps": 24,
+    "blend_frames": 2,
+    "blender": "blender"
+  }
+}
+```
+
+The provider creates a timestamped phoneme alignment with audio hash and duration metadata. CharacterFactory checks that the alignment matches the character-specific phoneme map, compiles viseme control poses and applies them as native Blender animation actions. The Blender application validates action curves/keyframes and can attach the exact dialogue audio as a VSE sound strip, checking the audio hash and WAV duration. A second facial geometry probe confirms the saved lip-sync project retains functional controls and restores neutral geometry.
+
+No speech recognition or forced alignment is performed by the core compiler itself. The MFA adapter requires a local Montreal Forced Aligner installation and compatible model/dictionary assets; other providers can be installed through the phoneme-aligner entry-point interface. This integration does not yet certify phoneme intelligibility, acting quality, long-form sync drift or rendered playback quality. Human visual/listening review remains necessary, and actor packaging remains blocked until all required evidence is present.
