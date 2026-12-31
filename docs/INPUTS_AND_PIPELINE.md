@@ -191,6 +191,7 @@ The optional `reconstruction` object in `create-config.json` connects the existi
     "texture": true,
     "seed": 1234,
     "timeout_seconds": 1800,
+    "reference_approved": false,
     "allow_unreviewed_reference": false
   }
 }
@@ -198,4 +199,4 @@ The optional `reconstruction` object in `create-config.json` connects the existi
 
 The workflow selects the generated front turnaround when available, otherwise the concept image; for supplied files it selects the generated front turnaround when available, otherwise the first preserved source image. It saves the GLB and reconstruction manifest and includes the GLB structural inspection in the workflow report.
 
-By default reconstruction is blocked until the reference identity gate has passed. For a deliberate test run, `allow_unreviewed_reference: true` permits generation from an unreviewed concept/reference, and the report explicitly records `approval_override: true` and `review_status: unreviewed`. This override does not resolve or bypass a detected identity conflict and does not approve the generated mesh. The model license remains `review_required`. A generated GLB is geometry only and must still pass mesh review, anatomy-specific rigging, deformation, facial, performance and export checks. The server, model weights and GPU compute are external deployment dependencies.
+By default reconstruction is blocked until the config explicitly declares `reference_approved: true`. Passing semantic consistency is not the same as visual approval. For a deliberate test run, `allow_unreviewed_reference: true` permits generation from an unreviewed concept/reference, and the report explicitly records `approval_override: true` and `review_status: unreviewed`. This override does not resolve or bypass a detected identity conflict and does not approve the generated mesh. The model license remains `review_required`. A generated GLB is geometry only and must still pass mesh review, anatomy-specific rigging, deformation, facial, performance and export checks. The server, model weights and GPU compute are external deployment dependencies.
