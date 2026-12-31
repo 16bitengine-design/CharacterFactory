@@ -38,7 +38,13 @@ The orchestrator chooses an engine per stage only after probing the installed bu
 
 ## Platform and maturity
 
-Bloodshot is early-stage software. Its v0.1.1 release notes list standalone builds for macOS arm64 and Linux x86-64; Windows x64 is described as experimental and source-build based. CharacterFactory should target a tested Linux x86-64 worker for the first automated dual-engine path. Do not promise a turnkey Windows setup until it has been tested on the actual Windows version and hardware.
+Bloodshot is early-stage software and changes quickly before 1.0. The current public release notes describe a standalone macOS arm64 CLI; Linux x86-64 and Windows x64 are supported through source/headless builds, with Windows still experimental. The source setup guide documents Linux and Windows toolchain setup. CharacterFactory should probe the installed build rather than infer availability from OS alone. Do not promise a turnkey Windows setup until it has been tested on the actual Windows version and hardware.
+
+## Bloodshot project runner
+
+`character-factory bloodshot-render --checkout PATH --film NAME --output FILE` invokes the Bloodshot source checkout launcher. It runs `verify NAME` first, stops if verification fails, then runs `render NAME FILE` and requires a non-empty output file. On Windows the default launcher is `scripts/bloodshot.cmd`; on POSIX it is `scripts/bloodshot`. A custom launcher can be supplied with `--launcher`.
+
+This runner proves only that a Bloodshot project verifies and renders. It does not prove that Blender character assets have been imported or that rigging, skinning, morph targets, or animation survive interchange.
 
 ## First interoperability fixture
 
