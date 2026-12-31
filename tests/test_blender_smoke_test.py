@@ -61,6 +61,7 @@ def test_runner_accepts_complete_multibone_roundtrip_report(tmp_path, monkeypatc
         "facial_controls_restore_neutral_state",
         "facial_custom_property_controls_drive_geometry",
         "phoneme_timeline_creates_blender_actions",
+        "explicit_anatomy_specific_motion_actions_created",
         "applied_lipsync_action_animates_facial_geometry",
         "dialogue_audio_attached_to_blender_timeline",
         "dialogue_audio_hash_mismatch_is_rejected",
