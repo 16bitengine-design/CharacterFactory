@@ -239,10 +239,18 @@ def main():
                 raise ValueError("Each mesh part mode must be weighted or rigid.")
             if part["mode"] == "rigid" and not part.get("attach_bone"):
                 raise ValueError("Rigid mesh parts require attach_bone.")
-            if part["mode"] == "weighted" and part.get("allowed_bones") is not None and (not isinstance(part["allowed_bones"], list) or not part["allowed_bones"]):
-                raise ValueError("Weighted mesh allowed_bones must be a non-empty list.")
+            if part["mode"] == "weighted" and part.get("allowed_bones") is not None:
+                allowed = part["allowed_bones"]
+                if (not isinstance(allowed, list) or not allowed
+                        or any(not isinstance(value, str) or not value.strip() for value in allowed)
+                        or len(set(allowed)) != len(allowed)):
+                    raise ValueError("Weighted mesh allowed_bones must be a non-empty list of unique bone names.")
+            if part["mode"] == "rigid" and "allowed_bones" in part:
+                raise ValueError("allowed_bones is only valid for weighted mesh parts.")
     resolved_mesh_name = import_mesh_source(args.input_glb, args.input_blend, args.mesh_name, allow_multiple=bool(mesh_config))
     if mesh_config:
+        if args.allowed_bones:
+            raise ValueError("Use per-part allowed_bones in --mesh-config instead of global --allowed-bones.")
         imported_names = set(resolved_mesh_name)
         configured_names = {part["name"] for part in mesh_config["meshes"]}
         missing = configured_names - imported_names
@@ -269,6 +277,7 @@ def main():
         "armature": rig.name,
         "bone_count": len(rig.data.bones),
         "mesh_attached": mesh.name if mesh else None,
+        "mesh_config": str(Path(args.mesh_config).resolve()) if args.mesh_config else None,
         "mesh_parts": [{"name": obj.name, "mode": next((part["mode"] for part in mesh_config["meshes"] if part["name"] == obj.name), "weighted")} for obj in meshes],
         "input_glb": str(Path(args.input_glb).resolve()) if args.input_glb else None,
         "input_blend": str(Path(args.input_blend).resolve()) if args.input_blend else None,
