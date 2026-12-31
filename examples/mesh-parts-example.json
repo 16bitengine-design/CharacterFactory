@@ -1,0 +1,26 @@
+{
+  "schema_version": "1.0",
+  "description": "Explicit mesh-part policy for a reconstructed character. Replace names and bone IDs with exact values from the imported Blender scene and rig specification.",
+  "meshes": [
+    {
+      "name": "Body",
+      "mode": "weighted",
+      "allowed_bones": ["pelvis", "spine", "neck", "head", "front_leg.L", "front_leg.R", "hind_leg.L", "hind_leg.R"]
+    },
+    {
+      "name": "Eye_Left",
+      "mode": "rigid",
+      "attach_bone": "head"
+    },
+    {
+      "name": "Eye_Right",
+      "mode": "rigid",
+      "attach_bone": "head"
+    },
+    {
+      "name": "Jaw_Armor",
+      "mode": "rigid",
+      "attach_bone": "head"
+    }
+  ]
+}
