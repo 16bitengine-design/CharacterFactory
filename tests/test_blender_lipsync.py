@@ -42,10 +42,13 @@ def test_runner_writes_provenance_sidecar(tmp_path, monkeypatch):
     for path in (blend, timeline, facial):
         path.write_text("{}", encoding="utf-8")
     monkeypatch.setattr("character_factory.blender_lipsync.shutil.which", lambda name: "/fake/blender")
-    def fake_run(*args, **kwargs):
+    report_path = tmp_path / "report.json"
+    def fake_run(command, **kwargs):
         out.write_bytes(b"blend")
+        report_path.write_text(json.dumps({"schema_version": "1.0", "status": "passed",
+            "actions": [{"owner": "Rig", "action": "CF_LIPSYNC", "fcurve_count": 2, "keyframe_count": 4}]}))
         return type("P", (), {"returncode": 0})()
     monkeypatch.setattr("character_factory.blender_lipsync.subprocess.run", fake_run)
-    report = run_lipsync_application(blend, timeline, facial, out, tmp_path / "report.json")
+    report = run_lipsync_application(blend, timeline, facial, out, report_path)
     assert report["status"] == "passed"
     assert json.loads((tmp_path / "report.json").read_text())["output_blend"] == str(out.resolve())
