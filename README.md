@@ -92,7 +92,7 @@ Inspect the saved actions in an authored .blend file using Blender in background
 character-factory blender-validate-animation characters/clockwork-fox/model/clockwork-fox.blend --report build/clockwork-fox-animation-report.json
 ```
 
-The runtime inspector checks each action's F-curves and finite keyframe data, then evaluates actions assigned to scene objects at start, midpoint and end frames. For armatures it measures evaluated pose-bone matrix changes; for other objects it measures world-transform changes. Assigned transform actions that produce no measurable movement fail. Unassigned library clips are structurally inspected and explicitly reported as not playback-evaluated. This still does not prove convincing acting, foot contact, loop continuity, anatomical deformation quality, NLA playback, or facial performance.
+The runtime inspector checks each action's F-curves and finite keyframe data, then evaluates actions assigned to scene objects at start, midpoint and end frames. For armatures it measures evaluated pose-bone matrix changes and samples vertices from meshes bound through Armature modifiers to measure actual skinned-mesh displacement. For other objects it measures world-transform changes. Assigned transform actions that produce no measurable movement fail. The report records sampled vertex counts and maximum displacement; this is a deformation signal, not proof of correct joint anatomy or attractive motion. Unassigned library clips are structurally inspected and explicitly reported as not playback-evaluated. This still does not prove convincing acting, foot contact, loop continuity, NLA playback, or facial performance.
 
 ## Inspect an exported actor GLB
 
