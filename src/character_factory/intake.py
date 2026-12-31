@@ -14,6 +14,8 @@ import zipfile
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+from character_factory.content_adapters import extract_content
+
 MAX_FILES = 2000
 MAX_TOTAL_BYTES = 2 * 1024 * 1024 * 1024
 MAX_SINGLE_FILE_BYTES = 512 * 1024 * 1024
@@ -164,7 +166,9 @@ def intake(source: str | Path, workspace: str | Path) -> dict[str, Any]:
         if kind == "text":
             info.update(_text_preview(path))
         elif kind == "image":
-            info["parse_status"] = "preserved_for_image_adapter"
+            info.update(extract_content(path))
+        elif kind == "document":
+            info.update(extract_content(path))
         elif kind == "3d_model":
             info["parse_status"] = "preserved_for_3d_adapter"
         elif kind == "archive":
