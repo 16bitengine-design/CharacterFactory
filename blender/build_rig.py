@@ -279,6 +279,8 @@ def main():
             args.max_influences, args.falloff_power, args.max_distance,
             [name.strip() for name in args.allowed_bones.split(",") if name.strip()] or None,
         )
+    rig["character_factory_character_id"] = str(spec.get("character_id", ""))
+    rig["character_factory_anatomy_type"] = str(spec.get("anatomy_type", ""))
     mesh = meshes[0] if len(meshes) == 1 else None
     output_path.parent.mkdir(parents=True, exist_ok=True)
     bpy.ops.wm.save_as_mainfile(filepath=str(output_path))
