@@ -1,0 +1,57 @@
+from pathlib import Path
+import json
+
+import pytest
+
+from character_factory.blender_animation import (
+    BlenderAnimationError,
+    build_animation_validation_command,
+    run_animation_validation,
+    validate_animation_report,
+)
+
+
+def test_command_opens_blend_in_background(tmp_path, monkeypatch):
+    blend = tmp_path / "actor.blend"
+    blend.write_bytes(b"blend")
+    monkeypatch.setattr("character_factory.blender_animation.shutil.which", lambda name: "/fake/blender")
+    command = build_animation_validation_command("blender", blend, Path("validate.py"), tmp_path / "report.json")
+    assert command[:3] == ["/fake/blender", "--background", str(blend.resolve())]
+    assert command[-3:] == ["--", "--report", str((tmp_path / "report.json").resolve())]
+
+
+def test_command_requires_existing_blend(tmp_path, monkeypatch):
+    monkeypatch.setattr("character_factory.blender_animation.shutil.which", lambda name: "/fake/blender")
+    with pytest.raises(FileNotFoundError, match="project not found"):
+        build_animation_validation_command("blender", tmp_path / "missing.blend", Path("script.py"), tmp_path / "r.json")
+
+
+def test_report_requires_real_action_curves_and_keyframes():
+    report = {
+        "schema_version": "1.0", "status": "passed",
+        "actions": [{"name": "Walk", "status": "passed", "fcurve_count": 3, "keyframe_count": 24}],
+        "scope": ["curve inspection only"],
+    }
+    result = validate_animation_report(report)
+    assert result["action_count"] == 1
+    assert result["actions"][0]["name"] == "Walk"
+
+
+@pytest.mark.parametrize("action", [
+    {"name": "Walk", "status": "passed", "fcurve_count": 0, "keyframe_count": 24},
+    {"name": "Walk", "status": "passed", "fcurve_count": 2, "keyframe_count": 1},
+    {"name": "Walk", "status": "failed", "fcurve_count": 2, "keyframe_count": 12},
+])
+def test_report_rejects_invalid_action(action):
+    with pytest.raises(BlenderAnimationError):
+        validate_animation_report({"schema_version": "1.0", "status": "passed", "actions": [action]})
+
+
+def test_runner_rejects_success_without_report(tmp_path, monkeypatch):
+    blend = tmp_path / "actor.blend"
+    blend.write_bytes(b"blend")
+    monkeypatch.setattr("character_factory.blender_animation.shutil.which", lambda name: "/fake/blender")
+    monkeypatch.setattr("character_factory.blender_animation.subprocess.run",
+                        lambda *a, **k: type("P", (), {"returncode": 0})())
+    with pytest.raises(BlenderAnimationError, match="did not create"):
+        run_animation_validation(blend, tmp_path / "missing.json")
