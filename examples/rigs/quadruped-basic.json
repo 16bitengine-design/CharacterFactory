@@ -1,0 +1,18 @@
+{
+  "schema_version": "1.0",
+  "character_id": "quadruped-prototype",
+  "anatomy_type": "quadruped",
+  "bones": [
+    {"name": "root", "parent": null, "head": [0, 0, 0], "tail": [0, 0, 0.25], "deform": false},
+    {"name": "pelvis", "parent": "root", "head": [0, 0, 0.25], "tail": [0, 0, 0.65]},
+    {"name": "spine", "parent": "pelvis", "head": [0, 0, 0.65], "tail": [0, 0, 1.35]},
+    {"name": "neck", "parent": "spine", "head": [0, 0, 1.35], "tail": [0, 0, 1.65]},
+    {"name": "head", "parent": "neck", "head": [0, 0, 1.65], "tail": [0, 0, 1.95]},
+    {"name": "front_left_upper", "parent": "spine", "head": [0.25, 0, 1.2], "tail": [0.25, 0.35, 0.75]},
+    {"name": "front_right_upper", "parent": "spine", "head": [-0.25, 0, 1.2], "tail": [-0.25, 0.35, 0.75]},
+    {"name": "rear_left_upper", "parent": "pelvis", "head": [0.22, 0, 0.55], "tail": [0.22, -0.35, 0.2]},
+    {"name": "rear_right_upper", "parent": "pelvis", "head": [-0.22, 0, 0.55], "tail": [-0.22, -0.35, 0.2]},
+    {"name": "tail_01", "parent": "pelvis", "head": [0, -0.1, 0.5], "tail": [0, -0.45, 0.5]},
+    {"name": "tail_02", "parent": "tail_01", "head": [0, -0.45, 0.5], "tail": [0, -0.8, 0.5]}
+  ]
+}
