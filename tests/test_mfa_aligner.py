@@ -4,6 +4,7 @@ from pathlib import Path
 import pytest
 
 from character_factory.mfa_aligner import MontrealForcedAligner, parse_phone_tier
+from character_factory.phoneme_aligner import available_phoneme_aligners
 
 
 GRID = """File type = "ooTextFile"
