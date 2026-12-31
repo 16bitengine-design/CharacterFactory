@@ -100,6 +100,7 @@ def main(argv: list[str] | None = None) -> int:
     rig.add_argument("--blender", default="blender")
     rig.add_argument("--output", type=Path, default=Path("build/character-rig.blend"))
     rig.add_argument("--mesh-name", default="", help="Exact mesh object name; optional when the input source contains exactly one mesh")
+    rig.add_argument("--mesh-config", type=Path, help="JSON manifest assigning weighted or rigid policies to multiple mesh objects")
     rig_source = rig.add_mutually_exclusive_group()
     rig_source.add_argument("--input-glb", type=Path, help="Import a reconstructed GLB before building the rig")
     rig_source.add_argument("--input-blend", type=Path, help="Open an existing Blender scene before building the rig")
@@ -238,7 +239,8 @@ def main(argv: list[str] | None = None) -> int:
             return run_rig_build(args.spec, args.output, args.blender, args.mesh_name, args.armature_name,
                                  args.generate_weights, args.max_influences, args.falloff_power, args.max_distance,
                                  args.input_glb, args.input_blend,
-                                 [name.strip() for name in args.allowed_bones.split(",") if name.strip()] if args.allowed_bones else None)
+                                 [name.strip() for name in args.allowed_bones.split(",") if name.strip()] if args.allowed_bones else None,
+                                 args.mesh_config)
         except (OSError, ValueError, json.JSONDecodeError) as exc:
             print(f"ERROR: {exc}", file=sys.stderr)
             return 2
