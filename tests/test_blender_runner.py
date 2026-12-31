@@ -27,8 +27,10 @@ def test_missing_blender_is_reported(tmp_path: Path):
 def test_rig_builder_can_opt_in_to_spatial_weights(tmp_path: Path):
     from character_factory.rig_builder import build_rig_command
 
+    executable = tmp_path / "blender"
+    executable.write_text("", encoding="utf-8")
     command = build_rig_command(
-        "blender", tmp_path / "build_rig.py", tmp_path / "rig.json",
+        str(executable), tmp_path / "build_rig.py", tmp_path / "rig.json",
         tmp_path / "actor.blend", "Body", "ActorRig",
         generate_weights=True, max_influences=3, falloff_power=2.5,
         max_distance=1.2,
@@ -42,8 +44,10 @@ def test_rig_builder_can_opt_in_to_spatial_weights(tmp_path: Path):
 def test_rig_builder_keeps_weight_generation_off_by_default(tmp_path: Path):
     from character_factory.rig_builder import build_rig_command
 
+    executable = tmp_path / "blender"
+    executable.write_text("", encoding="utf-8")
     command = build_rig_command(
-        "blender", tmp_path / "build_rig.py", tmp_path / "rig.json",
+        str(executable), tmp_path / "build_rig.py", tmp_path / "rig.json",
         tmp_path / "actor.blend",
     )
     assert "--generate-weights" not in command
