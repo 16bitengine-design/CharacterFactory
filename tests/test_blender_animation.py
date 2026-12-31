@@ -33,12 +33,15 @@ def test_report_requires_real_action_curves_and_keyframes():
         "schema_version": "1.0", "status": "passed",
         "actions": [{"name": "Walk", "status": "passed", "fcurve_count": 3, "keyframe_count": 24,
                      "evaluation": {"status": "passed", "owner_count": 1,
-                                    "max_transform_delta": 0.3, "moving_channels": ["bone:upper"]}}],
+                                    "max_transform_delta": 0.3, "moving_channels": ["bone:upper"],
+                                    "deforming_meshes": [{"mesh": "Body", "deformed": True}],
+                                    "max_mesh_vertex_displacement": 0.12}}],
         "scope": ["curve inspection only"],
     }
     result = validate_animation_report(report)
     assert result["action_count"] == 1
     assert result["actions"][0]["name"] == "Walk"
+    assert result["actions"][0]["evaluation"]["deforming_meshes"][0]["deformed"] is True
 
 
 @pytest.mark.parametrize("action", [
