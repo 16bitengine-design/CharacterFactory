@@ -160,6 +160,17 @@ def run(output_path: Path):
         raise AssertionError(f"Blender action-curve inspection failed: {animation_report.get('failures')}")
     if not any(item.get("keyframe_count", 0) >= 3 for item in animation_report["actions"]):
         raise AssertionError("Blender action inspector did not find the three inserted keyframes.")
+    evaluated_action = next((item for item in animation_report["actions"]
+                             if item.get("evaluation", {}).get("owner_count", 0) > 0), None)
+    if evaluated_action is None or evaluated_action["evaluation"].get("status") != "passed":
+        raise AssertionError("Blender action was not evaluated against its animated rig.")
+    if not evaluated_action["evaluation"].get("moving_channels"):
+        raise AssertionError("Blender action keyframes did not produce evaluated bone movement.")
+    action_pose_metrics = {
+        "sample_frames": evaluated_action["evaluation"]["sample_frames"],
+        "max_transform_delta": evaluated_action["evaluation"]["max_transform_delta"],
+        "moving_channels": evaluated_action["evaluation"]["moving_channels"],
+    }
 
     body_object_name = body.name
     body_vertex_count = len(body.data.vertices)
@@ -217,6 +228,7 @@ def run(output_path: Path):
             "glb_roundtrip_preserved_bone_names": True,
             "glb_roundtrip_preserved_vertex_groups": True,
             "action_curves_have_keyframes": True,
+            "action_evaluates_pose_change": True,
         },
         "measurements": {
             "lower_bone_max_vertex_displacement": lower_motion,
@@ -230,6 +242,7 @@ def run(output_path: Path):
             "roundtrip_mesh_count": len(imported_meshes),
         },
         "animation_inspection": animation_report,
+        "action_pose_metrics": action_pose_metrics,
         "mesh_parts": part_report,
         "glb_roundtrip_file": str(glb_path),
         "scope": "synthetic Blender API integration fixture; not evidence of production anatomical skinning quality",
