@@ -32,6 +32,7 @@ def run_creation_workflow(
     input_path: str | Path | None = None,
     character_id: str | None = None,
     vision_provider: str | None = None,
+    config_path: str | Path | None = None,
 ) -> dict[str, Any]:
     """Run all locally executable stages for either prompt or reference input."""
     if bool(prompt and prompt.strip()) == bool(input_path):
@@ -40,6 +41,40 @@ def run_creation_workflow(
     output.mkdir(parents=True, exist_ok=True)
     stages: list[dict[str, Any]] = []
     artifacts: dict[str, str] = {}
+    config: dict[str, Any] = {}
+    if config_path is not None:
+        try:
+            config = json.loads(Path(config_path).expanduser().read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            raise WorkflowError(f"Cannot read creation config: {exc}") from exc
+        if not isinstance(config, dict) or config.get("schema_version") != "1.0":
+            raise WorkflowError("Creation config must be an object with schema_version 1.0.")
+        generation = config.get("comfyui", {})
+        if not isinstance(generation, dict):
+            raise WorkflowError("config.comfyui must be an object.")
+        if generation:
+            for key in ("workflow", "prompt_node_id"):
+                if not isinstance(generation.get(key), (str, int)) or not str(generation[key]).strip():
+                    raise WorkflowError("config.comfyui requires non-empty " + key)
+            workflow_path = Path(generation["workflow"]).expanduser()
+            if not workflow_path.is_absolute():
+                workflow_path = Path(config_path).expanduser().resolve().parent / workflow_path
+            if not workflow_path.is_file():
+                raise WorkflowError(f"Configured ComfyUI workflow does not exist: {workflow_path}")
+            generation["workflow"] = str(workflow_path.resolve())
+            if "turnaround" in generation:
+                turnaround = generation["turnaround"]
+                if not isinstance(turnaround, dict):
+                    raise WorkflowError("config.comfyui.turnaround must be an object.")
+                for key in ("workflow", "prompt_node_id", "image_node_id"):
+                    if not isinstance(turnaround.get(key), (str, int)) or not str(turnaround[key]).strip():
+                        raise WorkflowError(f"config.comfyui.turnaround requires {key}.")
+                turn_path = Path(turnaround["workflow"]).expanduser()
+                if not turn_path.is_absolute():
+                    turn_path = Path(config_path).expanduser().resolve().parent / turn_path
+                if not turn_path.is_file():
+                    raise WorkflowError(f"Configured ComfyUI turnaround workflow does not exist: {turn_path}")
+                turnaround["workflow"] = str(turn_path.resolve())
     identity = character_id.strip() if character_id else ""
 
     if prompt is not None:
@@ -51,6 +86,48 @@ def run_creation_workflow(
         stages.append({"stage": "prompt_interpretation", "status": "completed", "evidence": "offline_structured_preview"})
         stages.append({"stage": "concept_art_generation", "status": "blocked", "reason": "No ComfyUI workflow/server/model has been configured for this run."})
         source_mode = "text_prompt"
+        generation = config.get("comfyui", {})
+        if generation:
+            from character_factory.comfyui_provider import generate_concept, generate_turnaround
+            concept = generate_concept(
+                prompt.strip(), generation["workflow"], output / "concept",
+                str(generation["prompt_node_id"]),
+                str(generation["negative_prompt_node_id"]) if generation.get("negative_prompt_node_id") is not None else None,
+                generation.get("server_url"),
+                float(generation.get("timeout_seconds", 600)),
+                float(generation.get("poll_interval_seconds", 2)),
+            )
+            artifacts["concept_manifest"] = concept["manifest"]
+            artifacts["concept_image"] = concept["images"][0]
+            stages.append({"stage": "concept_art_generation", "status": "completed",
+                           "provider": "ComfyUI", "image_count": len(concept["images"]),
+                           "evidence": concept["manifest"]})
+            turnaround_config = generation.get("turnaround")
+            if turnaround_config:
+                turnaround_result = generate_turnaround(
+                    prompt.strip(), concept["images"][0], turnaround_config["workflow"],
+                    output / "turnaround", str(turnaround_config["prompt_node_id"]),
+                    str(turnaround_config["image_node_id"]),
+                    str(turnaround_config["negative_prompt_node_id"]) if turnaround_config.get("negative_prompt_node_id") is not None else None,
+                    generation.get("server_url"),
+                    tuple(turnaround_config.get("views", ["front", "left_side", "back", "three_quarter"])),
+                    float(turnaround_config.get("timeout_seconds", generation.get("timeout_seconds", 600))),
+                    float(turnaround_config.get("poll_interval_seconds", generation.get("poll_interval_seconds", 2))),
+                )
+                artifacts["turnaround_manifest"] = turnaround_result["manifest"]
+                artifacts["turnaround_images"] = [item["image"] for item in turnaround_result["views"]]
+                stages.append({"stage": "turnaround_generation", "status": "completed",
+                               "provider": "ComfyUI", "view_count": len(turnaround_result["views"]),
+                               "identity_consistency": "reference_conditioned_requires_review",
+                               "evidence": turnaround_result["manifest"]})
+                stages.append({"stage": "concept_and_turnaround_approval", "status": "blocked",
+                               "reason": "Generated images require visual identity/anatomy review before reconstruction."})
+            else:
+                stages.append({"stage": "concept_and_turnaround_approval", "status": "blocked",
+                               "reason": "Concept image generated; no turnaround workflow configured and identity/anatomy review is required."})
+        else:
+            stages.append({"stage": "concept_art_generation", "status": "blocked",
+                           "reason": "No ComfyUI workflow/server/model has been configured for this run."})
     else:
         source = Path(input_path).expanduser()
         intake_report = intake(source, output)
