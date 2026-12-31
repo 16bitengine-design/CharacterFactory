@@ -128,6 +128,7 @@ def run_semantic_analysis(brief_path: str | Path, provider_name: str) -> dict[st
         raise SemanticAnalysisError(f"Cannot read reference brief: {exc}") from exc
     if not isinstance(brief, dict) or not isinstance(brief.get("references"), list):
         raise SemanticAnalysisError("Reference brief must contain a references array.")
+    brief["workspace"] = str(Path(brief.get("workspace", path.parent)).resolve())
     reference_ids = {
         item.get("reference_id") for item in brief["references"]
         if isinstance(item, dict) and isinstance(item.get("reference_id"), str)
