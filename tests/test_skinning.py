@@ -40,3 +40,25 @@ def test_rejects_invalid_parameters_and_empty_deform_bones():
         nearest_segment_weights((0, 0, 0), BONES, max_influences=0)
     with pytest.raises(ValueError, match="no deform bones"):
         nearest_segment_weights((0, 0, 0), [{"name": "root", "head": (0,0,0), "tail": (0,0,1), "deform": False}])
+
+
+def test_allowed_bones_prevent_cross_region_influences():
+    result = nearest_segment_weights(
+        (0.2, 0, 0.8), BONES, allowed_bones=["tail"]
+    )
+    assert result == {"tail": 1.0}
+
+
+def test_allowed_bones_reject_unknown_names():
+    with pytest.raises(ValueError, match="Unknown allowed bone"):
+        nearest_segment_weights((0, 0, 0), BONES, allowed_bones=["ear"])
+
+
+def test_allowed_bones_reject_non_deform_bones():
+    with pytest.raises(ValueError, match="Unknown allowed bone"):
+        nearest_segment_weights((0, 0, 0), BONES, allowed_bones=["root"])
+
+
+def test_allowed_bones_cannot_be_empty():
+    with pytest.raises(ValueError, match="allowed_bones"):
+        nearest_segment_weights((0, 0, 0), BONES, allowed_bones=[])
