@@ -86,6 +86,7 @@ def _attach_audio(scene, timeline_path: Path, audio_metadata: dict, fps: float) 
     expected_frames = int(round(float(audio_metadata.get("duration_seconds", 0.0)) * fps))
     actual_frames = int(strip.frame_final_duration)
     if expected_frames > 0 and abs(actual_frames - expected_frames) > 2:
+        strips.remove(strip)
         raise ValueError(f"Dialogue audio duration mismatch: alignment expects {expected_frames} frames, Blender reports {actual_frames}.")
     return {"attached": True, "status": "attached", "path": str(path),
             "strip_name": strip.name, "channel": 1, "frame_start": 1,
@@ -148,22 +149,25 @@ def apply_timeline(timeline_path: Path, manifest_path: Path,
         animation = getattr(owner, "animation_data", None)
         if animation is not None and animation.action is not None and not replace_active_action:
             raise ValueError("Refusing to replace an existing active action on " + owner.name + ".")
-    actions = {}
-    for owner in owners.values():
-        owner.animation_data_create()
-        action = bpy.data.actions.new("CF_LIPSYNC_" + timeline["character_id"] + "_" + owner.name)
-        owner.animation_data.action = action
-        actions[id(owner)] = action
-
     scene = bpy.context.scene
     original_fps, original_fps_base = scene.render.fps, scene.render.fps_base
     scene.render.fps = max(1, int(round(float(timeline["fps"]))))
     scene.render.fps_base = scene.render.fps / float(timeline["fps"])
     scene.frame_start = min(item["frame"] for item in keyframes)
     scene.frame_end = max(item["frame"] for item in keyframes)
-    audio_report = _attach_audio(scene, Path(timeline_path), audio_metadata, float(timeline["fps"]))
+    try:
+        audio_report = _attach_audio(scene, Path(timeline_path), audio_metadata, float(timeline["fps"]))
+    except Exception:
+        scene.render.fps, scene.render.fps_base = original_fps, original_fps_base
+        raise
     if audio_report.get("attached"):
         scene.frame_end = max(scene.frame_end, int(round(float(audio_metadata["duration_seconds"]) * float(timeline["fps"]))) + 1)
+    actions = {}
+    for owner in owners.values():
+        owner.animation_data_create()
+        action = bpy.data.actions.new("CF_LIPSYNC_" + timeline["character_id"] + "_" + owner.name)
+        owner.animation_data.action = action
+        actions[id(owner)] = action
     try:
         for item in keyframes:
             frame, pose = item["frame"], item["pose"]
