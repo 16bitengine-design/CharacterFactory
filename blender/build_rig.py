@@ -199,8 +199,8 @@ def build(spec, armature_name, mesh_name="", generate_weights=False,
             # pre-parenting world transform so the rest pose does not jump.
             bone_parent_world = (
                 rig.matrix_world
-                @ Matrix.Translation(pose_bone.tail - pose_bone.head)
                 @ pose_bone.matrix
+                @ Matrix.Translation((0.0, pose_bone.bone.length, 0.0))
             )
             obj.matrix_parent_inverse = bone_parent_world.inverted()
             obj.matrix_world = world_matrix
