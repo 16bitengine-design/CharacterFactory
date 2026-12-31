@@ -58,7 +58,9 @@ def test_runner_accepts_complete_multibone_roundtrip_report(tmp_path, monkeypatc
         "configured_foot_contact_has_no_sliding",
         "facial_bone_and_shape_key_controls_deform_geometry",
         "facial_expressions_and_visemes_deform_geometry",
-        "facial_controls_restore_neutral_state",\n        "phoneme_timeline_creates_blender_actions",\n        "applied_lipsync_action_animates_facial_geometry",
+        "facial_controls_restore_neutral_state",
+        "phoneme_timeline_creates_blender_actions",
+        "applied_lipsync_action_animates_facial_geometry",
     }
     report.write_text(json.dumps({
         "status": "passed",
