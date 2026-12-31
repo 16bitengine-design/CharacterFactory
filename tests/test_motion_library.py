@@ -59,3 +59,49 @@ def test_rejects_invalid_retarget_anatomy():
 def test_rejects_character_identity_mismatch():
     with pytest.raises(MotionLibraryError, match="does not match"):
         validate_motion_library(_library(), "another-actor")
+
+
+
+def test_cross_checks_motion_library_against_blender_action_report():
+    from character_factory.motion_library import validate_motion_library_against_animation_report
+    library = _library()
+    actions = []
+    for clip in library["clips"]:
+        evaluation = {"status": "passed", "owner_count": 0, "owners": []}
+        if clip["loop"]["enabled"]:
+            evaluation = {"status": "passed", "owner_count": 1, "owners": [
+                {"loop_continuity": {"enabled": True, "status": "passed"}}
+            ]}
+        actions.append({
+            "name": clip["action_name"], "status": "passed",
+            "frame_start": clip["frame_start"], "frame_end": clip["frame_end"],
+            "fcurve_count": 3, "keyframe_count": clip["keyframe_count"],
+            "evaluation": evaluation
+        })
+    report = {"schema_version": "1.0", "status": "passed", "actions": actions}
+    result = validate_motion_library_against_animation_report(library, report, "actor-01")
+    assert result["status"] == "passed"
+    assert result["clip_count"] == 4
+
+
+def test_rejects_motion_clip_missing_from_blender_actions():
+    from character_factory.motion_library import validate_motion_library_against_animation_report
+    report = {"schema_version": "1.0", "status": "passed", "actions": []}
+    with pytest.raises(MotionLibraryError, match="missing Blender action"):
+        validate_motion_library_against_animation_report(_library(), report, "actor-01")
+
+
+def test_rejects_loop_without_runtime_continuity_evidence():
+    from character_factory.motion_library import validate_motion_library_against_animation_report
+    library = _library()
+    actions = []
+    for clip in library["clips"]:
+        actions.append({
+            "name": clip["action_name"], "status": "passed",
+            "frame_start": clip["frame_start"], "frame_end": clip["frame_end"],
+            "fcurve_count": 3, "keyframe_count": clip["keyframe_count"],
+            "evaluation": {"status": "passed", "owner_count": 0, "owners": []}
+        })
+    report = {"schema_version": "1.0", "status": "passed", "actions": actions}
+    with pytest.raises(MotionLibraryError, match="endpoint continuity"):
+        validate_motion_library_against_animation_report(library, report, "actor-01")
