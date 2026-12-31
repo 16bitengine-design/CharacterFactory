@@ -38,7 +38,7 @@
 - [x] Add a reusable motion-library schema and validator for unique actions, locomotion/gesture/expression/interaction coverage, keyframe metadata, loop verification, root-motion conventions and anatomy retarget profiles.
 - [x] Add a headless Blender runtime inspector for real action F-curves, keyframe counts and finite numeric values.
 - [x] Evaluate assigned Blender actions at start/midpoint/end frames, measure object/pose-bone movement and bounded skinned-mesh vertex displacement, and fail transform actions that produce no measurable movement (unassigned clips remain structural-only).
-- [x] Add optional declared-loop endpoint checks and configured contact-bone sampling to detect planted-foot sliding near a declared ground plane (does not yet assess velocity continuity or full gait semantics).
+- [x] Add optional declared-loop endpoint position/velocity checks and configured contact-bone sampling to detect planted-foot sliding near a declared ground plane (does not yet assess full gait semantics or foot locking).
 - [ ] Validate cross-engine retargeted performance and animation playback.
 - [ ] Validate facial expression controls and semantic viseme quality.
 - [ ] Add export round-trip checks in Blender for GLB and FBX.
