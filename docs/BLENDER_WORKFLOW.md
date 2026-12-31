@@ -28,3 +28,11 @@ On macOS/Linux, `--blender blender` works when Blender is on PATH.
 - `validation-report.json` — names of validated objects, bones, shape keys, and output paths.
 
 The script fails closed when configured objects, required bones, visemes, or animation data are missing. A successful report means structural checks passed; it is not proof of good deformation, believable acting, accurate lip-sync timing, or round-trip fidelity. Those require dedicated tests and review. Blender must be installed separately; this package does not silently download it.
+
+## Deformation and facial-control probes
+
+The export spec can now declare `deformation_probes`, each with a bone name, rotation angle, and minimum expected vertex displacement. The script temporarily rotates that pose bone, reads the evaluated mesh, and fails if the mesh does not respond. The original pose is restored before saving.
+
+`shape_key_probes` temporarily activates each named shape key and checks that it changes vertex positions relative to the Basis key. This catches empty or ineffective controls, but it cannot determine whether a key is the correct phoneme or facial expression. `required_actions` can list action names expected in the active action or NLA tracks.
+
+These are targeted structural/deformation smoke tests, not a complete biomechanics, animation-quality, or lip-sync evaluation. Add probes for every important joint and validate representative poses in the target application.
