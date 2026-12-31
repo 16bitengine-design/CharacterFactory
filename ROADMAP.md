@@ -43,7 +43,7 @@
 - [x] Add anatomy-neutral facial feature/control manifests with expression pose and baseline viseme coverage validation.
 - [x] Require a valid facial-rig manifest and anatomy-specific phoneme map during reusable actor package assembly.
 - [x] Add Blender runtime tests proving declared bone and shape-key controls produce evaluated geometry deformation, expression/viseme poses change geometry (with explicit neutral-pose handling), and original facial state is restored.
-- [ ] Extend facial runtime tests to driven custom properties, corrective shapes, multiple facial meshes and mirrored controls.
+- [x] Require a matching, passed Blender facial runtime report in reusable actor packages, including per-control and per-pose geometry evidence and neutral-state restoration.\n- [ ] Extend facial runtime tests to driven custom properties, corrective shapes, multiple facial meshes and mirrored controls.
 - [ ] Validate semantic expression readability and anatomy-specific viseme quality.
 - [ ] Add export round-trip checks in Blender for GLB and FBX.
 - [x] Add evidence-gated reusable actor ZIP assembly requiring asset provenance, approved review, seven actor acceptance checks and GLB structure gates.
