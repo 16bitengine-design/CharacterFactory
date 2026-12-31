@@ -46,3 +46,16 @@ character-factory package-actor \
 ```
 
 Package assembly validates supplied evidence and GLB structure; it does not fabricate missing evidence or rerun visual/performance tests. An approved review is required, and license references are preserved rather than legally adjudicated.
+
+
+## Motion library contract
+
+The `motion_library` package asset is a JSON manifest (schema version `1.0`) with a stable character ID, supported anatomy families, reusable clips and optional retarget profiles. Each clip records a unique ID and Blender action name, category (`locomotion`, `gesture`, `expression`, `interaction`), frame range, FPS, keyframe count, loop verification, root-motion convention and anatomy applicability.
+
+Run the metadata gate independently:
+
+```bash
+character-factory validate-motion-library animation/motion-library.json --character-id clockwork-fox
+```
+
+Package assembly now runs this validator automatically. It rejects missing category coverage, duplicate action names, unverified seamless loops, invalid retarget anatomy and character-ID mismatches. This is a metadata gate; Blender action-curve inspection and actual motion/deformation quality still require runtime tests.
