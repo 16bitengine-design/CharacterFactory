@@ -38,7 +38,9 @@ def test_compiles_phoneme_alignment_to_anatomy_specific_viseme_timeline():
     result = compile_lipsync_timeline(_alignment(), _rig(), fps=24)
     assert result["anatomy_family"] == "avian"
     assert [cue["viseme"] for cue in result["cues"]] == ["closed", "open", "teeth"]
+    assert result["blend_frames"] == 2
     assert result["keyframes"][0]["frame"] == 1
+    assert any(frame["frame"] == result["cues"][1]["start_frame"] - 2 for frame in result["keyframes"])
     assert result["keyframes"][-1]["pose"]["beak-open"] == 0
 
 
@@ -94,3 +96,13 @@ def test_file_compiler_resolves_relative_audio_path(tmp_path):
     facial_path.write_text(json.dumps(_rig()), encoding="utf-8")
     result = compile_lipsync_files(alignment_path, facial_path, output, 24)
     assert result["audio"]["path"] == str((tmp_path / "voice.wav").resolve())
+
+def test_rejects_negative_blend_frames():
+    with pytest.raises(LipSyncError, match="blend_frames"):
+        compile_lipsync_timeline(_alignment(), _rig(), fps=24, blend_frames=-1)
+
+
+def test_zero_blend_frames_disables_coarticulation():
+    result = compile_lipsync_timeline(_alignment(), _rig(), fps=24, blend_frames=0)
+    assert result["blend_frames"] == 0
+    assert not any(frame["frame"] == result["cues"][1]["start_frame"] - 2 for frame in result["keyframes"])
