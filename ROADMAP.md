@@ -64,7 +64,7 @@
 - [ ] Add facial rig generation and anatomy-aware speech mechanisms.
 - [x] Add a pluggable phoneme/forced-alignment provider entry-point contract and CLI execution adapter.
 - [x] Validate supplied phoneme timestamps and compile anatomy-specific viseme control timelines.
-- [x] Apply compiled viseme timelines as native Blender armature/shape-key/custom-property actions with action-curve evidence and non-destructive output handling.
+- [x] Apply compiled viseme timelines as native Blender armature/shape-key/custom-property actions with action-curve evidence and non-destructive output handling.\n- [x] Attach the supplied dialogue audio to Blender VSE and verify decoded audio duration against the alignment timeline.
 - [ ] Integrate and verify at least one real open-source speech/forced-alignment provider, including model licensing and compute requirements.
 - [ ] Verify audio playback synchronization, coarticulation, dialogue timing and rendered lip-sync quality across anatomy families.
 
