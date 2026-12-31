@@ -55,6 +55,33 @@ def _insert_key(binding, control, frame):
             group=control.get("feature_id", control["id"]))
 
 
+def _attach_audio(scene, timeline_path: Path, audio_metadata: dict, fps: float) -> dict:
+    audio_path = audio_metadata.get("path")
+    if audio_path is None:
+        return {"attached": False, "status": "not_provided"}
+    if not isinstance(audio_path, str) or not audio_path.strip():
+        raise ValueError("timeline.audio.path must be a non-empty path when provided.")
+    path = Path(audio_path).expanduser()
+    if not path.is_absolute():
+        path = timeline_path.resolve().parent / path
+    path = path.resolve()
+    if not path.is_file() or path.stat().st_size == 0:
+        raise FileNotFoundError("Dialogue audio referenced by timeline is missing or empty: " + str(path))
+    editor = scene.sequence_editor_create()
+    strips = getattr(editor, "strips", None) or getattr(editor, "sequences", None)
+    if strips is None or not callable(getattr(strips, "new_sound", None)):
+        raise RuntimeError("This Blender version does not expose a supported VSE sound-strip API.")
+    strip = strips.new_sound(name="CF_DIALOGUE", filepath=str(path), channel=1, frame_start=1)
+    expected_frames = int(round(float(audio_metadata.get("duration_seconds", 0.0)) * fps))
+    actual_frames = int(strip.frame_final_duration)
+    if expected_frames > 0 and abs(actual_frames - expected_frames) > 2:
+        raise ValueError(f"Dialogue audio duration mismatch: alignment expects {expected_frames} frames, Blender reports {actual_frames}.")
+    return {"attached": True, "status": "attached", "path": str(path),
+            "strip_name": strip.name, "channel": 1, "frame_start": 1,
+            "duration_frames": actual_frames, "expected_duration_frames": expected_frames,
+            "sha256": audio_metadata.get("sha256")}
+
+
 def apply_timeline(timeline_path: Path, manifest_path: Path,
                    output_blend: Path | None = None,
                    replace_active_action: bool = False) -> dict:
@@ -69,6 +96,9 @@ def apply_timeline(timeline_path: Path, manifest_path: Path,
         raise ValueError("Lip-sync timeline fps must be a finite positive number.")
     if timeline.get("anatomy_family") != manifest["anatomy"]["family"]:
         raise ValueError("Timeline anatomy family does not match the facial rig.")
+    audio_metadata = timeline.get("audio", {})
+    if not isinstance(audio_metadata, dict):
+        raise ValueError("timeline.audio must be an object.")
     controls = manifest["controls"]
     control_ids = {item["id"] for item in controls}
     timeline_controls = timeline.get("controls")
@@ -120,6 +150,9 @@ def apply_timeline(timeline_path: Path, manifest_path: Path,
     scene.render.fps_base = scene.render.fps / float(timeline["fps"])
     scene.frame_start = min(item["frame"] for item in keyframes)
     scene.frame_end = max(item["frame"] for item in keyframes)
+    audio_report = _attach_audio(scene, Path(timeline_path), audio_metadata, float(timeline["fps"]))
+    if audio_report.get("attached"):
+        scene.frame_end = max(scene.frame_end, int(round(float(audio_metadata["duration_seconds"]) * float(timeline["fps"]))) + 1)
     try:
         for item in keyframes:
             frame, pose = item["frame"], item["pose"]
@@ -153,7 +186,7 @@ def apply_timeline(timeline_path: Path, manifest_path: Path,
     return {"schema_version": "1.0", "status": "passed",
             "character_id": timeline["character_id"], "fps": timeline["fps"],
             "frame_start": scene.frame_start, "frame_end": scene.frame_end,
-            "actions": action_rows, "output_blend": str(Path(output_blend).resolve()) if output_blend else None,
+            "actions": action_rows, "audio": audio_report,\n            "output_blend": str(Path(output_blend).resolve()) if output_blend else None,
             "limitations": ["Actions are created from supplied phoneme cues; no audio is embedded or played.",
                             "Linear interpolation is used; coarticulation and perceptual lip-sync QA remain separate."]}
 
