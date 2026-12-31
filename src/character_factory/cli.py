@@ -241,7 +241,8 @@ def main(argv: list[str] | None = None) -> int:
         except (OSError, ValueError, RuntimeError) as exc:
             print(f"ERROR: {exc}", file=sys.stderr)
             return 2
-\n    if args.command == "blender-build-rig":
+
+    if args.command == "blender-build-rig":
         if not args.spec.is_file():
             print(f"ERROR: rig spec not found: {args.spec}", file=sys.stderr)
             return 2
