@@ -169,8 +169,8 @@ def intake(source: str | Path, workspace: str | Path) -> dict[str, Any]:
             info.update(extract_content(path))
         elif kind == "document":
             info.update(extract_content(path))
-        elif kind == "3d_model":
-            info["parse_status"] = "preserved_for_3d_adapter"
+        elif kind in {"audio", "video", "3d_model"}:
+            info.update(extract_content(path))
         elif kind == "archive":
             info["parse_status"] = "expanded"
         records.append(info)
