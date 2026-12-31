@@ -30,3 +30,19 @@ Define the speech method. Conventional faces need jaw/mouth controls and a visem
 - `passed`: all configured automated checks passed and required review is recorded.
 
 Never mark a character passed without evidence for required body, face, speech, animation, and export checks.
+
+
+## Evidence-gated ZIP assembly
+
+A reusable actor ZIP is created only by `character-factory package-actor` after the character manifest, asset inventory, validation evidence and recorded human review pass. The manifest's `package_files` entries each declare a unique role, safe relative path, source and license reference. Required roles cover identity lock, approved design reference, model source, rig specification, editable Blender project, GLB export, motion library, facial rig and viseme map.
+
+The validation report must match the character ID, contain an approved review with reviewer and timestamp, and pass all seven required checks: body deformation, locomotion, facial expressions, viseme coverage, audio lip-sync, multi-character interaction and export round-trip. Each check must cite evidence files included in the package. The GLB is independently inspected for skin binding, animation channels, morph targets and materials.
+
+```bash
+character-factory package-actor \
+  --manifest characters/clockwork-fox/character.json \
+  --validation-report characters/clockwork-fox/validation/report.json \
+  --output build/clockwork-fox.actor.zip
+```
+
+Package assembly validates supplied evidence and GLB structure; it does not fabricate missing evidence or rerun visual/performance tests. An approved review is required, and license references are preserved rather than legally adjudicated.
