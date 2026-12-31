@@ -5,13 +5,14 @@ import pytest
 from character_factory.rig_builder import build_rig_command
 
 
-def test_build_rig_command_includes_spec_and_output(tmp_path):
+def test_build_rig_command_includes_spec_and_output(tmp_path, monkeypatch):
+    monkeypatch.setattr("character_factory.rig_builder.shutil.which", lambda name: "/fake/blender")
     spec = tmp_path / "rig.json"
     output = tmp_path / "actor.blend"
     spec.write_text("{}", encoding="utf-8")
     command = build_rig_command("/usr/bin/blender", Path("/repo/blender/build_rig.py"),
                                 spec, output, "BodyMesh", "ActorRig")
-    assert command[:4] == ["/usr/bin/blender", "--background", "--python", "/repo/blender/build_rig.py"]
+    assert command[:4] == ["/fake/blender", "--background", "--python", "/repo/blender/build_rig.py"]
     assert "--spec" in command and str(spec.resolve()) in command
     assert "--output" in command and str(output.resolve()) in command
     assert "--mesh-name" in command and "BodyMesh" in command
