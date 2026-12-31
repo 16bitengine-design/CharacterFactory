@@ -23,3 +23,10 @@ A reusable actor requires approved identity references, editable model/materials
 
 ## Execution
 Blender is the open-source scene/rig/export workhorse and can be automated with its Python API in background mode. Heavy AI inference is separate: local when hardware permits or through an explicitly configured remote worker. GitHub Actions is for lightweight checks, not a free persistent GPU host.
+
+
+## Anatomy-aware rig specifications
+
+The provider-neutral `character_factory.rig_spec.validate_rig_spec` validates a rig hierarchy before a Blender or other rigging adapter consumes it. A rig spec declares an anatomy family and bones with explicit head/tail coordinates, parent links, deform flags, and optional constraint metadata. Validation checks supported anatomy, unique names, finite non-zero bone vectors, one root, valid parent references, and acyclic hierarchy.
+
+See `examples/rigs/quadruped-basic.json` for a non-humanoid example. This is a validated rig *definition*, not a generated Blender armature, automatic skinning, or proof of good deformation. The next integration step is a Blender builder that consumes the validated definition and applies explicit weight data.
