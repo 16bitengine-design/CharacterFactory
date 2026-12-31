@@ -65,24 +65,41 @@ def _evaluated_mesh_points(mesh_obj, limit=256):
 
 def _loop_metrics(owner, snapshots, mesh_snapshots, tolerance):
     frames = sorted(snapshots)
-    if len(frames) < 2:
-        return {"status": "not_checked", "reason": "insufficient_samples"}
+    if len(frames) < 4:
+        return {"status": "not_checked", "reason": "insufficient_endpoint_velocity_samples"}
     first, last = snapshots[frames[0]], snapshots[frames[-1]]
     common = sorted(set(first) & set(last))
     bone_delta = max((_matrix_delta(first[key], last[key]) for key in common), default=0.0)
-    mesh_delta = 0.0
+    velocity_delta = 0.0
+    for key in common:
+        start_velocity = snapshots[frames[1]][key]
+        end_velocity = snapshots[frames[-2]][key]
+        start_base, end_base = snapshots[frames[0]][key], snapshots[frames[-1]][key]
+        velocity_delta = max(velocity_delta, max(
+            (abs((float(start_velocity[r][col]) - float(start_base[r][col])) -
+                 (float(last[key][r][col]) - float(end_velocity[r][col])))
+             for r in range(4) for col in range(4)), default=0.0))
+    mesh_delta, mesh_velocity_delta = 0.0, 0.0
     for by_frame in mesh_snapshots.values():
         if frames[0] in by_frame and frames[-1] in by_frame:
-            a, b = by_frame[frames[0]], by_frame[frames[-1]]
-            if len(a) != len(b):
+            p0, p1 = by_frame[frames[0]], by_frame[frames[1]]
+            pn1, pn = by_frame[frames[-2]], by_frame[frames[-1]]
+            if len(p0) != len(pn) or len(p1) != len(pn1):
                 raise ValueError("Mesh sample count changed across loop endpoints.")
-            mesh_delta = max(mesh_delta, max(((a[i] - b[i]).length for i in range(len(a))), default=0.0))
+            mesh_delta = max(mesh_delta, max(((p0[i] - pn[i]).length for i in range(len(p0))), default=0.0))
+            mesh_velocity_delta = max(mesh_velocity_delta, max(
+                (((p1[i] - p0[i]) - (pn[i] - pn1[i])).length for i in range(len(p0))),
+                default=0.0))
     maximum = max(bone_delta, mesh_delta)
+    max_velocity_delta = max(velocity_delta, mesh_velocity_delta)
     enabled = bool(owner.get("character_factory_loop_enabled", False))
-    result = {"enabled": enabled, "status": "passed" if maximum <= tolerance else "failed",
+    velocity_tolerance = float(owner.get("character_factory_loop_velocity_tolerance", 0.02))
+    passed = maximum <= tolerance and max_velocity_delta <= velocity_tolerance
+    result = {"enabled": enabled, "status": "passed" if passed else "failed",
               "first_frame": frames[0], "last_frame": frames[-1],
               "max_bone_matrix_delta": bone_delta, "max_mesh_vertex_displacement": mesh_delta,
-              "tolerance": tolerance}
+              "max_endpoint_velocity_delta": max_velocity_delta,
+              "position_tolerance": tolerance, "velocity_tolerance": velocity_tolerance}
     if not enabled:
         result["status"] = "not_required"
         result["reason"] = "loop_not_declared"
@@ -152,8 +169,10 @@ def _evaluate_action(action, start, end, tolerance=1e-5):
                 "sample_frames": [], "max_transform_delta": None, "moving_channels": [],
                 "warnings": ["Action is unassigned; only curve structure was inspected."]}
     original_frame = bpy.context.scene.frame_current
-    samples = sorted(set([int(math.floor(start)), int(round((start + end) / 2.0)),
-                          int(math.ceil(end))]))
+    first_frame, last_frame = int(math.floor(start)), int(math.ceil(end))
+    samples = sorted(set([first_frame, min(first_frame + 1, last_frame),
+                          int(round((start + end) / 2.0)), max(first_frame, last_frame - 1),
+                          last_frame]))
     owner_rows = []
     try:
         for owner in owners:
@@ -266,7 +285,7 @@ def inspect_actions():
             "scope": ["Inspects action F-curves and keyframe numeric validity.",
                 "Evaluates assigned actions at start, midpoint and end frames.",
                 "Detects transform channels producing no sampled object or bone transform change.",
-                "Checks declared loop endpoint continuity and configured contact-bone sliding; this does not prove full-cycle quality or planted-foot semantics.",
+                "Checks declared loop endpoint position and velocity continuity plus configured contact-bone sliding; this does not prove full-cycle quality or planted-foot semantics.",
                 "Unassigned action-library clips are structurally inspected only.",
                 "Does not evaluate NLA tracks as rendered performances."]}
 
