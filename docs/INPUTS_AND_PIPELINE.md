@@ -158,12 +158,12 @@ The optional `reconstruct-3d` command calls a Hunyuan3D-compatible HTTP server. 
 character-factory reconstruct-3d build/fox-turnaround/01-front.png \
   --server-url http://127.0.0.1:8080 \
   --model-id tencent/Hunyuan3D-2 \
-  --model-license "Tencent Hunyuan Non-Commercial License" \
+  --model-license "Tencent Hunyuan 3D 2.0 Community License Agreement" \
   --output-dir build/fox-3d
 ```
 
 The inference server, model weights, GPU compute and dependencies must be installed separately. CharacterFactory does not install or download them. The adapter records model identifier, license reference, generation seed, source image, GLB feature inventory and actor-readiness flags. It never labels a generated static mesh as animation-ready.
 
-**License gate:** The Hunyuan3D-2 repository identifies its software/weights under a Tencent Hunyuan non-commercial license. Check the exact current terms for the selected checkpoint and all dependencies before use, especially for commercial work. The output manifest always sets `license_status` to `review_required`; a supplied license string is provenance, not permission. See the [official repository](https://github.com/Tencent-Hunyuan/Hunyuan3D-2), [API guide](https://github.com/Tencent-Hunyuan/Hunyuan3D-2/blob/main/docs/source/started/api.md), and [license text](https://github.com/Tencent-Hunyuan/Hunyuan3D-2/blob/main/LICENSE).
+**License gate:** The Hunyuan3D-2 publishes the Tencent Hunyuan 3D 2.0 Community License Agreement. The current text defines a territory excluding the EU, UK and South Korea; sets redistribution and hosted-service disclosure conditions; and requires a separate license request when the stated monthly-active-user threshold exceeds one million. Do not describe it as an unrestricted permissive license or as a blanket non-commercial-only license. Check the exact current agreement, checkpoint terms and third-party dependencies for the intended use. The output manifest always sets `license_status` to `review_required`; a supplied license string is provenance, not permission. See the [official repository](https://github.com/Tencent-Hunyuan/Hunyuan3D-2), [API guide](https://github.com/Tencent-Hunyuan/Hunyuan3D-2/blob/main/docs/source/started/api.md), and [license text](https://github.com/Tencent-Hunyuan/Hunyuan3D-2/blob/main/LICENSE).
 
 The resulting GLB is only a reconstruction candidate. A single image cannot expose hidden anatomy; inspect geometry from all angles and compare against approved references. The adapter does not produce a skeleton, skin weights, facial controls, visemes, actions or lip-sync. The next stage is Blender-based mesh preparation and anatomy-specific rigging.
