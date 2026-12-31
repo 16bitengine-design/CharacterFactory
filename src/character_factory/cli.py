@@ -101,6 +101,10 @@ def main(argv: list[str] | None = None) -> int:
     rig.add_argument("--output", type=Path, default=Path("build/character-rig.blend"))
     rig.add_argument("--mesh-name", default="", help="Optional existing mesh object to attach (weights are not generated)")
     rig.add_argument("--armature-name", default="CharacterFactory_Rig")
+    rig.add_argument("--generate-weights", action="store_true", help="Opt in to nearest-deform-bone spatial weights; review deformation manually")
+    rig.add_argument("--max-influences", type=int, default=4)
+    rig.add_argument("--falloff-power", type=float, default=2.0)
+    rig.add_argument("--max-distance", type=float, help="Optional maximum distance in rig-local units; farther vertices remain unweighted")
 
     inspect = commands.add_parser("inspect-glb", help="inspect actor features in a binary glTF file")
     inspect.add_argument("glb", type=Path)
@@ -227,7 +231,7 @@ def main(argv: list[str] | None = None) -> int:
             return 2
         try:
             from character_factory.rig_builder import run_rig_build
-            return run_rig_build(args.spec, args.output, args.blender, args.mesh_name, args.armature_name)
+            return run_rig_build(args.spec, args.output, args.blender, args.mesh_name, args.armature_name,\n                                 args.generate_weights, args.max_influences, args.falloff_power, args.max_distance)
         except (OSError, ValueError, json.JSONDecodeError) as exc:
             print(f"ERROR: {exc}", file=sys.stderr)
             return 2
