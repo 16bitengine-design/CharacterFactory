@@ -44,6 +44,21 @@ def _evaluated_transforms(owner):
     return {"object:" + owner.name: evaluated.matrix_world.copy()}
 
 
+def _evaluated_mesh_points(mesh_obj, limit=256):
+    evaluated = mesh_obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    mesh = evaluated.to_mesh()
+    try:
+        count = len(mesh.vertices)
+        if count == 0:
+            return []
+        step = max(1, int(math.ceil(count / float(limit))))
+        matrix = evaluated.matrix_world.copy()
+        return [matrix @ mesh.vertices[index].co
+                for index in range(0, count, step)][:limit]
+    finally:
+        evaluated.to_mesh_clear()
+
+
 def _evaluate_action(action, start, end, tolerance=1e-5):
     owners = [obj for obj in bpy.data.objects
               if obj.animation_data is not None and obj.animation_data.action == action]
@@ -57,11 +72,18 @@ def _evaluate_action(action, start, end, tolerance=1e-5):
     owner_rows = []
     try:
         for owner in owners:
-            snapshots = {}
+            snapshots, mesh_snapshots = {}, {}
+            related_meshes = []
+            if owner.type == "ARMATURE":
+                related_meshes = [obj for obj in bpy.data.objects if obj.type == "MESH"
+                                  and any(mod.type == "ARMATURE" and mod.object == owner
+                                          for mod in obj.modifiers)]
             for frame in samples:
                 bpy.context.scene.frame_set(frame)
                 bpy.context.view_layer.update()
                 snapshots[frame] = _evaluated_transforms(owner)
+                for mesh_obj in related_meshes:
+                    mesh_snapshots.setdefault(mesh_obj.name, {})[frame] = _evaluated_mesh_points(mesh_obj)
             keys = set().union(*(snapshot.keys() for snapshot in snapshots.values()))
             deltas = {}
             for key in keys:
@@ -71,15 +93,30 @@ def _evaluate_action(action, start, end, tolerance=1e-5):
                 if any(not math.isfinite(float(matrices[-1][r][c]))
                        for r in range(4) for c in range(4)):
                     raise ValueError("Non-finite evaluated transform: " + key)
+            mesh_rows = []
+            for mesh_name, by_frame in mesh_snapshots.items():
+                point_sets = list(by_frame.values())
+                point_count = min((len(points) for points in point_sets), default=0)
+                max_vertex_delta = 0.0
+                for i, left in enumerate(point_sets):
+                    for right in point_sets[i + 1:]:
+                        max_vertex_delta = max(max_vertex_delta,
+                            max(((left[index] - right[index]).length for index in range(point_count)),
+                                default=0.0))
+                mesh_rows.append({"mesh": mesh_name, "sampled_vertex_count": point_count,
+                                  "max_vertex_displacement": max_vertex_delta,
+                                  "deformed": max_vertex_delta > tolerance})
             owner_rows.append({"object": owner.name, "object_type": owner.type,
                                "max_transform_delta": max(deltas.values(), default=0.0),
                                "moving_channels": [k for k, v in deltas.items() if v > tolerance],
-                               "transform_deltas": deltas})
+                               "transform_deltas": deltas, "deforming_meshes": mesh_rows})
     finally:
         bpy.context.scene.frame_set(original_frame)
         bpy.context.view_layer.update()
     maximum = max((row["max_transform_delta"] for row in owner_rows), default=0.0)
     moving = sorted({key for row in owner_rows for key in row["moving_channels"]})
+    mesh_rows = [mesh for row in owner_rows for mesh in row.get("deforming_meshes", [])]
+    max_mesh_displacement = max((mesh["max_vertex_displacement"] for mesh in mesh_rows), default=0.0)
     transform_curves = any(curve.data_path.endswith(
         ("location", "rotation_euler", "rotation_quaternion", "rotation_axis_angle", "scale"))
         for curve in _all_fcurves(action))
@@ -89,6 +126,7 @@ def _evaluate_action(action, start, end, tolerance=1e-5):
     return {"status": "failed" if errors else "passed", "owner_count": len(owners),
             "sample_frames": samples, "max_transform_delta": maximum,
             "moving_channels": moving, "owners": owner_rows, "errors": errors,
+            "deforming_meshes": mesh_rows, "max_mesh_vertex_displacement": max_mesh_displacement,
             "tolerance": tolerance}
 
 
