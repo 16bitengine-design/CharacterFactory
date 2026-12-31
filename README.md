@@ -49,6 +49,20 @@ character-factory prompt-preview --prompt-file character-prompt.txt --output bui
 
 The command prints JSON and optionally saves it. It preserves the exact prompt, creates a structured design brief, records identity constraints, flags unresolved details and outlines the production stages. Anatomy classification is a keyword hint. This is an offline prompt preview, **not** generated concept art, a 3D model or an automatically rigged actor. See [the sample output](examples/prompt-preview-sample.json).
 
+## Generate a real concept image from one prompt
+
+CharacterFactory can submit one natural-language prompt to a configured ComfyUI server and save the generated image(s) and a JSON design manifest. ComfyUI is open-source software; generation still requires a running server, a compatible workflow, installed model weights and suitable compute. The repository does not bundle a model or promise free hosted GPU capacity.
+
+Export a workflow from ComfyUI in **API format**, identify the positive text-encoder node ID (usually a CLIPTextEncode node), then run:
+
+```bash
+character-factory generate-concept "A mysterious mechanical fox with six articulated tail segments, glowing turquoise eyes, a brass muzzle, and a notch in its left ear. Cinematic 3D animated-film character." --workflow workflow_api.json --prompt-node 6 --output-dir build/fox
+```
+
+Optionally set `--negative-prompt-node` to a negative text-encoder node ID. Configure the server with `--server-url http://127.0.0.1:8188` or `CHARACTER_FACTORY_COMFYUI_URL`. The command waits for completion, downloads the output images and writes `character-design-preview.json`.
+
+This generates concept artwork only. Consistent multi-view turnarounds, image-to-3D reconstruction, rigging and actor packaging remain separate pipeline stages. See [ComfyUI API workflow documentation](https://docs.comfy.org/development/comfyui-server/api-examples).
+
 ## Accept mixed input files
 
 CharacterFactory accepts individual files, folders, ZIP archives and mixed bundles. Known types are catalogued by category; unknown formats are still preserved for future adapters. Original files are retained, ZIP extraction is guarded against path traversal and archive bombs, and an intake report records SHA-256 fingerprints and parser status. Basic UTF-8 text, CSV and JSON previews plus bounded DOCX/PPTX/XLSX/ODT/EPUB extraction are supported. Optional extras add PDF text extraction and raster image metadata. WAV metadata, optional FFprobe video metadata and GLB structural inspection are also supported. OCR, image understanding, audio transcription and richer FBX/OBJ/USD parsing remain future adapters.
