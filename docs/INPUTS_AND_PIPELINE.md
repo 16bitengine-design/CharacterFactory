@@ -2,37 +2,50 @@
 
 ## Product decision
 
-CharacterFactory supports both input modes as first-class workflows:
+CharacterFactory accepts **files, folders and ZIP bundles containing mixed file types**. Input handling is format-agnostic: supported formats are parsed by adapters; unsupported or unknown formats are still accepted, preserved byte-for-byte, fingerprinted and reported rather than rejected merely because their extension is unfamiliar.
 
-- `text`: create an original character from a written description.
+Both character-creation modes remain first-class:
+- `text`: create an original character from written descriptions and supporting documents.
 - `image`: reconstruct a character from one or more supplied 2D reference images.
 
-Both modes are supported by the product contract. Neither is a secondary or experimental-only direction. A future orchestrator must select the input adapter from the manifest and run the remaining stages automatically.
+A single intake may contain both written briefs and visual references. The intake catalogue gives downstream stages one inventory and provenance record; the design resolver decides which content is relevant.
+
+## Input coverage
+
+Examples include:
+- Text and structured data: TXT, Markdown, RST, CSV, TSV, JSON, YAML, XML, HTML, source-code and log files.
+- Images: PNG, JPEG, WebP, GIF, BMP, TIFF, SVG, AVIF and HEIC.
+- Documents: PDF, DOC/DOCX, ODT, RTF, PPT/PPTX, XLS/XLSX and EPUB.
+- Audio/video: WAV, MP3, FLAC, OGG, M4A, AAC, MP4, MOV, MKV, WebM and AVI.
+- 3D and scene assets: GLB, glTF, FBX, OBJ, STL, USD/USDZ, BLEND and VRM.
+- Archives: ZIP, including mixed folders of references and documents.
+- Any other file: retained as an opaque input and identified as unknown until a suitable adapter is installed.
+
+This list describes intake recognition and preservation, not a promise that every format already has a semantic parser. Accepting a PDF or DOCX does not yet mean OCR or document-layout extraction is implemented; accepting a GLB does not mean all skinning, animation and material features are supported by every downstream engine.
+
+## Intake safety and preservation
+
+The `character-factory intake SOURCE --workspace WORKSPACE` command copies source files into a workspace without modifying them, expands ZIP archives separately, rejects archive path traversal, symbolic links, suspicious compression ratios and oversized bundles, and writes `inputs/intake-report.json`. The report records source path, detected category, MIME guess, size, SHA-256 and parser status. UTF-8 text, CSV and JSON receive bounded previews.
+
+Current safety limits: 512 MiB per file, 2 GiB expanded total, 2,000 files and a 200:1 ZIP compression ratio. Nested archives are not recursively expanded. Password-protected archives and non-ZIP archive formats are preserved but not expanded.
 
 ## Shared pipeline
 
-1. **Intake and identity** — validate the brief or image assets, assign a stable character ID, record provenance and licenses, and preserve the supplied design intent.
-2. **Design resolution** — for text input, generate a coherent design and required views; for image input, analyse the supplied references and infer missing views. Record uncertainty rather than inventing certainty.
+1. **Intake and identity** — catalogue supplied files, assign a stable character ID, record provenance and licenses, and preserve design intent.
+2. **Design resolution** — combine text briefs, documents and visual references; flag conflicts and uncertainty.
 3. **3D reconstruction** — produce editable geometry, materials and textures. Prefer multi-view references; flag occluded or inferred anatomy.
-4. **Anatomy and rigging** — select or compose an anatomy-appropriate rig, bind the mesh, build facial or equivalent expressive controls, and validate deformation.
+4. **Anatomy and rigging** — select or compose an anatomy-appropriate rig, bind the mesh, build expressive controls, and validate deformation.
 5. **Speech and motion** — prepare visemes or an anatomy-appropriate speech channel, audio timing, reusable actions and retargeting metadata.
-6. **Validation and packaging** — run required automated checks, export supported formats, and produce a machine-readable report and reusable character package.
+6. **Validation and packaging** — run required checks, export supported formats, and produce a machine-readable report and reusable character package.
 
 ## Automation contract
 
 The intended user-facing operation is one pipeline invocation after inputs and provider configuration are available. The orchestrator must not ask the user to manually choose each intermediate stage. It may stop with a clear actionable failure when required input is missing, providers are unavailable, licenses are incompatible, or validation fails. It must never silently downgrade a failed stage to success.
 
-Text and image workflows may use different adapters for design and reconstruction, but they converge before anatomy-aware rigging and share the same completion criteria. A mesh plus armature is not a completed actor. Completion requires evidence for skinning/deformation, expressive controls, speech strategy, animation actions, export integrity, identity continuity and provenance.
-
 ## Input manifest shape
 
-A character manifest should declare exactly one primary source mode and its corresponding input:
-
-- `source.mode: text` with a non-empty `source.description`.
-- `source.mode: image` with one or more image asset paths in `source.images`.
-
-Provider names, model versions, compute requirements, licenses and optional overrides belong in explicit configuration, not hidden defaults. The manifest validator and orchestrator will enforce this contract as those stages are implemented.
+A character manifest declares a primary source mode and references one or more files in the intake workspace. Mixed bundles can contain both text and images; the primary mode selects the creation route while all relevant supporting files remain available to adapters.
 
 ## Current implementation boundary
 
-The repository currently validates character manifests and rig definitions and can validate/export an already-authored Blender scene. It does not yet generate designs from text, reconstruct 3D from images, automatically build complete rigs, or run the end-to-end orchestrator. Those remain implementation work; this decision fixes the required destination and interface direction.
+The intake command copies and inventories arbitrary files, safely expands ZIPs, and extracts basic text/CSV/JSON previews. Format-specific PDF/Office/OCR/audio/video/3D parsers, image understanding, text-to-design, image-to-3D reconstruction, automatic complete rigging, and end-to-end orchestration remain separate work. Intake acceptance must never be presented as full semantic support.
