@@ -68,13 +68,15 @@
 - [x] Validate supplied phoneme timestamps and compile anatomy-specific viseme control timelines with configurable linear coarticulation transitions that respect silence gaps.
 - [x] Apply compiled viseme timelines as native Blender armature/shape-key/custom-property actions with action-curve evidence and non-destructive output handling.
 - [x] Attach the supplied dialogue audio to Blender VSE and verify decoded audio duration against the alignment timeline.
-- [x] Add a local Montreal Forced Aligner adapter that consumes an explicit transcript, dictionary and acoustic model and parses phone-level TextGrid intervals; actual model/runtime evaluation and per-model license review remain deployment checks.\n- [ ] Run and verify MFA against a real recording/model bundle and assess phone-boundary quality across supported languages and anatomy families.
+- [x] Add a local Montreal Forced Aligner adapter that consumes an explicit transcript, dictionary and acoustic model and parses phone-level TextGrid intervals; actual model/runtime evaluation and per-model license review remain deployment checks.
+- [ ] Run and verify MFA against a real recording/model bundle and assess phone-boundary quality across supported languages and anatomy families.
 - [ ] Verify audio playback synchronization, coarticulation, dialogue timing and rendered lip-sync quality across anatomy families.
 
 ## Single-prompt user experience
 - [x] Add a one-command natural-language prompt preview that preserves the prompt and emits a structured character design brief.
 - [x] Expose the integrated prompt/reference workflow as `character-factory create` and exercise its one-prompt entry point in CI (provider-driven full actor orchestration remains outstanding).
-- [ ] Connect prompt interpretation to a real text-to-design provider and show generated concept/turnaround previews.
+- [x] Connect the one-prompt create command to configured ComfyUI concept generation and reference-conditioned turnaround workflows, saving images and manifests; visual approval remains a gate.
+- [ ] Connect prompt interpretation to additional text-to-design providers and evaluate generated concept/turnaround identity quality.
 - [ ] Continue automatically from approved design to 3D reconstruction, rigging, validation and reusable actor package.
 
 ## Production readiness
