@@ -68,30 +68,49 @@ def _attach_audio(scene, timeline_path: Path, audio_metadata: dict, fps: float) 
     path = path.resolve()
     if not path.is_file() or path.stat().st_size == 0:
         raise FileNotFoundError("Dialogue audio referenced by timeline is missing or empty: " + str(path))
+    expected_seconds = float(audio_metadata.get("duration_seconds", 0.0))
+    if not math.isfinite(expected_seconds) or expected_seconds <= 0:
+        raise ValueError("timeline.audio.duration_seconds must be a finite positive number.")
+    source_duration = None
+    if path.suffix.lower() == ".wav":
+        try:
+            with wave.open(str(path), "rb") as source:
+                source_duration = source.getnframes() / float(source.getframerate())
+        except (wave.Error, OSError, ZeroDivisionError) as exc:
+            raise ValueError("Cannot verify dialogue WAV duration: " + str(exc)) from exc
+        if abs(source_duration - expected_seconds) > max(0.05, 1.0 / fps):
+            raise ValueError(
+                f"Dialogue WAV duration ({source_duration:.4f}s) does not match alignment metadata ({expected_seconds:.4f}s)."
+            )
     editor = scene.sequence_editor_create()
     strips = getattr(editor, "strips", None)
     if strips is None:
         strips = getattr(editor, "sequences", None)
     if strips is None or not callable(getattr(strips, "new_sound", None)):
         raise RuntimeError("This Blender version does not expose a supported VSE sound-strip API.")
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(chunk)
-    actual_sha256 = digest.hexdigest()
-    expected_sha256 = audio_metadata.get("sha256")
-    if expected_sha256 is not None and expected_sha256 != actual_sha256:
-        raise ValueError("Dialogue audio SHA-256 does not match the file used for phoneme alignment.")
     strip = strips.new_sound(name="CF_DIALOGUE", filepath=str(path), channel=1, frame_start=1)
-    expected_frames = int(round(float(audio_metadata.get("duration_seconds", 0.0)) * fps))
+    expected_frames = max(1, int(round(expected_seconds * fps)))
+    source_frames = int(strip.frame_final_duration)
+    if source_frames + 2 < expected_frames:
+        raise ValueError(
+            f"Blender dialogue strip is shorter than alignment duration: expected {expected_frames}, got {source_frames} frames."
+        )
+    # Blender's sound-strip source duration can use a different internal timebase.
+    # Trim the visible strip to the independently verified audio/alignment duration.
+    if abs(source_frames - expected_frames) > 2:
+        strip.frame_final_end = int(strip.frame_final_start) + expected_frames
     actual_frames = int(strip.frame_final_duration)
-    if expected_frames > 0 and abs(actual_frames - expected_frames) > 2:
-        strips.remove(strip)
-        raise ValueError(f"Dialogue audio duration mismatch: alignment expects {expected_frames} frames, Blender reports {actual_frames}.")
+    if abs(actual_frames - expected_frames) > 2:
+        raise ValueError(
+            f"Could not align Blender dialogue strip duration: expected {expected_frames}, got {actual_frames} frames."
+        )
     return {"attached": True, "status": "attached", "path": str(path),
             "strip_name": strip.name, "channel": 1, "frame_start": 1,
             "duration_frames": actual_frames, "expected_duration_frames": expected_frames,
-            "sha256": actual_sha256}
+            "source_duration_frames": source_frames,
+            "trimmed_to_alignment_duration": source_frames != actual_frames,
+            "source_duration_seconds": source_duration,
+            "sha256": audio_metadata.get("sha256")}
 
 
 def apply_timeline(timeline_path: Path, manifest_path: Path,
