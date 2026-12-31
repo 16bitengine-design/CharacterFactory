@@ -27,3 +27,20 @@ character-factory compile-lipsync examples/phoneme-alignment-example.json exampl
 ```
 
 Alignment records contain the character ID, audio duration, provider provenance and ordered non-overlapping phoneme intervals with confidence. This compiler does **not** transcribe speech or calculate phoneme timestamps. Those tasks belong to a pluggable speech/forced-alignment provider. The generated timeline is an intermediate artifact; Blender action creation, audio playback synchronization, coarticulation and perceptual QA remain separate work.
+
+### Installing a speech-alignment provider
+
+Third-party Python packages can register an entry point in the `character_factory.phoneme_aligners` group. The entry point must load a zero-argument factory that returns an object implementing:
+
+```python
+class MyAligner:
+    def align(self, audio_path, character_id, options):
+        return {
+            "audio": {"duration_seconds": 2.4},
+            "phonemes": [
+                {"symbol": "M", "start_seconds": 0.0, "end_seconds": 0.12, "confidence": 0.98}
+            ],
+        }
+```
+
+Run an installed provider with `character-factory align-audio voice.wav --character-id actor-01 --provider provider-name`. CharacterFactory adds provider/audio provenance, validates the returned timestamps and writes the alignment JSON. No speech-recognition or forced-alignment provider is bundled by default; this avoids silently choosing a paid service or downloading large speech models.
