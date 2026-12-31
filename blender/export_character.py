@@ -55,9 +55,9 @@ def probe_bone_deformation(mesh, rig, bone_name, angle_degrees):
     original_mode = pose_bone.rotation_mode
     original_rotation = pose_bone.rotation_euler.copy()
     try:
+        before = evaluated_world_vertices(mesh)
         pose_bone.rotation_mode = "XYZ"
         pose_bone.rotation_euler.z += math.radians(float(angle_degrees))
-        before = evaluated_world_vertices(mesh)
         bpy.context.view_layer.update()
         after = evaluated_world_vertices(mesh)
         return maximum_displacement(before, after)
