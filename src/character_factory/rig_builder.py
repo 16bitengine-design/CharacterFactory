@@ -16,7 +16,7 @@ def build_rig_command(
     generate_weights: bool = False, max_influences: int = 4,
     falloff_power: float = 2.0, max_distance: float | None = None,
     input_glb: Path | None = None, input_blend: Path | None = None,
-    allowed_bones: list[str] | None = None,
+    allowed_bones: list[str] | None = None, mesh_config: Path | None = None,
 ) -> list[str]:
     executable = shutil.which(blender) if not Path(blender).exists() else blender
     if not executable:
@@ -28,6 +28,8 @@ def build_rig_command(
     ]
     if mesh_name:
         command.extend(["--mesh-name", mesh_name])
+    if mesh_config is not None:
+        command.extend(["--mesh-config", str(mesh_config.resolve())])
     if input_glb is not None:
         command.extend(["--input-glb", str(input_glb.resolve())])
     if input_blend is not None:
@@ -53,10 +55,16 @@ def run_rig_build(
     generate_weights: bool = False, max_influences: int = 4,
     falloff_power: float = 2.0, max_distance: float | None = None,
     input_glb: Path | None = None, input_blend: Path | None = None,
-    allowed_bones: list[str] | None = None,
+    allowed_bones: list[str] | None = None, mesh_config: Path | None = None,
 ) -> int:
     if input_glb is not None and input_blend is not None:
         raise ValueError("Choose only one source: input_glb or input_blend.")
+    if mesh_config is not None and not mesh_config.is_file():
+        raise FileNotFoundError(f"Mesh-part config not found: {mesh_config}")
+    if mesh_config is not None and input_glb is None and input_blend is None:
+        raise ValueError("A mesh-part config requires --input-glb or --input-blend.")
+    if mesh_config is not None and mesh_name:
+        raise ValueError("Use either --mesh-config or --mesh-name, not both.")
     for source in (input_glb, input_blend):
         if source is not None and not source.is_file():
             raise FileNotFoundError(f"Blender mesh source not found: {source}")
@@ -66,6 +74,6 @@ def run_rig_build(
     command = build_rig_command(
         blender, script, spec_path, output_path, mesh_name, armature_name,
         generate_weights, max_influences, falloff_power, max_distance,
-        input_glb, input_blend, allowed_bones,
+        input_glb, input_blend, allowed_bones, mesh_config,
     )
     return subprocess.run(command, check=False).returncode
