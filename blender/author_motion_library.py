@@ -47,6 +47,8 @@ def author_motion(manifest, output_path, report_path):
     rig = armatures[0]
     if rig.get("character_factory_character_id") not in (None, "", character_id):
         raise ValueError("Target armature character ID conflicts with the motion manifest.")
+    if rig.get("character_factory_anatomy_type") not in (None, "", manifest.get("anatomy_type")):
+        raise ValueError("Target armature anatomy family conflicts with the motion manifest.")
     existing = {action.name for action in bpy.data.actions}
     actions = []
     for clip in manifest["clips"]:
