@@ -59,3 +59,8 @@ character-factory validate-motion-library animation/motion-library.json --charac
 ```
 
 Package assembly now runs this validator automatically. It rejects missing category coverage, duplicate action names, unverified seamless loops, invalid retarget anatomy and character-ID mismatches. This is a metadata gate; Blender action-curve inspection and actual motion/deformation quality still require runtime tests.
+
+
+## Blender action-curve runtime inspection
+
+Before accepting an animation library, inspect the actual saved Blender project with `character-factory blender-validate-animation <actor.blend>`. The report lists each action, its F-curve count, total keyframes, frame ranges and per-curve value ranges. The gate rejects empty actions and non-finite keyframe values. It does not evaluate whether a walk cycle looks correct, whether contacts slide, whether a loop is seamless, or whether the character deforms correctly; those require separate playback, pose and visual QA.
