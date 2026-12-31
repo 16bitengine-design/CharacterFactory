@@ -50,8 +50,12 @@ def run_phoneme_aligner(audio_path: str | Path, character_id: str, provider_name
         raise PhonemeAlignerError("Phoneme aligner must return a JSON object.")
     result.setdefault("schema_version", "1.0")
     result.setdefault("character_id", character_id)
-    result.setdefault("audio", {}).setdefault("path", str(audio))
-    result.setdefault("provider", {"name": provider_name})
+    audio_metadata = result.setdefault("audio", {})
+    provider_metadata = result.setdefault("provider", {"name": provider_name})
+    if not isinstance(audio_metadata, dict) or not isinstance(provider_metadata, dict):
+        raise PhonemeAlignerError("Provider audio and provider metadata must be JSON objects.")
+    audio_metadata.setdefault("path", str(audio))
+    provider_metadata.setdefault("name", provider_name)
     try:
         validate_alignment(result, character_id)
     except (LipSyncError, AttributeError, TypeError) as exc:
