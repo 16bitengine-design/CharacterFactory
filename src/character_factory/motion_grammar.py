@@ -37,7 +37,8 @@ def synthesize_motion_manifest(grammar: Any, character_id: str | None = None) ->
             raise MotionGrammarError(f"Role {role_id!r} uses an unsupported transform channel.")
         if isinstance(axis, bool) or not isinstance(axis, int) or axis not in (0, 1, 2):
             raise MotionGrammarError(f"Role {role_id!r}.axis must be 0, 1 or 2.")
-        neutral, amplitude, phase = role.get("neutral", 0.0), role.get("amplitude", 0.0), role.get("phase", 0.0)
+        neutral_default = 1.0 if channel == "scale" else 0.0
+        neutral, amplitude, phase = role.get("neutral", neutral_default), role.get("amplitude", 0.0), role.get("phase", 0.0)
         if any(isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value)
                for value in (neutral, amplitude, phase)):
             raise MotionGrammarError(f"Role {role_id!r} neutral, amplitude and phase must be finite numbers.")
