@@ -34,9 +34,9 @@ Never mark a character passed without evidence for required body, face, speech, 
 
 ## Evidence-gated ZIP assembly
 
-A reusable actor ZIP is created only by `character-factory package-actor` after the character manifest, asset inventory, validation evidence and recorded human review pass. The manifest's `package_files` entries each declare a unique role, safe relative path, source and license reference. Required roles cover identity lock, approved design reference, model source, rig specification, editable Blender project, GLB export, motion library, facial rig and viseme map.
+A reusable actor ZIP is created only by `character-factory package-actor` after the character manifest, asset inventory, validation evidence and recorded human review pass. The manifest's `package_files` entries each declare a unique role, safe relative path, source and license reference. Required roles cover identity lock, approved design reference, model source, rig specification, editable Blender project, GLB export, motion library, facial rig, viseme map and facial runtime report.
 
-The validation report must match the character ID, contain an approved review with reviewer and timestamp, and pass all seven required checks: body deformation, locomotion, facial expressions, viseme coverage, audio lip-sync, multi-character interaction and export round-trip. Each check must cite evidence files included in the package. The GLB is independently inspected for skin binding, animation channels, morph targets and materials.
+The validation report must match the character ID, contain an approved review with reviewer and timestamp, and pass all seven required checks: body deformation, locomotion, facial expressions, viseme coverage, audio lip-sync, multi-character interaction and export round-trip. Each check must cite evidence files included in the package. The GLB is independently inspected for skin binding, animation channels, morph targets and materials. The facial runtime report must match the character ID and anatomy, enumerate every declared facial control, expression and viseme, prove each control changes evaluated geometry, prove each non-neutral pose changes geometry (or is explicitly neutral-equivalent), and verify restoration of the original facial state.
 
 ```bash
 character-factory package-actor \
@@ -58,7 +58,7 @@ Run the metadata gate independently:
 character-factory validate-motion-library animation/motion-library.json --character-id clockwork-fox
 ```
 
-Package assembly now runs this validator automatically. It rejects missing category coverage, duplicate action names, unverified seamless loops, invalid retarget anatomy and character-ID mismatches. The facial-rig package gate also requires an anatomy-specific phoneme-to-viseme map so the actor is speech-ready. This is a metadata gate; Blender action-curve inspection and actual motion/deformation quality still require runtime tests.
+Package assembly now runs this validator automatically. It rejects missing category coverage, duplicate action names, unverified seamless loops, invalid retarget anatomy and character-ID mismatches. The facial-rig package gate also requires an anatomy-specific phoneme-to-viseme map and a matching Blender runtime report. The runtime report is checked against the exact declared control/expression/viseme inventory; incomplete coverage is rejected.
 
 
 ## Blender action-curve runtime inspection
