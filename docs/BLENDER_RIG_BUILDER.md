@@ -24,6 +24,16 @@ The opt-in method measures each mesh vertex against deform-bone line segments in
 
 The allowlist must name existing deform bones. Unknown names, non-deform bones and empty allowlists fail before existing vertex groups are removed. The report records the allowlist used.
 
+Optional topology-aware smoothing can reduce abrupt weight changes between adjacent vertices:
+
+```bash
+character-factory blender-build-rig rig.json --input-glb build/reconstructed-character.glb \\
+  --generate-weights --smooth-iterations 3 --smooth-factor 0.35 \\
+  --output build/actor.blend
+```
+
+Smoothing blends each vertex's weights with the mean weights of its mesh-edge neighbours, then prunes and renormalizes to the configured influence limit. It is disabled by default. Use a conservative factor and a small number of passes: smoothing can blur genuine joint or anatomical boundaries, so it is a regularizer rather than anatomy inference. The report records the smoothing settings.
+
 **This is still a spatial heuristic, not automatic anatomy-aware skinning.** It has no knowledge of surface regions, joints, muscle volumes, separate armour/eye/teeth meshes, or intended deformation. It can assign a vertex to a geometrically nearby but anatomically wrong bone. Use it only as an initial weight proposal; inspect and correct weights in Blender and run representative deformation probes. Do not label the result production-ready solely because all vertices have normalized weights.
 
 ## Multiple mesh parts
