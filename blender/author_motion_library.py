@@ -37,9 +37,7 @@ def action_curves(action):
     return result
 
 
-def main():
-    options = args()
-    manifest = json.loads(Path(options.manifest).read_text(encoding="utf-8"))
+def author_motion(manifest, output_path, report_path):
     if manifest.get("schema_version") != "1.0" or not isinstance(manifest.get("clips"), list):
         raise ValueError("Invalid motion authoring manifest.")
     character_id = manifest.get("character_id")
@@ -77,24 +75,38 @@ def main():
                 for channel, vector in channels.items():
                     setattr(bone, channel, tuple(float(value) for value in vector))
                     bone.keyframe_insert(data_path=channel, frame=frame_number, group=bone_name)
+        curves = action_curves(action)
+        if not curves:
+            raise ValueError("Blender did not create animation curves for action: " + name)
         action["character_factory_clip_id"] = clip["id"]
         action["character_factory_category"] = clip["category"]
         action["character_factory_anatomy_type"] = manifest["anatomy_type"]
         actions.append({"id": clip["id"], "action_name": action.name,
                         "category": clip["category"], "frame_start": float(clip["frames"][0]["frame"]),
                         "frame_end": float(clip["frames"][-1]["frame"]),
-                        "fcurve_count": len(action_curves(action)),
-                        "keyframe_count": sum(len(curve.keyframe_points) for curve in action_curves(action)),
+                        "fcurve_count": len(curves),
+                        "keyframe_count": sum(len(curve.keyframe_points) for curve in curves),
                         "loop": bool(clip.get("loop", False))})
         existing.add(name)
-    bpy.ops.wm.save_as_mainfile(filepath=str(Path(options.output)))
+    output_path = Path(output_path)
+    report_path = Path(report_path)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    bpy.ops.wm.save_as_mainfile(filepath=str(output_path))
     report = {"schema_version": "1.0", "status": "passed",
               "character_id": character_id, "anatomy_type": manifest["anatomy_type"],
               "created_action_count": len(actions), "actions": actions,
-              "blend_file": str(Path(options.output).resolve()),
+              "blend_file": str(output_path.resolve()),
               "limitations": ["Explicit keyframes are authored as supplied; no automatic motion synthesis.",
                               "Blender F-curve presence does not prove perceptual animation quality."]}
-    Path(options.report).write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    report_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    return report
+
+
+def main():
+    options = args()
+    manifest = json.loads(Path(options.manifest).read_text(encoding="utf-8"))
+    report = author_motion(manifest, options.output, options.report)
     print(json.dumps(report, indent=2))
 
 
