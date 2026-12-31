@@ -433,7 +433,7 @@ def test_create_rejects_lipsync_without_audio_file(tmp_path):
 
 def test_create_cross_validates_reusable_motion_actions(tmp_path, monkeypatch):
     import base64
-    from character_factory import hunyuan3d_provider, rig_builder, rig_export, blender_animation
+    from character_factory import hunyuan3d_provider, rig_builder, rig_export, blender_animation, motion_authoring
 
     source = tmp_path / "actor.png"
     source.write_bytes(base64.b64decode(
@@ -467,12 +467,20 @@ def test_create_cross_validates_reusable_motion_actions(tmp_path, monkeypatch):
     }
     library_path = tmp_path / "motion.json"
     library_path.write_text(json.dumps(library), encoding="utf-8")
+    authoring_path = tmp_path / "authoring.json"
+    authoring_path.write_text(json.dumps({
+        "schema_version": "1.0", "character_id": "actor", "anatomy_type": "quadruped",
+        "clips": [{"id": "tail", "action_name": "Tail", "category": "gesture", "loop": False,
+                   "frames": [{"frame": 1, "bones": {"body": {"rotation_euler": [0, 0, 0]}},
+                               }, {"frame": 8, "bones": {"body": {"rotation_euler": [0, 0, 0.2]}}}]}]
+    }), encoding="utf-8")
     config = tmp_path / "create.json"
     config.write_text(json.dumps({
         "schema_version": "1.0",
         "reconstruction": {"model_id": "mock", "model_license": "test",
                            "allow_unreviewed_reference": True},
         "rigging": {"spec": "rig.json", "generate_weights": True},
+        "motion_authoring": {"manifest": "authoring.json", "blender": "blender"},
         "motion_library": {"manifest": "motion.json", "blender": "blender"}
     }), encoding="utf-8")
 
@@ -500,6 +508,12 @@ def test_create_cross_validates_reusable_motion_actions(tmp_path, monkeypatch):
         return {"glb": str(output_glb), "report": str(report), "inspection": {},
                 "status": "structural_skin_export_passed_needs_deformation_review"}
 
+    def fake_motion_authoring(blend_file, manifest_path, output_blend, report_path, blender="blender"):
+        output_blend.parent.mkdir(parents=True, exist_ok=True)
+        output_blend.write_bytes(b"motion blend")
+        report_path.write_text("{}", encoding="utf-8")
+        return {"status": "passed", "clip_count": 1, "actions": [{"action_name": "Tail"}], "limitations": []}
+
     def fake_animation(blend_file, report_path, blender="blender"):
         report_path.parent.mkdir(parents=True, exist_ok=True)
         report_path.write_text("{}", encoding="utf-8")
@@ -515,8 +529,11 @@ def test_create_cross_validates_reusable_motion_actions(tmp_path, monkeypatch):
     monkeypatch.setattr(rig_builder, "run_rig_build", fake_rig)
     monkeypatch.setattr(rig_export, "run_rigged_glb_export", fake_export)
     monkeypatch.setattr(blender_animation, "run_animation_validation", fake_animation)
+    monkeypatch.setattr(motion_authoring, "run_motion_authoring", fake_motion_authoring)
     result = run_creation_workflow(tmp_path / "run", input_path=source, config_path=config)
     stages = {item["stage"]: item for item in result["stages"]}
+    assert stages["anatomy_specific_motion_authoring"]["status"] == "completed"
+    assert result["artifacts"]["motion_authoring_blend"].endswith("actor-motion.blend")
     assert stages["reusable_motion_library"]["status"] == "completed"
     assert stages["reusable_motion_library"]["validated_clip_count"] == 4
     assert result["artifacts"]["motion_action_validation"].endswith("blender-action-validation.json")
