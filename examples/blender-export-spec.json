@@ -6,5 +6,12 @@
   "body_animation": true,
   "speech_lipsync": true,
   "required_bones": ["root", "pelvis", "spine", "head"],
-  "required_shape_keys": ["viseme_A", "viseme_E", "viseme_O", "viseme_MBP"]
+  "required_shape_keys": ["viseme_A", "viseme_E", "viseme_O", "viseme_MBP"],
+  "deformation_probes": [
+    {"bone": "pelvis", "angle_degrees": 12, "minimum_displacement": 0.0001},
+    {"bone": "spine", "angle_degrees": 12, "minimum_displacement": 0.0001}
+  ],
+  "shape_key_probes": ["viseme_A", "viseme_E", "viseme_O", "viseme_MBP"],
+  "minimum_shape_key_displacement": 0.0001,
+  "required_actions": []
 }
