@@ -81,3 +81,16 @@ def test_rejects_invalid_confidence():
 def test_rejects_missing_fps():
     with pytest.raises(LipSyncError, match="fps"):
         compile_lipsync_timeline(_alignment(), _rig(), fps=0)
+
+def test_file_compiler_resolves_relative_audio_path(tmp_path):
+    import json
+    from character_factory.lipsync import compile_lipsync_files
+    alignment = _alignment()
+    alignment["audio"]["path"] = "voice.wav"
+    alignment_path = tmp_path / "alignment.json"
+    facial_path = tmp_path / "facial.json"
+    output = tmp_path / "build" / "timeline.json"
+    alignment_path.write_text(json.dumps(alignment), encoding="utf-8")
+    facial_path.write_text(json.dumps(_rig()), encoding="utf-8")
+    result = compile_lipsync_files(alignment_path, facial_path, output, 24)
+    assert result["audio"]["path"] == str((tmp_path / "voice.wav").resolve())
