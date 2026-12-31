@@ -141,6 +141,26 @@ def run(output_path: Path):
     if eye_motion <= 1e-4:
         raise AssertionError(f"Rigid eye geometry did not follow its directly posed head bone (max_vertex_displacement={eye_motion}, parent_type={eye.parent_type}, parent_bone={eye.parent_bone}, head_pose={tuple(rig.pose.bones['head'].rotation_euler)}).")
 
+    # Create a real action using the active Blender version's keyframe API,
+    # then inspect its stored F-curves through the same runtime inspector used
+    # by the user-facing CLI.
+    action_bone = rig.pose.bones["upper"]
+    action_bone.rotation_mode = "XYZ"
+    for frame, angle in ((1, 0.0), (12, 0.3), (24, 0.0)):
+        bpy.context.scene.frame_set(frame)
+        action_bone.rotation_euler[1] = angle
+        action_bone.keyframe_insert(data_path="rotation_euler", frame=frame, group="Upper")
+    bpy.context.scene.frame_set(1)
+    animation_script = Path(__file__).with_name("validate_animation.py")
+    animation_spec = importlib.util.spec_from_file_location("character_factory_validate_animation", animation_script)
+    animation_module = importlib.util.module_from_spec(animation_spec)
+    animation_spec.loader.exec_module(animation_module)
+    animation_report = animation_module.inspect_actions()
+    if animation_report.get("status") != "passed" or animation_report.get("action_count", 0) < 1:
+        raise AssertionError(f"Blender action-curve inspection failed: {animation_report.get('failures')}")
+    if not any(item.get("keyframe_count", 0) >= 3 for item in animation_report["actions"]):
+        raise AssertionError("Blender action inspector did not find the three inserted keyframes.")
+
     body_object_name = body.name
     body_vertex_count = len(body.data.vertices)
     weighted_vertex_count = part_report[body_object_name]["weighted_vertices"]
@@ -196,6 +216,7 @@ def run(output_path: Path):
             "glb_roundtrip_restored_skinned_body": True,
             "glb_roundtrip_preserved_bone_names": True,
             "glb_roundtrip_preserved_vertex_groups": True,
+            "action_curves_have_keyframes": True,
         },
         "measurements": {
             "lower_bone_max_vertex_displacement": lower_motion,
@@ -208,6 +229,7 @@ def run(output_path: Path):
             "roundtrip_armature_count": len(imported_armatures),
             "roundtrip_mesh_count": len(imported_meshes),
         },
+        "animation_inspection": animation_report,
         "mesh_parts": part_report,
         "glb_roundtrip_file": str(glb_path),
         "scope": "synthetic Blender API integration fixture; not evidence of production anatomical skinning quality",
