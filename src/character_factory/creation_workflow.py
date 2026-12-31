@@ -555,7 +555,7 @@ def run_creation_workflow(
             authoring_result = run_motion_authoring(
                 source_blend, motion_authoring_config["manifest"], authored_blend, authoring_report,
                 str(motion_authoring_config.get("blender", (lipsync_config or {}).get("blender") or
-                    (facial_config or {}).get("blender") or (rigging_config or {}).get("blender") or "blender")))
+                    (facial_config or {}).get("blender") or (rigging_config or {}).get("blender") or "blender"), identity)
             artifacts["motion_authoring_blend"] = str(authored_blend)
             artifacts["motion_authoring_report"] = str(authoring_report)
             motion_authoring_stage = {"stage": "anatomy_specific_motion_authoring", "status": "completed",
