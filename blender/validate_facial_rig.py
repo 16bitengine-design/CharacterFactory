@@ -118,6 +118,7 @@ def validate(manifest_path: Path, report_path: Path):
         else:
             original_properties[cid] = binding["object"][binding["target"]]
     controls_report, pose_report, errors = [], [], []
+    original_geometry = _mesh_set(meshes)
     try:
         _reset_controls(controls, bindings)
         bpy.context.scene.frame_set(original_frame)
@@ -165,8 +166,8 @@ def validate(manifest_path: Path, report_path: Path):
             bindings[cid]["object"][bindings[cid]["target"]] = value
         bpy.context.scene.frame_set(original_frame)
         bpy.context.view_layer.update()
-    neutral_after = _mesh_set(meshes)
-    neutral_delta = max((_displacement(neutral[name], neutral_after[name]) for name in neutral), default=0.0)
+    restored_geometry = _mesh_set(meshes)
+    neutral_delta = max((_displacement(original_geometry[name], restored_geometry[name]) for name in original_geometry), default=0.0)
     neutral_restored = neutral_delta <= float(manifest.get("runtime_tolerance", 1e-5))
     if not neutral_restored:
         errors.append("facial_rig_did_not_restore_original_neutral_state")
