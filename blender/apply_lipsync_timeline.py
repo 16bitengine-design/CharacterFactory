@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import math
+import hashlib
 import sys
 import traceback
 from pathlib import Path
@@ -73,6 +74,14 @@ def _attach_audio(scene, timeline_path: Path, audio_metadata: dict, fps: float) 
         strips = getattr(editor, "sequences", None)
     if strips is None or not callable(getattr(strips, "new_sound", None)):
         raise RuntimeError("This Blender version does not expose a supported VSE sound-strip API.")
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    actual_sha256 = digest.hexdigest()
+    expected_sha256 = audio_metadata.get("sha256")
+    if expected_sha256 is not None and expected_sha256 != actual_sha256:
+        raise ValueError("Dialogue audio SHA-256 does not match the file used for phoneme alignment.")
     strip = strips.new_sound(name="CF_DIALOGUE", filepath=str(path), channel=1, frame_start=1)
     expected_frames = int(round(float(audio_metadata.get("duration_seconds", 0.0)) * fps))
     actual_frames = int(strip.frame_final_duration)
@@ -81,7 +90,7 @@ def _attach_audio(scene, timeline_path: Path, audio_metadata: dict, fps: float) 
     return {"attached": True, "status": "attached", "path": str(path),
             "strip_name": strip.name, "channel": 1, "frame_start": 1,
             "duration_frames": actual_frames, "expected_duration_frames": expected_frames,
-            "sha256": audio_metadata.get("sha256")}
+            "sha256": actual_sha256}
 
 
 def apply_timeline(timeline_path: Path, manifest_path: Path,
