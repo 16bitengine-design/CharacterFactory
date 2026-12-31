@@ -118,12 +118,12 @@ def validate_motion_authoring_file(path: str | Path, character_id: str | None = 
 
 def run_motion_authoring(blend_file: str | Path, manifest_path: str | Path,
                          output_blend: str | Path, report_path: str | Path,
-                         blender: str = "blender") -> dict[str, Any]:
+                         blender: str = "blender", character_id: str | None = None) -> dict[str, Any]:
     source, manifest = Path(blend_file), Path(manifest_path)
     output, report = Path(output_blend), Path(report_path)
     if not source.is_file():
         raise FileNotFoundError(f"Blender project not found: {source}")
-    contract = validate_motion_authoring_file(manifest)
+    contract = validate_motion_authoring_file(manifest, character_id)
     executable = str(Path(blender)) if Path(blender).is_file() else shutil.which(blender)
     if not executable:
         raise FileNotFoundError(f"Blender executable not found: {blender}")
