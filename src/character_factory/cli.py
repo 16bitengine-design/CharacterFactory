@@ -101,6 +101,11 @@ def main(argv: list[str] | None = None) -> int:
     semantic.add_argument("brief", type=Path)
     semantic.add_argument("--provider", required=True, help="Installed provider entry-point name")
 
+    generate_motion = commands.add_parser("generate-motion", help="synthesize starter Blender motion keyframes from explicit anatomy-role mappings and action intents")
+    generate_motion.add_argument("grammar", type=Path)
+    generate_motion.add_argument("--character-id")
+    generate_motion.add_argument("--output", type=Path, default=Path("build/motion-authoring-generated.json"))
+
     author_motion = commands.add_parser("blender-author-motion", help="create reusable anatomy-specific Blender actions from explicit bone keyframes")
     author_motion.add_argument("blend_file", type=Path)
     author_motion.add_argument("manifest", type=Path)
@@ -194,6 +199,15 @@ def main(argv: list[str] | None = None) -> int:
         try:
             from character_factory.facial_rig import validate_facial_rig_file
             result = validate_facial_rig_file(args.manifest, args.character_id)
+            print(json.dumps(result, indent=2, ensure_ascii=False))
+            return 0
+        except (OSError, ValueError) as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 1
+    if args.command == "generate-motion":
+        try:
+            from character_factory.motion_grammar import synthesize_motion_file
+            result = synthesize_motion_file(args.grammar, args.output, args.character_id)
             print(json.dumps(result, indent=2, ensure_ascii=False))
             return 0
         except (OSError, ValueError) as exc:
