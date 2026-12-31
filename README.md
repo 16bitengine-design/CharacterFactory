@@ -17,7 +17,7 @@ A character is **not complete** just because a mesh and armature exist. Completi
 
 ## Current status
 
-Both text-to-character creation and existing-image-to-character reconstruction are core product routes, converging on one automated actor pipeline. The repository currently validates character manifests and rig specifications, launches Blender to validate/export authored scenes, builds an anatomy-aware Blender armature hierarchy from a rig specification, and provides a Bloodshot source-checkout runner that verifies and renders a named Bloodshot film. The rig builder can attach multiple explicitly declared mesh parts, assigning deformable weighted parts or rigid bone attachments, and can optionally generate normalized spatial weights from nearest deform-bone segments. Mesh-part policies are explicit rather than guessed; spatial weights remain a geometry-only heuristic—not anatomy-aware skinning—and require visual deformation review. Text-driven design generation, end-to-end orchestration, facial rig generation, and audio-driven lip-sync remain unimplemented.
+Both text-to-character creation and existing-image-to-character reconstruction are core product routes, converging on one automated actor pipeline. The repository currently validates character manifests and rig specifications, launches Blender to validate/export authored scenes, builds an anatomy-aware Blender armature hierarchy from a rig specification, and provides a Bloodshot source-checkout runner that verifies and renders a named Bloodshot film. The rig builder can attach multiple explicitly declared mesh parts, assigning deformable weighted parts or rigid bone attachments, and can optionally generate normalized spatial weights from nearest deform-bone segments. Mesh-part policies are explicit rather than guessed; spatial weights remain a geometry-only heuristic—not anatomy-aware skinning—and require visual deformation review. The repository now includes a headless Blender action-curve inspector for saved .blend projects; it checks real F-curves, keyframe counts and numeric validity, but does not prove acting quality or deformation. Text-driven design generation, complete end-to-end orchestration, facial rig generation, and audio-driven lip-sync remain unimplemented.
 
 ## Quick start
 
@@ -83,6 +83,16 @@ character-factory intake ./brief-and-images --workspace ./work/new-character
 ```
 
 See [Input modes and automated pipeline](docs/INPUTS_AND_PIPELINE.md) for supported categories and current limitations.
+
+## Validate animation actions inside a Blender project
+
+Inspect the saved actions in an authored .blend file using Blender in background mode:
+
+```bash
+character-factory blender-validate-animation characters/clockwork-fox/model/clockwork-fox.blend --report build/clockwork-fox-animation-report.json
+```
+
+The runtime inspector checks that each Blender action exposes F-curves, contains at least two keyframes, and has finite keyframe frame/value data. It supports legacy action curves and Blender's layered action channel-bag representation where available. This is a structural animation gate—not proof of convincing motion, loop continuity, foot contact, anatomy-specific deformation, NLA playback, or facial performance. Review and deformation tests remain required.
 
 ## Inspect an exported actor GLB
 
