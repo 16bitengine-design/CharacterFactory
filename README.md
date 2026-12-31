@@ -33,6 +33,17 @@ character-factory inspect-glb build/actor.glb --require-skin --require-animation
 pytest
 ```
 
+## Accept mixed input files
+
+CharacterFactory accepts individual files, folders, ZIP archives and mixed bundles. Known types are catalogued by category; unknown formats are still preserved for future adapters. Original files are retained, ZIP extraction is guarded against path traversal and archive bombs, and an intake report records SHA-256 fingerprints and parser status. Basic UTF-8 text, CSV and JSON previews are currently supported; format-specific document/OCR/media/3D parsing is still being added.
+
+```bash
+character-factory intake ./character-reference-bundle.zip --workspace ./work/clockwork-fox
+character-factory intake ./brief-and-images --workspace ./work/new-character
+```
+
+See [Input modes and automated pipeline](docs/INPUTS_AND_PIPELINE.md) for supported categories and current limitations.
+
 ## Inspect an exported actor GLB
 
 The dependency-free inspector reports nodes, meshes, materials, skins/joints, animation clips, morph targets, textures and external asset references. Add `--require-skin`, `--require-animation`, `--require-morph-targets`, and/or `--require-materials` to make missing actor features fail the command. For the current Bloodshot generic GLB scene importer, use `--require-bloodshot-static-scene`; it rejects files containing skinning, animation clips or morph targets:
