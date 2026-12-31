@@ -94,7 +94,7 @@ def compile_lipsync_timeline(alignment: Any, facial_rig: Any, fps: float = 24.0)
     keyframes = [{"frame": frame, "pose": pose} for frame, pose in sorted(events.items())]
     return {
         "schema_version": "1.0", "character_id": alignment_report["character_id"],
-        "fps": float(fps), "audio_duration_seconds": alignment_report["audio_duration_seconds"],
+        "fps": float(fps), "audio_duration_seconds": alignment_report["audio_duration_seconds"],\n        "audio": dict(alignment.get("audio", {})),
         "anatomy_family": rig_report["anatomy_family"],
         "phoneme_count": alignment_report["phoneme_count"], "cue_count": len(cue_rows),
         "cues": cue_rows, "keyframes": keyframes,
