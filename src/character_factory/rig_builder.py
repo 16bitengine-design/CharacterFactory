@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from character_factory.rig_spec import validate_rig_spec
+from character_factory.mesh_parts import validate_mesh_parts_config
 
 
 def build_rig_command(
@@ -61,6 +62,8 @@ def run_rig_build(
         raise ValueError("Choose only one source: input_glb or input_blend.")
     if mesh_config is not None and not mesh_config.is_file():
         raise FileNotFoundError(f"Mesh-part config not found: {mesh_config}")
+    if mesh_config is not None:
+        validate_mesh_parts_config(json.loads(mesh_config.read_text(encoding="utf-8")))
     if mesh_config is not None and input_glb is None and input_blend is None:
         raise ValueError("A mesh-part config requires --input-glb or --input-blend.")
     if mesh_config is not None and mesh_name:
