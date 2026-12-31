@@ -22,7 +22,9 @@ character-factory blender-build-rig rig.json --input-glb build/reconstructed-cha
 
 The opt-in method measures each mesh vertex against deform-bone line segments in armature-local coordinates, selects the nearest bones, and normalizes inverse-distance weights. Use `--allowed-bones head,jaw` to restrict influences to a known anatomical region. This is useful when rigging a separately named part or mesh that should only follow a subset of the skeleton. The report records weighted/unweighted vertex counts, influence counts and the algorithm. `--max-distance` can leave vertices outside a chosen rig-local radius unweighted. Existing vertex groups are removed when regeneration is requested so stale assignments are not silently mixed with the new rig.
 
-The allowlist must name existing deform bones. Unknown names, non-deform bones and empty allowlists fail before existing vertex groups are removed. The report records the allowlist used.\n\n**This is still a spatial heuristic, not automatic anatomy-aware skinning.** It has no knowledge of surface regions, joints, muscle volumes, separate armour/eye/teeth meshes, or intended deformation. It can assign a vertex to a geometrically nearby but anatomically wrong bone. Use it only as an initial weight proposal; inspect and correct weights in Blender and run representative deformation probes. Do not label the result production-ready solely because all vertices have normalized weights.
+The allowlist must name existing deform bones. Unknown names, non-deform bones and empty allowlists fail before existing vertex groups are removed. The report records the allowlist used.
+
+**This is still a spatial heuristic, not automatic anatomy-aware skinning.** It has no knowledge of surface regions, joints, muscle volumes, separate armour/eye/teeth meshes, or intended deformation. It can assign a vertex to a geometrically nearby but anatomically wrong bone. Use it only as an initial weight proposal; inspect and correct weights in Blender and run representative deformation probes. Do not label the result production-ready solely because all vertices have normalized weights.
 
 ## Current scope
 
@@ -30,7 +32,8 @@ The allowlist must name existing deform bones. Unknown names, non-deform bones a
 - Applies each bone's head, tail, deform flag and parent relationship.
 - Keeps parent-child bones unconnected unless a future explicit connection field is introduced.
 - Can attach an existing mesh by exact object name.
-- Can optionally generate nearest-segment spatial weights for deform bones; disabled by default.\n- Supports explicit deform-bone allowlists to constrain a mesh part to a declared rig region.
+- Can optionally generate nearest-segment spatial weights for deform bones; disabled by default.
+- Supports explicit deform-bone allowlists to constrain a mesh part to a declared rig region.
 - Saves a `.blend` file and a sibling `.rig-report.json` report.
 
 Constraints in rig specifications are currently retained by validation but are not yet instantiated in Blender. This builder does not create meshes, infer anatomy from images, infer semantic skin regions, build facial controls, or author animation actions. Blender must be installed separately. The Python runner validates the rig specification before launching Blender.
