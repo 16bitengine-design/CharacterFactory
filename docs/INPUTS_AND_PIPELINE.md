@@ -71,3 +71,16 @@ A character manifest declares a primary source mode and references one or more f
 ## Current implementation boundary
 
 The intake command copies and inventories arbitrary files, safely expands ZIPs, and extracts basic text/CSV/JSON previews. Format-specific PDF/Office/OCR/audio/video/3D parsers, image understanding, text-to-design, image-to-3D reconstruction, automatic complete rigging, and end-to-end orchestration remain separate work. Intake acceptance must never be presented as full semantic support.
+
+
+## Pluggable semantic vision providers
+
+Semantic understanding is a separate, optional stage. Providers are installed as Python entry points in the `character_factory.vision_providers` group. Each entry point must load a zero-argument factory returning an object with `name` and `analyze(brief)`. The provider receives the complete reference inventory, including workspace paths and technical image features, and returns an object with an `observations` array. Each observation must include a non-empty `feature` and `value`, `evidence_type` (`observed`, `inferred` or `unknown`), numeric `confidence` from 0 to 1, and one or more valid `source_reference_ids`. Unknown observations must have zero confidence. Optional `uncertainty` records occlusion or ambiguity.
+
+Run an installed provider against an existing brief:
+
+```bash
+character-factory analyze-semantics design/reference-brief.json --provider PROVIDER_NAME
+```
+
+The command rejects claims without valid source attribution, invalid confidence values, unknown evidence categories and references that do not exist. Results are written atomically to the brief. No vision provider is bundled or silently selected: without an installed provider, semantic analysis remains pending. Provider code is trusted executable code and should only be installed from sources you trust. This interface validates structure and provenance, not whether a model's visual interpretation is artistically correct.
