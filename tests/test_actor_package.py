@@ -60,6 +60,9 @@ def _fixture(tmp_path):
             {"group": "expressions", "id": "alert", "geometry_changed": True},
             {"group": "visemes", "id": "closed", "geometry_changed": False, "neutral_equivalent": True},
             {"group": "visemes", "id": "open", "geometry_changed": True},
+            {"group": "visemes", "id": "wide", "geometry_changed": True},
+            {"group": "visemes", "id": "rounded", "geometry_changed": True},
+            {"group": "visemes", "id": "teeth", "geometry_changed": True},
         ],
         "neutral_state_restored": True,
     }
