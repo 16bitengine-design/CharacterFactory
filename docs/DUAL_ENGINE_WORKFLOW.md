@@ -46,11 +46,23 @@ Bloodshot is early-stage software and changes quickly before 1.0. The current pu
 
 This runner proves only that a Bloodshot project verifies and renders. It does not prove that Blender character assets have been imported or that rigging, skinning, morph targets, or animation survive interchange.
 
+## Verified interoperability boundary (2026-12-31)
+
+The current Bloodshot source documents two different capabilities that must not be conflated:
+
+- `Geometry3D.glb(bytes)` loads local mesh/material geometry; `glb_scene(...)` and `gltf_scene(...)` expose scene-import helpers. This establishes a geometry/scene import path, not proof that an arbitrary Blender skinned actor's animation, morph targets, or facial controls are retained.
+- Bloodshot's `performance mocap` path can export a skinned GLB and a separate `motion1` track for its documented 21-joint performance rig. Its optional custom-mannequin path accepts a skinned Mixamo-pose FBX, ignores that FBX's animation and textures, fits the surface/weights to Bloodshot's capture skeleton, and applies a matte finish. It is therefore a retargeted mesh workflow, not a lossless Blender actor importer.
+
+Consequently, CharacterFactory must currently treat Blender-to-Bloodshot actor transfer as **unproven**. Do not mark a Blender actor as Bloodshot-ready merely because its GLB mesh renders. Do not promise preservation of custom skeletons, animation clips, materials, or visemes through the mannequin path.
+
 ## First interoperability fixture
 
-Create a deliberately small test actor containing a root and two deform bones, a skinned mesh with known weights, one short animation clip, two facial morph targets if supported, one textured material, and known scale/axis markers.
+Build two separate, explicitly reported tests:
 
-Export from Blender, load and render in Bloodshot, then compare the result and report every preserved, transformed, or unsupported feature. Passing this fixture is the gate before using the interchange path for production characters.
+1. **Geometry fixture:** export a small Blender actor with a known mesh, UVs, material, scale and axis markers. Import it through Bloodshot's documented GLB scene/geometry API and render a frame. Compare geometry, transforms, UV/material appearance and coordinate conventions. This fixture says nothing about skeletal playback.
+2. **Performance fixture:** exercise Bloodshot's documented 21-joint performance path with a supported mannequin input and its separate motion track. Verify the skinned GLB and motion track in Bloodshot's own playback path. Record the fixed-rig mapping and the documented loss of source animation/textures. Do not use this as evidence that Blender custom armatures or visemes survive.
+
+Only add a combined Blender-actor hand-off after a real fixture demonstrates hierarchy, skin weights, animation, morph targets/visemes, materials, scale and coordinate conventions. Report every preserved, transformed, unsupported and untested feature separately. Passing a static geometry fixture is not the gate for production animation.
 
 ## Sources of truth
 
