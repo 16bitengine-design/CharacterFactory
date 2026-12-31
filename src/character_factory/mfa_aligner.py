@@ -1,8 +1,9 @@
 """Montreal Forced Aligner adapter for local phoneme-level alignment.
 
 The adapter invokes an already-installed MFA executable and uses explicitly
-supplied transcript, pronunciation dictionary and acoustic model. It never
-downloads models or assumes their licenses.
+supplied transcript and explicit model configuration. Legacy modes use local
+dictionary/acoustic-model paths; Hugging Face mode delegates model retrieval
+to MFA itself. CharacterFactory never silently selects a model or license.
 """
 from __future__ import annotations
 
