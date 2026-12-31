@@ -47,6 +47,10 @@ def generate_spatial_weights(mesh, rig, spec, max_influences=4, falloff_power=2.
         }
         for bone in rig.data.bones
     ]
+    if not deform_bones or not any(bone["deform"] for bone in deform_bones):
+        raise ValueError("Cannot generate skinning: the armature has no deform bones.")
+    if len(mesh.data.vertices) == 0:
+        raise ValueError("Cannot generate skinning for a mesh with no vertices.")
     # This is an explicit regeneration operation: remove old groups to avoid
     # accidentally retaining stale weights from a previous skeleton.
     for group in list(mesh.vertex_groups):
