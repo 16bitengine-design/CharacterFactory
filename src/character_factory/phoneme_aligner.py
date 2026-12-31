@@ -43,8 +43,11 @@ def run_phoneme_aligner(audio_path: str | Path, character_id: str, provider_name
         raise FileNotFoundError(f"Audio input is missing or empty: {audio}")
     if not isinstance(character_id, str) or not character_id.strip():
         raise PhonemeAlignerError("character_id must be a non-empty string.")
-    if not isinstance(options or {}, dict):
+    if options is not None and not isinstance(options, dict):
         raise PhonemeAlignerError("Provider options must be a JSON object.")
+    target = Path(output_path).resolve()
+    if target == audio:
+        raise PhonemeAlignerError("Alignment output must not overwrite the audio input.")
     provider = _load_provider(provider_name)
     result = provider.align(audio, character_id, options or {})
     if not isinstance(result, dict):
@@ -56,14 +59,17 @@ def run_phoneme_aligner(audio_path: str | Path, character_id: str, provider_name
     if not isinstance(audio_metadata, dict) or not isinstance(provider_metadata, dict):
         raise PhonemeAlignerError("Provider audio and provider metadata must be JSON objects.")
     audio_metadata["path"] = str(audio)
-    audio_metadata["sha256"] = hashlib.sha256(audio.read_bytes()).hexdigest()
+    digest = hashlib.sha256()
+    with audio.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    audio_metadata["sha256"] = digest.hexdigest()
     audio_metadata["size_bytes"] = audio.stat().st_size
     provider_metadata["name"] = provider_name
     try:
         validate_alignment(result, character_id)
     except (LipSyncError, AttributeError, TypeError) as exc:
         raise PhonemeAlignerError(f"Phoneme aligner returned an invalid alignment: {exc}") from exc
-    target = Path(output_path)
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return result
