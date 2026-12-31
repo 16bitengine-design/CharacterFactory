@@ -17,7 +17,7 @@ A character is **not complete** just because a mesh and armature exist. Completi
 
 ## Current status
 
-Both text-to-character creation and existing-image-to-character reconstruction are core product routes, converging on one automated actor pipeline. The repository currently validates character manifests and rig specifications, launches Blender to validate/export authored scenes, and builds an anatomy-aware Blender armature hierarchy from a rig specification. The rig builder can attach an existing mesh with an Armature modifier, but it does **not** generate skin weights. Text-driven design generation, image-to-3D reconstruction, automatic skinning, end-to-end orchestration, and audio-driven lip-sync remain unimplemented.
+Both text-to-character creation and existing-image-to-character reconstruction are core product routes, converging on one automated actor pipeline. The repository currently validates character manifests and rig specifications, launches Blender to validate/export authored scenes, builds an anatomy-aware Blender armature hierarchy from a rig specification, and provides a Bloodshot source-checkout runner that verifies and renders a named Bloodshot film. The rig builder can attach an existing mesh with an Armature modifier, but it does **not** generate skin weights. Text-driven design generation, image-to-3D reconstruction, automatic skinning, end-to-end orchestration, and audio-driven lip-sync remain unimplemented.
 
 ## Quick start
 
@@ -57,7 +57,7 @@ This creates the armature and a `.rig-report.json` report. It does not generate 
 CharacterFactory uses both engines as complementary tools:
 
 - **Blender** is the reusable character-asset workbench: detailed mesh/topology editing, materials, anatomy-specific armatures, skinning, facial rigs, corrective shapes, editable actor sources, and interchange exports.
-- **Bloodshot** is the code-first performance and film workbench: deterministic shot-time animation, procedural 2D/3D elements, cameras, lighting, simulation, compositing, editing, sound design/mixing, rendering, and visual/audio QA.
+- **Bloodshot** is the code-first performance and film workbench: deterministic shot-time animation, procedural 2D/3D elements, cameras, lighting, simulation, compositing, editing, sound design/mixing, rendering, and visual/audio QA. It also has native character-rig, skinning, motion-performance, and viseme capabilities that we can use where its rig model fits the actor.
 - **CharacterFactory** owns shared character identity, manifests, stage orchestration, engine adapters, provenance, validation gates, and delivery packages.
 
 The intended hand-off is a tested actor package from Blender (candidate GLB/glTF interchange, only after feature-level tests) into a Bloodshot shot. Bloodshot may also create procedural actors, props, effects, and environments directly. Blender remains available for assets or features Bloodshot cannot yet consume reliably. Engine choice is capability-driven per stage; no rig, morph target, material, or animation may be silently discarded.
