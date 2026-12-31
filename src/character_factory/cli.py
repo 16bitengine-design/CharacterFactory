@@ -225,7 +225,7 @@ def main(argv: list[str] | None = None) -> int:
                 character_id=args.character_id, vision_provider=args.vision_provider,
             )
             print(json.dumps(result, indent=2, ensure_ascii=False))
-            return 0 if result.get("status") == "completed" else 1
+            return 0 if result.get("report_path") and Path(result["report_path"]).is_file() else 1
         except (OSError, ValueError, RuntimeError, json.JSONDecodeError) as exc:
             print(f"ERROR: {exc}", file=sys.stderr)
             return 2
