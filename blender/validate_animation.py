@@ -63,6 +63,87 @@ def _evaluated_mesh_points(mesh_obj, limit=256):
         evaluated.to_mesh_clear()
 
 
+def _loop_metrics(owner, snapshots, mesh_snapshots, tolerance):
+    frames = sorted(snapshots)
+    if len(frames) < 2:
+        return {"status": "not_checked", "reason": "insufficient_samples"}
+    first, last = snapshots[frames[0]], snapshots[frames[-1]]
+    common = sorted(set(first) & set(last))
+    bone_delta = max((_matrix_delta(first[key], last[key]) for key in common), default=0.0)
+    mesh_delta = 0.0
+    for by_frame in mesh_snapshots.values():
+        if frames[0] in by_frame and frames[-1] in by_frame:
+            a, b = by_frame[frames[0]], by_frame[frames[-1]]
+            if len(a) != len(b):
+                raise ValueError("Mesh sample count changed across loop endpoints.")
+            mesh_delta = max(mesh_delta, max(((a[i] - b[i]).length for i in range(len(a))), default=0.0))
+    maximum = max(bone_delta, mesh_delta)
+    enabled = bool(owner.get("character_factory_loop_enabled", False))
+    result = {"enabled": enabled, "status": "passed" if maximum <= tolerance else "failed",
+              "first_frame": frames[0], "last_frame": frames[-1],
+              "max_bone_matrix_delta": bone_delta, "max_mesh_vertex_displacement": mesh_delta,
+              "tolerance": tolerance}
+    if not enabled:
+        result["status"] = "not_required"
+        result["reason"] = "loop_not_declared"
+    return result
+
+
+def _contact_metrics(owner, start, end, tolerance):
+    raw = owner.get("character_factory_contact_bones", "[]")
+    try:
+        bone_names = json.loads(raw) if isinstance(raw, str) else list(raw)
+    except (TypeError, ValueError):
+        raise ValueError("character_factory_contact_bones must be a JSON array of bone names.")
+    if not bone_names:
+        return {"status": "not_configured", "bones": []}
+    if owner.type != "ARMATURE":
+        raise ValueError("Contact bones are only valid on armature animation owners.")
+    missing = [name for name in bone_names if name not in owner.pose.bones]
+    if missing:
+        raise ValueError("Configured contact bones do not exist: " + ", ".join(missing))
+    floor_z = float(owner.get("character_factory_ground_z", 0.0))
+    height_tolerance = float(owner.get("character_factory_contact_height_tolerance", 0.08))
+    slip_tolerance = float(owner.get("character_factory_contact_slip_tolerance", 0.02))
+    frame_count = max(1, int(math.ceil(end - start)))
+    step = max(1, int(math.ceil(frame_count / 240.0)))
+    frames = list(range(int(math.floor(start)), int(math.ceil(end)) + 1, step))
+    if frames[-1] != int(math.ceil(end)):
+        frames.append(int(math.ceil(end)))
+    positions = {name: [] for name in bone_names}
+    scene = bpy.context.scene
+    for frame in frames:
+        scene.frame_set(frame)
+        bpy.context.view_layer.update()
+        evaluated = owner.evaluated_get(bpy.context.evaluated_depsgraph_get())
+        world = evaluated.matrix_world
+        for name in bone_names:
+            point = world @ evaluated.pose.bones[name].head
+            if not all(math.isfinite(float(value)) for value in point):
+                raise ValueError("Non-finite contact-bone position: " + name)
+            positions[name].append((frame, point.copy()))
+    results, errors = [], []
+    for name, samples in positions.items():
+        contacts = [(frame, point) for frame, point in samples
+                    if abs(float(point.z) - floor_z) <= height_tolerance]
+        slips = []
+        for (frame_a, point_a), (frame_b, point_b) in zip(contacts, contacts[1:]):
+            planar = math.sqrt((float(point_b.x - point_a.x)) ** 2 +
+                               (float(point_b.y - point_a.y)) ** 2)
+            if frame_b - frame_a <= step * 1.01 and planar > slip_tolerance:
+                slips.append({"from_frame": frame_a, "to_frame": frame_b,
+                              "planar_displacement": planar})
+        if slips:
+            errors.append("foot_contact_sliding:" + name)
+        results.append({"bone": name, "contact_sample_count": len(contacts),
+                        "sample_count": len(samples), "max_contact_slip": max(
+                            (item["planar_displacement"] for item in slips), default=0.0),
+                        "sliding_segments": slips})
+    return {"status": "failed" if errors else "passed", "bones": results,
+            "ground_z": floor_z, "height_tolerance": height_tolerance,
+            "slip_tolerance": slip_tolerance, "sample_step_frames": step, "errors": errors}
+
+
 def _evaluate_action(action, start, end, tolerance=1e-5):
     owners = [obj for obj in bpy.data.objects
               if obj.animation_data is not None and obj.animation_data.action == action]
@@ -113,10 +194,13 @@ def _evaluate_action(action, start, end, tolerance=1e-5):
                 mesh_rows.append({"mesh": mesh_name, "sampled_vertex_count": point_count,
                                   "max_vertex_displacement": max_vertex_delta,
                                   "deformed": max_vertex_delta > tolerance})
+            loop_result = _loop_metrics(owner, snapshots, mesh_snapshots, tolerance)
+            contact_result = _contact_metrics(owner, start, end, tolerance)
             owner_rows.append({"object": owner.name, "object_type": owner.type,
                                "max_transform_delta": max(deltas.values(), default=0.0),
                                "moving_channels": [k for k, v in deltas.items() if v > tolerance],
-                               "transform_deltas": deltas, "deforming_meshes": mesh_rows})
+                               "transform_deltas": deltas, "deforming_meshes": mesh_rows,
+                               "loop_continuity": loop_result, "foot_contact": contact_result})
     finally:
         bpy.context.scene.frame_set(original_frame)
         bpy.context.view_layer.update()
@@ -130,6 +214,12 @@ def _evaluate_action(action, start, end, tolerance=1e-5):
     errors = []
     if transform_curves and maximum <= tolerance:
         errors.append("assigned_transform_action_produces_no_sampled_transform_change")
+    for row in owner_rows:
+        loop_result = row["loop_continuity"]
+        if loop_result.get("enabled") and loop_result.get("status") == "failed":
+            errors.append("declared_loop_has_discontinuous_endpoints:" + row["object"])
+        contact_result = row["foot_contact"]
+        errors.extend(contact_result.get("errors", []))
     return {"status": "failed" if errors else "passed", "owner_count": len(owners),
             "sample_frames": samples, "max_transform_delta": maximum,
             "moving_channels": moving, "owners": owner_rows, "errors": errors,
@@ -176,7 +266,7 @@ def inspect_actions():
             "scope": ["Inspects action F-curves and keyframe numeric validity.",
                 "Evaluates assigned actions at start, midpoint and end frames.",
                 "Detects transform channels producing no sampled object or bone transform change.",
-                "Does not prove acting quality, anatomy, foot contact, loop continuity or visual deformation quality.",
+                "Checks declared loop endpoint continuity and configured contact-bone sliding; this does not prove full-cycle quality or planted-foot semantics.",
                 "Unassigned action-library clips are structurally inspected only.",
                 "Does not evaluate NLA tracks as rendered performances."]}
 
