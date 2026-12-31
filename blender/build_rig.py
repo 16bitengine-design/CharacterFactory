@@ -105,11 +105,11 @@ def import_mesh_source(input_glb=None, input_blend=None, mesh_name=""):
         source = Path(input_glb).resolve()
         if not source.is_file():
             raise FileNotFoundError("Input GLB not found: " + str(source))
-        before = set(bpy.data.objects)
+        before_names = {obj.name for obj in bpy.data.objects}
         result = bpy.ops.import_scene.gltf(filepath=str(source))
         if "FINISHED" not in result:
             raise RuntimeError("Blender glTF importer did not finish successfully.")
-        imported = [obj for obj in bpy.data.objects if obj not in before and obj.type == "MESH"]
+        imported = [obj for obj in bpy.data.objects if obj.name not in before_names and obj.type == "MESH"]
     elif input_blend:
         source = Path(input_blend).resolve()
         if not source.is_file():
