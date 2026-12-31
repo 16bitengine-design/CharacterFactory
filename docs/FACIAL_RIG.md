@@ -67,3 +67,28 @@ character-factory blender-validate-facial-rig actor.blend facial-rig.json \
 The validator fails closed if a target cannot be resolved, a control or non-neutral pose does not move any evaluated scene mesh, or the original geometry is not restored. Bone controls can specify `object`, `channel` (`location`, `rotation_euler` or `scale`) and `axis` (0–2); custom-property controls require an `object` name and a numeric property. A custom property only passes when its drivers/dependencies actually change evaluated geometry.
 
 Reusable actor packaging requires this report as the `facial_runtime_report` asset role. It must match character identity and anatomy, contain evidence for every control and pose, and prove neutral-state restoration. The report is evidence of geometry response, not artistic or perceptual quality.
+
+### Local Montreal Forced Aligner adapter
+
+CharacterFactory includes a provider adapter for an already-installed [Montreal Forced Aligner](https://montreal-forced-aligner.readthedocs.io/). It runs the local `mfa align` command against a temporary corpus, writes the supplied transcript to the matching `.lab` file, and parses the requested Praat TextGrid phone tier. Silence labels are omitted. No network download or model installation is performed by CharacterFactory.
+
+Example provider options file:
+
+```json
+{
+  "transcript": "the exact words spoken in the recording",
+  "dictionary": "/models/english_dictionary.dict",
+  "acoustic_model": "/models/english_acoustic_model.zip",
+  "executable": "mfa",
+  "phone_tier": "phones",
+  "timeout_seconds": 1800
+}
+```
+
+Run it after installing MFA and obtaining compatible dictionary/acoustic-model assets:
+
+```bash
+character-factory align-audio dialogue.wav --character-id actor-01 --provider montreal-forced-aligner --options mfa-options.json --output build/phoneme-alignment.json
+```
+
+The transcript must match the recording. The dictionary and acoustic model must be compatible with its language/accent and with each other. MFA and its models are external dependencies; check the license and usage terms of the exact software release, dictionary and acoustic-model files before commercial use or redistribution. The adapter does not download models, transcribe audio, or guarantee alignment quality. Inspect the resulting timestamps and confidence metadata (MFA intervals currently use a neutral placeholder confidence of 1.0 because standard TextGrid phone intervals do not provide calibrated per-phone confidence).
