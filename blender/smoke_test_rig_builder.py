@@ -292,7 +292,7 @@ def run(output_path: Path):
     bad_timeline["audio"] = dict(timeline["audio"])
     bad_timeline["audio"]["sha256"] = "0" * 64
     bad_timeline_path = output_path.with_suffix(".lipsync-timeline-bad-hash.json")
-    bad_timeline_path.write_text(json.dumps(bad_timeline, indent=2) + "\\n", encoding="utf-8")
+    bad_timeline_path.write_text(json.dumps(bad_timeline, indent=2) + "\n", encoding="utf-8")
     try:
         apply_module.apply_timeline(bad_timeline_path, facial_manifest_path, None, replace_active_action=True)
     except ValueError as exc:
