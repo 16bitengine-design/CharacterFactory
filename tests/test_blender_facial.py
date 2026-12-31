@@ -13,7 +13,7 @@ def _report():
         "schema_version": "1.0", "status": "passed", "character_id": "avian-01",
         "anatomy_family": "avian", "neutral_state_restored": True,
         "controls": [{"control_id": "beak", "geometry_changed": True}],
-        "poses": [{"group": "visemes", "id": "open", "geometry_changed": True}],
+        "poses": [{"group": "visemes", "id": "closed", "geometry_changed": False, "neutral_equivalent": True}],
         "scope": ["runtime evidence"],
     }
 
@@ -30,6 +30,10 @@ def test_rejects_control_without_geometry_change():
     report["controls"][0]["geometry_changed"] = False
     with pytest.raises(BlenderFacialRigError, match="no measurable geometry"):
         validate_facial_report(report)
+
+
+def test_accepts_neutral_equivalent_closed_viseme():
+    assert validate_facial_report(_report())["pose_count"] == 1
 
 
 def test_rejects_failed_neutral_restoration():
