@@ -13,7 +13,7 @@ ANATOMY_KEYWORDS = {
     "multi_limb": ("many-legged", "many legged", "multiple limbs", "six-legged", "six legged", "eight-legged", "eight legged", "spider", "octopus"),
     "mechanical": ("mechanical", "machine", "automaton", "clockwork", "robotic"),
     "winged": ("winged", "wings", "wing"),
-    "abstract": ("abstract", "floating geometry", "living cloud", "sentient energy", "non-corporeal"),
+    "abstract": ("abstract", "floating geometry", "floating crystal", "crystal being", "living cloud", "sentient energy", "non-corporeal"),
 }
 
 def _slug(value: str) -> str:
