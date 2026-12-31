@@ -12,7 +12,8 @@
 ## Dual-engine foundation — architecture defined; adapter work pending
 - [x] Adopt Blender and Bloodshot as complementary, capability-selected engines.
 - [x] Define Blender character-authoring and Bloodshot shot/performance responsibilities.
-- [ ] Add Bloodshot installation/version/platform probe and provider adapter.
+- [x] Add a Bloodshot project runner that verifies a film before rendering and checks the output file exists.
+- [ ] Add Bloodshot installation/version/platform capability reporting and a native actor-performance adapter.
 - [ ] Prove GLB/glTF actor interchange with a skinned, animated fixture and facial morph targets where supported.
 - [ ] Test hierarchy, skinning, animation, morph targets, materials, scale and coordinate conventions; report unsupported features explicitly.
 - [ ] Add deterministic Bloodshot render and audio-QA smoke tests on a supported Linux worker.
