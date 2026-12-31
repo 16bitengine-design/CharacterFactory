@@ -69,6 +69,14 @@ def _attach_audio(scene, timeline_path: Path, audio_metadata: dict, fps: float) 
     path = path.resolve()
     if not path.is_file() or path.stat().st_size == 0:
         raise FileNotFoundError("Dialogue audio referenced by timeline is missing or empty: " + str(path))
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    actual_sha256 = digest.hexdigest()
+    expected_sha256 = audio_metadata.get("sha256")
+    if expected_sha256 is not None and expected_sha256 != actual_sha256:
+        raise ValueError("Dialogue audio SHA-256 does not match the file used for phoneme alignment.")
     expected_seconds = float(audio_metadata.get("duration_seconds", 0.0))
     if not math.isfinite(expected_seconds) or expected_seconds <= 0:
         raise ValueError("timeline.audio.duration_seconds must be a finite positive number.")
@@ -111,7 +119,7 @@ def _attach_audio(scene, timeline_path: Path, audio_metadata: dict, fps: float) 
             "source_duration_frames": source_frames,
             "trimmed_to_alignment_duration": source_frames != actual_frames,
             "source_duration_seconds": source_duration,
-            "sha256": audio_metadata.get("sha256")}
+            "sha256": actual_sha256}
 
 
 def apply_timeline(timeline_path: Path, manifest_path: Path,
