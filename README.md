@@ -63,6 +63,16 @@ Optionally set `--negative-prompt-node` to a negative text-encoder node ID. Conf
 
 This generates concept artwork only. Consistent multi-view turnarounds, image-to-3D reconstruction, rigging and actor packaging remain separate pipeline stages. See [ComfyUI API workflow documentation](https://docs.comfy.org/development/comfyui-server/api-examples).
 
+## Generate consistent turnaround views from an approved concept
+
+After generating and approving one concept image, use it as a reference for front, side, back and three-quarter views:
+
+```bash
+character-factory generate-turnaround "A copper mechanical fox with turquoise eyes and six articulated tail segments." --reference-image build/fox/01-concept.png --workflow image_to_image_api.json --prompt-node 6 --image-node 15 --output-dir build/fox-turnaround
+```
+
+The supplied ComfyUI API workflow must contain a positive text encoder and a LoadImage node wired into an image-conditioned generation graph. CharacterFactory uploads the approved image and reuses it for each requested view. This improves identity continuity but does not guarantee identical geometry or markings; review the views before 3D reconstruction. See [pipeline details](docs/INPUTS_AND_PIPELINE.md).
+
 ## Accept mixed input files
 
 CharacterFactory accepts individual files, folders, ZIP archives and mixed bundles. Known types are catalogued by category; unknown formats are still preserved for future adapters. Original files are retained, ZIP extraction is guarded against path traversal and archive bombs, and an intake report records SHA-256 fingerprints and parser status. Basic UTF-8 text, CSV and JSON previews plus bounded DOCX/PPTX/XLSX/ODT/EPUB extraction are supported. Optional extras add PDF text extraction and raster image metadata. WAV metadata, optional FFprobe video metadata and GLB structural inspection are also supported. OCR, image understanding, audio transcription and richer FBX/OBJ/USD parsing remain future adapters.
