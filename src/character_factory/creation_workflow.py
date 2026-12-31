@@ -53,15 +53,17 @@ def run_creation_workflow(
         if not isinstance(generation, dict):
             raise WorkflowError("config.comfyui must be an object.")
         if generation:
-            for key in ("workflow", "prompt_node_id"):
-                if not isinstance(generation.get(key), (str, int)) or not str(generation[key]).strip():
-                    raise WorkflowError("config.comfyui requires non-empty " + key)
-            workflow_path = Path(generation["workflow"]).expanduser()
-            if not workflow_path.is_absolute():
-                workflow_path = Path(config_path).expanduser().resolve().parent / workflow_path
-            if not workflow_path.is_file():
-                raise WorkflowError(f"Configured ComfyUI workflow does not exist: {workflow_path}")
-            generation["workflow"] = str(workflow_path.resolve())
+            if prompt is not None or "turnaround" not in generation:
+                for key in ("workflow", "prompt_node_id"):
+                    if not isinstance(generation.get(key), (str, int)) or not str(generation[key]).strip():
+                        raise WorkflowError("config.comfyui requires non-empty " + key)
+            if generation.get("workflow") is not None:
+                workflow_path = Path(generation["workflow"]).expanduser()
+                if not workflow_path.is_absolute():
+                    workflow_path = Path(config_path).expanduser().resolve().parent / workflow_path
+                if not workflow_path.is_file():
+                    raise WorkflowError(f"Configured ComfyUI workflow does not exist: {workflow_path}")
+                generation["workflow"] = str(workflow_path.resolve())
             if "turnaround" in generation:
                 turnaround = generation["turnaround"]
                 if not isinstance(turnaround, dict):
@@ -138,6 +140,7 @@ def run_creation_workflow(
         identity = identity or _slug(source.stem)
         images = [record for record in intake_report["files"] if record.get("kind") == "image"]
         if images:
+            identity_conflict = False
             brief_path = output / "reference-brief.json"
             brief = build_reference_brief(intake_path, output, identity, brief_path)
             artifacts["reference_brief"] = str(brief_path)
@@ -149,6 +152,7 @@ def run_creation_workflow(
                     semantic_status = "completed"
                 except ValueError as exc:
                     semantic_status = "blocked"
+                    identity_conflict = True
                     stages.append({"stage": "identity_consistency_gate", "status": "blocked", "reason": str(exc)})
                 else:
                     stages.append({"stage": "identity_consistency_gate", "status": "completed"})
@@ -156,6 +160,33 @@ def run_creation_workflow(
             else:
                 stages.append({"stage": "semantic_vision", "status": "blocked", "reason": "No --vision-provider supplied; image contents have not been semantically interpreted."})
                 stages.append({"stage": "identity_consistency_gate", "status": "blocked", "reason": "Semantic evidence is required before reconstruction."})
+            turnaround_config = config.get("comfyui", {}).get("turnaround")
+            if turnaround_config:
+                if identity_conflict:
+                    stages.append({"stage": "turnaround_generation", "status": "blocked",
+                                   "reason": "Reference identity conflicts must be resolved before generating additional views."})
+                else:
+                    from character_factory.comfyui_provider import generate_turnaround
+                    reference_image = output / images[0]["path"]
+                    turnaround_result = generate_turnaround(
+                        "Preserve the exact character shown in the supplied reference image. Do not invent or redesign features.",
+                        reference_image, turnaround_config["workflow"], output / "turnaround",
+                        str(turnaround_config["prompt_node_id"]), str(turnaround_config["image_node_id"]),
+                        str(turnaround_config["negative_prompt_node_id"]) if turnaround_config.get("negative_prompt_node_id") is not None else None,
+                        config.get("comfyui", {}).get("server_url"),
+                        tuple(turnaround_config.get("views", ["front", "left_side", "back", "three_quarter"])),
+                        float(turnaround_config.get("timeout_seconds", config.get("comfyui", {}).get("timeout_seconds", 600))),
+                        float(turnaround_config.get("poll_interval_seconds", config.get("comfyui", {}).get("poll_interval_seconds", 2))),
+                    )
+                    artifacts["turnaround_manifest"] = turnaround_result["manifest"]
+                    artifacts["turnaround_images"] = [item["image"] for item in turnaround_result["views"]]
+                    stages.append({"stage": "turnaround_generation", "status": "completed",
+                                   "provider": "ComfyUI", "view_count": len(turnaround_result["views"]),
+                                   "reference_image": str(reference_image),
+                                   "identity_consistency": "reference_conditioned_requires_review",
+                                   "evidence": turnaround_result["manifest"]})
+                    stages.append({"stage": "concept_and_turnaround_approval", "status": "blocked",
+                                   "reason": "Generated views require visual identity/anatomy review before reconstruction."})
         else:
             stages.append({"stage": "reference_inventory", "status": "blocked", "reason": "No image references were found; non-image inputs are preserved in the intake report."})
         source_mode = "reference_files"
