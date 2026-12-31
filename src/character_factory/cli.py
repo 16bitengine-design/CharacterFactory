@@ -132,6 +132,8 @@ def main(argv: list[str] | None = None) -> int:
     animation.add_argument("--blender", default="blender")
     animation.add_argument("--report", type=Path, default=Path("build/blender-animation-validation.json"))
 
+    list_aligners = commands.add_parser("list-phoneme-aligners", help="list installed phoneme/forced-alignment providers")
+
     align_audio = commands.add_parser("align-audio", help="run an installed phoneme/forced-alignment provider")
     align_audio.add_argument("audio", type=Path)
     align_audio.add_argument("--character-id", required=True)
@@ -323,6 +325,11 @@ def main(argv: list[str] | None = None) -> int:
         except (OSError, ValueError, RuntimeError) as exc:
             print(f"ERROR: {exc}", file=sys.stderr)
             return 2
+
+    if args.command == "list-phoneme-aligners":
+        from character_factory.phoneme_aligner import available_phoneme_aligners
+        print(json.dumps({"providers": available_phoneme_aligners()}, indent=2))
+        return 0
 
     if args.command == "align-audio":
         try:
