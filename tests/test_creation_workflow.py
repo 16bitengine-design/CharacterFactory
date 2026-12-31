@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 
 from character_factory.creation_workflow import run_creation_workflow, WorkflowError
 
