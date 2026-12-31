@@ -78,3 +78,25 @@ def test_wav_metadata_is_extracted_without_optional_dependencies(tmp_path):
     assert record["parse_status"] == "metadata_extracted"
     assert record["duration_seconds"] == 1.0
     assert record["sample_rate_hz"] == 8000
+
+
+def test_nested_zip_is_preserved_but_not_recursively_expanded(tmp_path):
+    nested = tmp_path / "nested.zip"
+    with zipfile.ZipFile(nested, "w") as zf:
+        zf.writestr("inside.txt", "nested content")
+    outer = tmp_path / "outer.zip"
+    with zipfile.ZipFile(outer, "w") as zf:
+        zf.write(nested, "nested.zip")
+    report = intake(outer, tmp_path / "work")
+    nested_records = [r for r in report["files"] if r["format"] == "zip"]
+    assert len(nested_records) == 1
+    assert nested_records[0]["parse_status"] == "preserved_for_adapter"
+    assert not any(r["source_name"].endswith("inside.txt") for r in report["files"])
+
+
+def test_rejects_backslash_archive_paths(tmp_path):
+    archive = tmp_path / "backslash.zip"
+    with zipfile.ZipFile(archive, "w") as zf:
+        zf.writestr("..\\escape.txt", "bad")
+    with pytest.raises(IntakeError, match="Unsafe archive path"):
+        intake(archive, tmp_path / "work")
