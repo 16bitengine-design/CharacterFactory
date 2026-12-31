@@ -111,6 +111,10 @@ def main(argv: list[str] | None = None) -> int:
     rig.add_argument("--max-distance", type=float, help="Optional maximum distance in rig-local units; farther vertices remain unweighted")
     rig.add_argument("--allowed-bones", help="Comma-separated deform bone allowlist for this mesh part")
 
+    smoke = commands.add_parser("blender-smoke-test", help="run a headless Blender integration test for weighted deformation and rigid bone attachment")
+    smoke.add_argument("--blender", default="blender")
+    smoke.add_argument("--report", type=Path, default=Path("build/blender-rig-smoke-test.json"))
+
     inspect = commands.add_parser("inspect-glb", help="inspect actor features in a binary glTF file")
     inspect.add_argument("glb", type=Path)
     inspect.add_argument("--require-skin", action="store_true")
@@ -230,7 +234,14 @@ def main(argv: list[str] | None = None) -> int:
         except (OSError, ValueError, RuntimeError) as exc:
             print(f"ERROR: {exc}", file=sys.stderr)
             return 2
-    if args.command == "blender-build-rig":
+    if args.command == "blender-smoke-test":
+        try:
+            from character_factory.blender_smoke_test import run_rig_smoke_test
+            return run_rig_smoke_test(args.report, args.blender)
+        except (OSError, ValueError, RuntimeError) as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 2
+\n    if args.command == "blender-build-rig":
         if not args.spec.is_file():
             print(f"ERROR: rig spec not found: {args.spec}", file=sys.stderr)
             return 2
