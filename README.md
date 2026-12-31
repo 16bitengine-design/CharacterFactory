@@ -148,7 +148,17 @@ character-factory blender-smoke-test --blender blender --report build/blender-ri
 ```
 
 The command creates a test actor with lower, upper and head bones, checks that both lower and upper bones influence and deform the weighted body, verifies that a rigid eye follows its parent bone, tests facial bone/shape-key geometry response, checks expression and viseme poses, restores the original facial state, and exercises phoneme-to-viseme action generation. It then exports the actor to GLB, imports it into a clean Blender scene, and checks that the armature, skinned body, bone names and vertex groups survive. The JSON report records Blender version and measured displacements. This is a synthetic integration test, not a certificate of realistic anatomical skinning or complete actor fidelity. GitHub Actions runs it in a Blender-enabled job and uploads the report. For an existing actor, run `character-factory blender-validate-facial-rig actor.blend facial-rig.json --report build/facial-runtime-report.json`. Actor packaging now requires a passing, identity-matched facial runtime report as `facial_runtime_report` evidence.
-\n## Design principles
+\n## One-command creation workflow
+
+Start a creation run with one prompt or an existing mixed-format input:
+
+```bash
+character-factory create --prompt "A small clockwork marsh bird with translucent amber wings and a lantern-like chest" --output-dir build/marsh-bird
+```
+
+The command writes a structured design brief and a `creation-workflow.json` report. For reference-file input it safely ingests the files, builds an image inventory and can run an installed semantic vision provider. The report records every blocked dependency rather than claiming that a concept image, 3D mesh, rig or reusable actor exists when those stages did not run. Configured ComfyUI/Hunyuan3D services and downstream rig/facial stages are not yet fully orchestrated by this command; run the stage adapters directly until that integration is completed.
+
+## Design principles
 
 - Support humans, animals, machines, multi-limbed, winged, serpentine, and abstract anatomy.
 - Preserve stable character IDs and approved visual identity across productions.
