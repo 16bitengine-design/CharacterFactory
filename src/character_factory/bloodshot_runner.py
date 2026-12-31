@@ -5,6 +5,7 @@ claim that a Blender actor was imported; that requires a separate fixture.
 """
 from __future__ import annotations
 
+import os
 import platform
 import subprocess
 from pathlib import Path
@@ -22,12 +23,19 @@ def resolve_launcher(checkout: Path, launcher: str | None = None) -> Path:
     return candidate.resolve()
 
 
+def _launcher_prefix(launcher: Path) -> list[str]:
+    """Use cmd.exe explicitly for Windows batch launchers."""
+    if platform.system() == "Windows" and launcher.suffix.lower() in {".cmd", ".bat"}:
+        return [os.environ.get("COMSPEC", "cmd.exe"), "/c", str(launcher)]
+    return [str(launcher)]
+
+
 def build_verify_command(launcher: Path, film: str) -> list[str]:
-    return [str(launcher), "verify", film]
+    return [*_launcher_prefix(launcher), "verify", film]
 
 
 def build_render_command(launcher: Path, film: str, output: Path) -> list[str]:
-    return [str(launcher), "render", film, str(output.resolve())]
+    return [*_launcher_prefix(launcher), "render", film, str(output.resolve())]
 
 
 def run_project(checkout: Path, film: str, output: Path,
