@@ -56,6 +56,9 @@ def test_runner_accepts_complete_multibone_roundtrip_report(tmp_path, monkeypatc
         "action_evaluates_skinned_mesh_deformation",
         "action_loop_endpoints_are_continuous",
         "configured_foot_contact_has_no_sliding",
+        "facial_bone_and_shape_key_controls_deform_geometry",
+        "facial_expressions_and_visemes_deform_geometry",
+        "facial_controls_restore_neutral_state",
     }
     report.write_text(json.dumps({
         "status": "passed",
