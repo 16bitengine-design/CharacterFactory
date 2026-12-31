@@ -22,3 +22,28 @@ def test_build_command_uses_blender_background_and_script(tmp_path: Path, monkey
 def test_missing_blender_is_reported(tmp_path: Path):
     with pytest.raises(FileNotFoundError):
         build_command("definitely-not-a-real-blender-binary", tmp_path / "script.py", tmp_path / "spec.json", tmp_path)
+
+
+def test_rig_builder_can_opt_in_to_spatial_weights(tmp_path: Path):
+    from character_factory.rig_builder import build_rig_command
+
+    command = build_rig_command(
+        "blender", tmp_path / "build_rig.py", tmp_path / "rig.json",
+        tmp_path / "actor.blend", "Body", "ActorRig",
+        generate_weights=True, max_influences=3, falloff_power=2.5,
+        max_distance=1.2,
+    )
+    assert "--generate-weights" in command
+    assert command[command.index("--max-influences") + 1] == "3"
+    assert command[command.index("--falloff-power") + 1] == "2.5"
+    assert command[command.index("--max-distance") + 1] == "1.2"
+
+
+def test_rig_builder_keeps_weight_generation_off_by_default(tmp_path: Path):
+    from character_factory.rig_builder import build_rig_command
+
+    command = build_rig_command(
+        "blender", tmp_path / "build_rig.py", tmp_path / "rig.json",
+        tmp_path / "actor.blend",
+    )
+    assert "--generate-weights" not in command
