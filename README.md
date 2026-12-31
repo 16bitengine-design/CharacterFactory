@@ -103,13 +103,13 @@ CharacterFactory can call a running Hunyuan3D-compatible API server and validate
 character-factory reconstruct-3d build/fox-turnaround/01-front.png \
   --server-url http://127.0.0.1:8080 \
   --model-id tencent/Hunyuan3D-2 \
-  --model-license "Tencent Hunyuan Non-Commercial License" \
+  --model-license "Tencent Hunyuan 3D 2.0 Community License Agreement" \
   --output-dir build/fox-3d
 ```
 
 The server must be running separately. The adapter posts the image to `/generate`, saves the returned GLB, checks its GLB 2.0 structure and confirms that mesh primitives exist. It records model provenance and writes `reconstruction-report.json`.
 
-**License warning:** Hunyuan3D-2's repository identifies a Tencent Hunyuan non-commercial license. Do not use its weights for commercial production unless the applicable license or separate permission explicitly allows it. Review the exact model, weights and dataset terms before use. The manifest deliberately records `license_status: review_required`; supplying a license label is not legal clearance.
+**License warning:** Hunyuan3D-2 publishes the Tencent Hunyuan 3D 2.0 Community License Agreement. It is not simply a blanket non-commercial license: it defines a territory that excludes the EU, UK and South Korea, imposes conditions on redistribution and hosted services, and requires a separate license request when the stated monthly-active-user threshold exceeds one million. Review the current agreement and all model/dependency terms for your use case. The manifest deliberately records `license_status: review_required`; supplying a license label is not legal clearance.
 
 This stage produces geometry, not a complete actor. The output still needs Blender mesh review, topology cleanup, anatomy-appropriate rigging, skin weights, facial controls and deformation tests. The model's official code and API instructions are available in [Tencent's Hunyuan3D-2 repository](https://github.com/Tencent-Hunyuan/Hunyuan3D-2) and [API guide](https://github.com/Tencent-Hunyuan/Hunyuan3D-2/blob/main/docs/source/started/api.md).
 
