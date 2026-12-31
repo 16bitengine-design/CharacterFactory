@@ -62,14 +62,11 @@ def inspect_glb(path: str | Path) -> dict[str, Any]:
         document = json.loads(json_chunks[0].rstrip(b" \\t\\r\\n\\0").decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise GlbInspectionError(f"GLB JSON chunk is invalid: {exc}") from exc
-    if not isinstance(document, dict) or document.get("asset", {}).get("version") != "2.0":
+    if not isinstance(document, dict) or _object(document.get("asset")).get("version") != "2.0":
         raise GlbInspectionError("glTF asset.version must be '2.0'.")
 
-    arrays = {
-        key: value if isinstance(value, list) else []
-        for key, value in document.items()
-        if key in {"nodes", "meshes", "materials", "skins", "animations", "textures", "images", "buffers"}
-    }
+    array_keys = ("nodes", "meshes", "materials", "skins", "animations", "textures", "images", "buffers")
+    arrays = {key: document.get(key) if isinstance(document.get(key), list) else [] for key in array_keys}
     mesh_primitives = [
         primitive
         for mesh in arrays["meshes"]
