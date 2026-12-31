@@ -278,7 +278,7 @@ def main():
         "bone_count": len(rig.data.bones),
         "mesh_attached": mesh.name if mesh else None,
         "mesh_config": str(Path(args.mesh_config).resolve()) if args.mesh_config else None,
-        "mesh_parts": [{"name": obj.name, "mode": next((part["mode"] for part in mesh_config["meshes"] if part["name"] == obj.name), "weighted")} for obj in meshes],
+        "mesh_parts": [{"name": obj.name, "mode": next((part["mode"] for part in mesh_config["meshes"] if part["name"] == obj.name), "weighted") if mesh_config else "weighted"} for obj in meshes],
         "input_glb": str(Path(args.input_glb).resolve()) if args.input_glb else None,
         "input_blend": str(Path(args.input_blend).resolve()) if args.input_blend else None,
         "skinning_generated": weight_report is not None,
