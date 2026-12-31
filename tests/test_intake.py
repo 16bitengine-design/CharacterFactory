@@ -64,3 +64,17 @@ def test_oversized_ooxml_part_is_preserved_with_parse_error(tmp_path):
         zf.writestr("word/document.xml", "<x>" + ("a" * (20 * 1024 * 1024)) + "</x>")
     report = intake(source, tmp_path / "work")
     assert report["files"][0]["parse_status"] == "preserved_parse_error"
+
+
+def test_wav_metadata_is_extracted_without_optional_dependencies(tmp_path):
+    import wave
+    source = tmp_path / "voice.wav"
+    with wave.open(str(source), "wb") as audio:
+        audio.setnchannels(1)
+        audio.setsampwidth(2)
+        audio.setframerate(8000)
+        audio.writeframes(b"\\x00\\x00" * 8000)
+    record = intake(source, tmp_path / "work")["files"][0]
+    assert record["parse_status"] == "metadata_extracted"
+    assert record["duration_seconds"] == 1.0
+    assert record["sample_rate_hz"] == 8000
