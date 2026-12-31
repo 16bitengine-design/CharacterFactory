@@ -59,8 +59,8 @@ def test_rejects_overlapping_phoneme_timestamps():
 def test_rejects_frame_quantization_overlap():
     alignment = _alignment()
     alignment["phonemes"] = [
-        {"symbol": "M", "start_seconds": 0.0, "end_seconds": 0.04},
-        {"symbol": "AA", "start_seconds": 0.041, "end_seconds": 0.08},
+        {"symbol": "M", "start_seconds": 0.0, "end_seconds": 0.01},
+        {"symbol": "AA", "start_seconds": 0.011, "end_seconds": 0.08},
     ]
     with pytest.raises(LipSyncError, match="overlapping frame ranges"):
         compile_lipsync_timeline(alignment, _rig(), fps=24)
