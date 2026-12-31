@@ -16,6 +16,7 @@ def build_rig_command(
     generate_weights: bool = False, max_influences: int = 4,
     falloff_power: float = 2.0, max_distance: float | None = None,
     input_glb: Path | None = None, input_blend: Path | None = None,
+    allowed_bones: list[str] | None = None,
 ) -> list[str]:
     executable = shutil.which(blender) if not Path(blender).exists() else blender
     if not executable:
@@ -31,6 +32,10 @@ def build_rig_command(
         command.extend(["--input-glb", str(input_glb.resolve())])
     if input_blend is not None:
         command.extend(["--input-blend", str(input_blend.resolve())])
+    if allowed_bones is not None:
+        if not allowed_bones or any(not isinstance(name, str) or not name.strip() for name in allowed_bones):
+            raise ValueError("allowed_bones must contain non-empty bone names.")
+        command.extend(["--allowed-bones", ",".join(allowed_bones)])
     if generate_weights:
         command.extend([
             "--generate-weights",
@@ -48,6 +53,7 @@ def run_rig_build(
     generate_weights: bool = False, max_influences: int = 4,
     falloff_power: float = 2.0, max_distance: float | None = None,
     input_glb: Path | None = None, input_blend: Path | None = None,
+    allowed_bones: list[str] | None = None,
 ) -> int:
     if input_glb is not None and input_blend is not None:
         raise ValueError("Choose only one source: input_glb or input_blend.")
@@ -60,6 +66,6 @@ def run_rig_build(
     command = build_rig_command(
         blender, script, spec_path, output_path, mesh_name, armature_name,
         generate_weights, max_influences, falloff_power, max_distance,
-        input_glb, input_blend,
+        input_glb, input_blend, allowed_bones,
     )
     return subprocess.run(command, check=False).returncode
