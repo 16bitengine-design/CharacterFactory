@@ -179,13 +179,13 @@ def run(output_path: Path):
         ],
         "expressions": [
             {"id": "curious", "pose": {"beak-open": 0.12, "eye-squint": 0.2, "eye-offset-driver": 0.3}},
-            {"id": "alarmed", "pose": {"beak-open": 0.25, "eye-squint": 0.05, "eye-squint-driver": 0.1}},
+            {"id": "alarmed", "pose": {"beak-open": 0.25, "eye-squint": 0.05, "eye-offset-driver": 0.1}},
         ],
         "visemes": {
-            "closed": {"beak-open": 0.0, "eye-squint": 0.0, "eye-squint-driver": 0.0},
+            "closed": {"beak-open": 0.0, "eye-squint": 0.0, "eye-offset-driver": 0.0},
             "open": {"beak-open": 0.25, "eye-squint": 0.0},
-            "wide": {"beak-open": 0.18, "eye-squint": 0.6, "eye-squint-driver": 0.8},
-            "rounded": {"beak-open": 0.10, "eye-squint": 0.1, "eye-squint-driver": 0.2},
+            "wide": {"beak-open": 0.18, "eye-squint": 0.6, "eye-offset-driver": 0.8},
+            "rounded": {"beak-open": 0.10, "eye-squint": 0.1, "eye-offset-driver": 0.2},
             "teeth": {"beak-open": 0.05, "eye-squint": 0.0},
         },
         "phoneme_map": {"M": "closed", "AA": "open", "IY": "wide", "UW": "rounded", "F": "teeth"},
