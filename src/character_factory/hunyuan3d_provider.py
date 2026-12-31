@@ -47,8 +47,8 @@ def reconstruct_image_to_3d(
         raise ReconstructionError(f"Reference image exceeds the {max_image_bytes}-byte limit.")
     # Restrict to common raster inputs accepted by the upstream image pipeline.
     signatures = (
-        image_bytes.startswith(b"\\x89PNG\\r\\n\\x1a\\n"),
-        image_bytes.startswith(b"\\xff\\xd8\\xff"),
+        image_bytes.startswith(bytes.fromhex("89504e470d0a1a0a")),
+        image_bytes.startswith(bytes.fromhex("ffd8ff")),
         image_bytes.startswith((b"GIF87a", b"GIF89a")),
         image_bytes.startswith(b"RIFF") and image_bytes[8:12] == b"WEBP",
     )
