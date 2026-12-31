@@ -73,6 +73,12 @@ def inspect_glb(path: str | Path) -> dict[str, Any]:
         for primitive in (_object(mesh).get("primitives") or [])
         if isinstance(primitive, dict)
     ]
+    weighted_primitives = sum(
+        1 for primitive in mesh_primitives
+        if isinstance(primitive.get("attributes"), dict)
+        and "JOINTS_0" in primitive["attributes"]
+        and "WEIGHTS_0" in primitive["attributes"]
+    )
     morph_targets = sum(
         len(primitive.get("targets", []))
         for primitive in mesh_primitives
@@ -82,6 +88,12 @@ def inspect_glb(path: str | Path) -> dict[str, Any]:
         len(_object(skin).get("joints", []))
         for skin in arrays["skins"]
         if isinstance(_object(skin).get("joints", []), list)
+    )
+    skinned_nodes = sum(1 for node in arrays["nodes"] if isinstance(node, dict) and "skin" in node)
+    animation_channels = sum(
+        len(_object(animation).get("channels", []))
+        for animation in arrays["animations"]
+        if isinstance(_object(animation).get("channels", []), list)
     )
     node_names = [
         node["name"] for node in arrays["nodes"]
@@ -119,7 +131,10 @@ def inspect_glb(path: str | Path) -> dict[str, Any]:
             "materials": len(arrays["materials"]),
             "skins": len(arrays["skins"]),
             "skin_joints_total": joint_count,
+            "skinned_nodes": skinned_nodes,
+            "weighted_mesh_primitives": weighted_primitives,
             "animations": len(arrays["animations"]),
+            "animation_channels": animation_channels,
             "morph_targets_total": morph_targets,
             "textures": len(arrays["textures"]),
             "images": len(arrays["images"]),
@@ -147,7 +162,9 @@ def check_requirements(
     missing = []
     checks = (
         (require_skin, features["skins"] > 0, "No skin/skeleton found."),
-        (require_animation, features["animations"] > 0, "No animation clips found."),
+        (require_skin, features["skinned_nodes"] > 0, "No mesh node references a skin."),
+        (require_skin, features["weighted_mesh_primitives"] > 0, "No mesh primitive contains both JOINTS_0 and WEIGHTS_0."),
+        (require_animation, features["animations"] > 0 and features["animation_channels"] > 0, "No animation clip with channels found."),
         (require_morph_targets, features["morph_targets_total"] > 0, "No morph targets found."),
         (require_materials, features["materials"] > 0, "No materials found."),
     )
