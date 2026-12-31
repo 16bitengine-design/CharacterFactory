@@ -96,6 +96,10 @@ def main(argv: list[str] | None = None) -> int:
     motion.add_argument("library", type=Path)
     motion.add_argument("--character-id")
 
+    facial = commands.add_parser("validate-facial-rig", help="validate anatomy-neutral facial controls, expressions and visemes")
+    facial.add_argument("manifest", type=Path)
+    facial.add_argument("--character-id")
+
     validate = commands.add_parser("validate", help="validate a character manifest")
     validate.add_argument("manifest", type=Path)
 
@@ -139,6 +143,15 @@ def main(argv: list[str] | None = None) -> int:
     bloodshot.add_argument("--launcher", default=None, help="Optional path to scripts/bloodshot or scripts/bloodshot.cmd")
 
     args = parser.parse_args(argv)
+    if args.command == "validate-facial-rig":
+        try:
+            from character_factory.facial_rig import validate_facial_rig_file
+            result = validate_facial_rig_file(args.manifest, args.character_id)
+            print(json.dumps(result, indent=2, ensure_ascii=False))
+            return 0
+        except (OSError, ValueError) as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 1
     if args.command == "validate-motion-library":
         try:
             from character_factory.motion_library import validate_motion_library_file
