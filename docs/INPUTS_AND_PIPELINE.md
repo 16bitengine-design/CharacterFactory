@@ -17,7 +17,7 @@ A character is **not complete** just because a mesh and armature exist. Completi
 
 ## Current status
 
-Both text-to-character creation and existing-image-to-character reconstruction are core product routes, converging on one automated actor pipeline. The repository currently validates character manifests and rig specifications, accepts mixed input files, provides prompt and reference-analysis routes, supports configured ComfyUI concept generation and Hunyuan3D reconstruction adapters, builds Blender armatures with opt-in heuristic skin weights, and includes Blender runtime checks for deformation, animation loops, contact sliding and anatomy-neutral facial controls. It also validates phoneme alignments, compiles anatomy-specific viseme timelines, and applies those timelines as Blender actions. A real speech/forced-alignment provider, audio playback synchronization, coarticulation and perceptual speech-quality validation are not bundled yet. Full end-to-end creation orchestration still records blocked dependencies rather than claiming an actor is complete.
+Both text-to-character creation and existing-image-to-character reconstruction are core product routes converging on one actor pipeline. The integrated `create` command can run configured ComfyUI concept/turnaround generation, gated Hunyuan3D-compatible reconstruction, supplied anatomy-specific Blender rigging, supplied facial-control manifests, provider-driven phoneme alignment, viseme timeline compilation, Blender lip-sync action generation and post-lip-sync facial geometry checks. An optional motion-library manifest is cross-checked against Blender action names, frame ranges, F-curves and keyframe counts; declared loops require runtime endpoint evidence. Spatial skin weights remain heuristic and need visual deformation review. Live inference servers, model weights, MFA and GPU compute are external dependencies. Perceptual acting quality and final reusable actor acceptance are not claimed.
 
 ## Quick start
 
@@ -262,3 +262,21 @@ When dialogue audio is supplied, configure an installed phoneme aligner:
 The provider creates a timestamped phoneme alignment with audio hash and duration metadata. CharacterFactory checks that the alignment matches the character-specific phoneme map, compiles viseme control poses and applies them as native Blender animation actions. The Blender application validates action curves/keyframes and can attach the exact dialogue audio as a VSE sound strip, checking the audio hash and WAV duration. A second facial geometry probe confirms the saved lip-sync project retains functional controls and restores neutral geometry.
 
 No speech recognition or forced alignment is performed by the core compiler itself. The MFA adapter requires a local Montreal Forced Aligner installation and compatible model/dictionary assets; other providers can be installed through the phoneme-aligner entry-point interface. This integration does not yet certify phoneme intelligibility, acting quality, long-form sync drift or rendered playback quality. Human visual/listening review remains necessary, and actor packaging remains blocked until all required evidence is present.
+
+
+## Reusable motion library runtime validation
+
+Add an optional motion-library section to the creation config:
+
+```json
+{
+  "motion_library": {
+    "manifest": "motion-library-example.json",
+    "blender": "blender"
+  }
+}
+```
+
+The manifest must identify the same character and explicitly list the action name, category, frame range, FPS, minimum keyframe count, anatomy coverage, loop policy and root-motion convention. The workflow runs Blender's action inspector against the rigged project (or the lip-sync project if one was produced), then cross-checks each declared action against the actual saved Blender action inventory. Missing actions, frame-range mismatches, insufficient curves/keyframes and failed sampled playback checks block the stage. A declared loop additionally requires an assigned action and passed endpoint position/velocity evidence from Blender; metadata saying `seamless_verified` is not accepted on its own.
+
+The current stage is a verification bridge, not a motion generator. The Blender project must already contain the named authored actions. Unassigned action-library clips are checked structurally but not evaluated as performances. The stage does not create new locomotion, gesture or interaction actions and does not prove artistic quality or cross-anatomy retargeting. See [the example manifest](../examples/motion-library-example.json).
