@@ -68,7 +68,9 @@ def _attach_audio(scene, timeline_path: Path, audio_metadata: dict, fps: float) 
     if not path.is_file() or path.stat().st_size == 0:
         raise FileNotFoundError("Dialogue audio referenced by timeline is missing or empty: " + str(path))
     editor = scene.sequence_editor_create()
-    strips = getattr(editor, "strips", None) or getattr(editor, "sequences", None)
+    strips = getattr(editor, "strips", None)
+    if strips is None:
+        strips = getattr(editor, "sequences", None)
     if strips is None or not callable(getattr(strips, "new_sound", None)):
         raise RuntimeError("This Blender version does not expose a supported VSE sound-strip API.")
     strip = strips.new_sound(name="CF_DIALOGUE", filepath=str(path), channel=1, frame_start=1)
@@ -186,7 +188,8 @@ def apply_timeline(timeline_path: Path, manifest_path: Path,
     return {"schema_version": "1.0", "status": "passed",
             "character_id": timeline["character_id"], "fps": timeline["fps"],
             "frame_start": scene.frame_start, "frame_end": scene.frame_end,
-            "actions": action_rows, "audio": audio_report,\n            "output_blend": str(Path(output_blend).resolve()) if output_blend else None,
+            "actions": action_rows, "audio": audio_report,
+            "output_blend": str(Path(output_blend).resolve()) if output_blend else None,
             "limitations": ["Actions are created from supplied phoneme cues; no audio is embedded or played.",
                             "Linear interpolation is used; coarticulation and perceptual lip-sync QA remain separate."]}
 
