@@ -130,6 +130,9 @@ def run(output_path: Path):
     if eye_motion <= 1e-4:
         raise AssertionError("Rigid eye did not follow its head bone through the parent hierarchy.")
 
+    body_object_name = body.name
+    body_vertex_count = len(body.data.vertices)
+    weighted_vertex_count = part_report[body_object_name]["weighted_vertices"]
     output_path.parent.mkdir(parents=True, exist_ok=True)
     glb_path = output_path.with_suffix(".roundtrip.glb")
     bpy.ops.object.select_all(action="DESELECT")
@@ -187,8 +190,8 @@ def run(output_path: Path):
             "lower_bone_max_vertex_displacement": lower_motion,
             "upper_bone_max_vertex_displacement": upper_motion,
             "eye_origin_displacement": eye_motion,
-            "body_vertex_count": len(body_mesh.vertices),
-            "weighted_vertex_count": part_report[body.name]["weighted_vertices"],
+            "body_vertex_count": body_vertex_count,
+            "weighted_vertex_count": weighted_vertex_count,
             "bone_weight_totals": bone_weight_totals,
             "glb_size_bytes": glb_path.stat().st_size,
             "roundtrip_armature_count": len(imported_armatures),
