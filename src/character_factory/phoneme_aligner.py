@@ -3,11 +3,13 @@ from __future__ import annotations
 
 import json
 import hashlib
+import math
 from importlib.metadata import entry_points
 from pathlib import Path
 from typing import Any, Protocol
 
 from character_factory.lipsync import LipSyncError, validate_alignment
+from character_factory.content_adapters import extract_content
 
 
 class PhonemeAlignerError(RuntimeError):
@@ -59,6 +61,19 @@ def run_phoneme_aligner(audio_path: str | Path, character_id: str, provider_name
     if not isinstance(audio_metadata, dict) or not isinstance(provider_metadata, dict):
         raise PhonemeAlignerError("Provider audio and provider metadata must be JSON objects.")
     audio_metadata["path"] = str(audio)
+    measured = extract_content(audio)
+    if measured.get("parse_status") == "metadata_extracted" and isinstance(measured.get("duration_seconds"), (int, float)):
+        measured_duration = float(measured["duration_seconds"])
+        supplied_duration = audio_metadata.get("duration_seconds")
+        if supplied_duration is not None:
+            if (isinstance(supplied_duration, bool) or not isinstance(supplied_duration, (int, float))
+                    or not math.isfinite(supplied_duration) or supplied_duration <= 0):
+                raise PhonemeAlignerError("Provider audio.duration_seconds must be a finite positive number.")
+            if abs(float(supplied_duration) - measured_duration) > max(0.05, 1.0 / 24.0):
+                raise PhonemeAlignerError(
+                    f"Provider alignment duration ({float(supplied_duration):.4f}s) does not match WAV duration ({measured_duration:.4f}s)."
+                )
+        audio_metadata["duration_seconds"] = measured_duration
     digest = hashlib.sha256()
     with audio.open("rb") as stream:
         for chunk in iter(lambda: stream.read(1024 * 1024), b""):
