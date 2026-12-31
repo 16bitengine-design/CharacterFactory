@@ -427,3 +427,95 @@ def test_create_rejects_lipsync_without_audio_file(tmp_path):
     }), encoding="utf-8")
     with pytest.raises(WorkflowError, match="audio is missing"):
         run_creation_workflow(tmp_path / "run", prompt="A singing mechanical moth", config_path=config)
+
+
+
+def test_create_cross_validates_reusable_motion_actions(tmp_path, monkeypatch):
+    import base64
+    from character_factory import hunyuan3d_provider, rig_builder, rig_export, blender_animation
+
+    source = tmp_path / "actor.png"
+    source.write_bytes(base64.b64decode(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/pXcAAAAASUVORK5CYII="
+    ))
+    rig_spec = tmp_path / "rig.json"
+    rig_spec.write_text(json.dumps({
+        "schema_version": "1.0", "character_id": "actor", "anatomy_type": "quadruped",
+        "bones": [
+            {"name": "root", "parent": None, "head": [0, 0, 0], "tail": [0, 0, 0.2], "deform": False},
+            {"name": "body", "parent": "root", "head": [0, 0, 0.2], "tail": [0, 0, 1]}
+        ]
+    }), encoding="utf-8")
+    clips = [
+        ("walk", "Walk", "locomotion", 25, 12),
+        ("gesture", "Gesture", "gesture", 20, 8),
+        ("expression", "Alert", "expression", 16, 6),
+        ("interaction", "Interact", "interaction", 32, 10)
+    ]
+    library = {
+        "schema_version": "1.0", "character_id": "actor",
+        "anatomy_families": ["quadruped"],
+        "clips": [
+            {"id": cid, "action_name": name, "category": category,
+             "frame_start": 1, "frame_end": end, "fps": 24, "keyframe_count": keys,
+             "loop": {"enabled": False}, "root_motion": {"enabled": False},
+             "anatomy_families": ["quadruped"]}
+            for cid, name, category, end, keys in clips
+        ],
+        "retarget_profiles": []
+    }
+    library_path = tmp_path / "motion.json"
+    library_path.write_text(json.dumps(library), encoding="utf-8")
+    config = tmp_path / "create.json"
+    config.write_text(json.dumps({
+        "schema_version": "1.0",
+        "reconstruction": {"model_id": "mock", "model_license": "test",
+                           "allow_unreviewed_reference": True},
+        "rigging": {"spec": "rig.json", "generate_weights": True},
+        "motion_library": {"manifest": "motion.json", "blender": "blender"}
+    }), encoding="utf-8")
+
+    def fake_reconstruct(image_path, output_dir, **kwargs):
+        output_dir.mkdir(parents=True)
+        model = output_dir / "mesh.glb"
+        model.write_bytes(b"glb")
+        manifest = output_dir / "manifest.json"
+        manifest.write_text("{}", encoding="utf-8")
+        return {"model": str(model), "manifest": str(manifest), "inspection": {}}
+
+    def fake_rig(spec_path, output_path, **kwargs):
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        output_path.write_bytes(b"blend")
+        output_path.with_suffix(".rig-report.json").write_text(json.dumps({
+            "status": "succeeded", "anatomy_type": "quadruped", "bone_count": 2
+        }), encoding="utf-8")
+        return 0
+
+    def fake_export(blend_file, output_glb, **kwargs):
+        Path(output_glb).parent.mkdir(parents=True, exist_ok=True)
+        Path(output_glb).write_bytes(b"rigged-glb")
+        report = Path(output_glb).with_suffix(".export-report.json")
+        report.write_text("{}", encoding="utf-8")
+        return {"glb": str(output_glb), "report": str(report), "inspection": {},
+                "status": "structural_skin_export_passed_needs_deformation_review"}
+
+    def fake_animation(blend_file, report_path, blender="blender"):
+        report_path.parent.mkdir(parents=True, exist_ok=True)
+        report_path.write_text("{}", encoding="utf-8")
+        return {"status": "passed", "action_count": len(clips), "actions": [
+            {"name": name, "frame_start": 1.0, "frame_end": float(end),
+             "fcurve_count": 3, "keyframe_count": keys,
+             "evaluation": {"status": "not_evaluated_no_active_owner", "owner_count": 0,
+                            "max_transform_delta": None, "moving_channels": []}}
+            for _, name, _, end, keys in clips
+        ]}
+
+    monkeypatch.setattr(hunyuan3d_provider, "reconstruct_image_to_3d", fake_reconstruct)
+    monkeypatch.setattr(rig_builder, "run_rig_build", fake_rig)
+    monkeypatch.setattr(rig_export, "run_rigged_glb_export", fake_export)
+    monkeypatch.setattr(blender_animation, "run_animation_validation", fake_animation)
+    result = run_creation_workflow(tmp_path / "run", input_path=source, config_path=config)
+    stages = {item["stage"]: item for item in result["stages"]}
+    assert stages["reusable_motion_library"]["status"] == "completed"
+    assert stages["reusable_motion_library"]["runtime_verified_clip_count"] == 4
+    assert result["artifacts"]["motion_action_validation"].endswith("blender-action-validation.json")
