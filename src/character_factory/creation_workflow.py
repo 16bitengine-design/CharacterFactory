@@ -80,16 +80,23 @@ def run_creation_workflow(
     identity = character_id.strip() if character_id else ""
     identity_conflict = False
     reconstruction_image: Path | None = None
-    reference_approved = bool(reconstruction_config.get("reference_approved", False)) if isinstance(reconstruction_config, dict) else False
     reconstruction_config = config.get("reconstruction")
+    reference_approved = bool(reconstruction_config.get("reference_approved", False)) if isinstance(reconstruction_config, dict) else False
     if reconstruction_config is not None:
         if not isinstance(reconstruction_config, dict):
             raise WorkflowError("config.reconstruction must be an object.")
         for key in ("model_id", "model_license"):
             if not isinstance(reconstruction_config.get(key), str) or not reconstruction_config[key].strip():
                 raise WorkflowError(f"config.reconstruction requires non-empty {key}.")
-        if reconstruction_config.get("timeout_seconds", 1800) <= 0:
-            raise WorkflowError("config.reconstruction.timeout_seconds must be positive.")
+        timeout_value = reconstruction_config.get("timeout_seconds", 1800)
+        if isinstance(timeout_value, bool) or not isinstance(timeout_value, (int, float)) or timeout_value <= 0:
+            raise WorkflowError("config.reconstruction.timeout_seconds must be a positive number.")
+        for key in ("reference_approved", "allow_unreviewed_reference", "texture"):
+            if key in reconstruction_config and not isinstance(reconstruction_config[key], bool):
+                raise WorkflowError(f"config.reconstruction.{key} must be a boolean.")
+        seed_value = reconstruction_config.get("seed", 1234)
+        if isinstance(seed_value, bool) or not isinstance(seed_value, int):
+            raise WorkflowError("config.reconstruction.seed must be an integer.")
 
     if prompt is not None:
         preview = build_prompt_preview(prompt, identity or None)
