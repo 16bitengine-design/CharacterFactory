@@ -50,7 +50,7 @@ This runner proves only that a Bloodshot project verifies and renders. It does n
 
 The current Bloodshot source documents two different capabilities that must not be conflated:
 
-- `Geometry3D.glb(bytes)` loads local mesh/material geometry; `glb_scene(...)` and `gltf_scene(...)` expose scene-import helpers. This establishes a geometry/scene import path, not proof that an arbitrary Blender skinned actor's animation, morph targets, or facial controls are retained.
+- `Geometry3D.glb(bytes)` loads a local mesh library and `glb_scene(...)` places static scene geometry/materials. The current importer only declares POSITION, NORMAL, TEXCOORD_0, COLOR_0 and _GENERATED vertex attributes; it does not consume JOINTS_0/WEIGHTS_0. More decisively, `glb_scene`'s node-transform path explicitly errors when a node has a `skin`. Therefore the current generic scene importer cannot load a normally skinned Blender actor. It also does not establish animation-clip or morph-target playback.
 - Bloodshot's `performance mocap` path produces `capture.glb` with a 21-joint skin and a separate `capture.motion` stream using 22 named joints. Its optional custom-mannequin path accepts a skinned Mixamo T-pose FBX, ignores that FBX's animation and textures, fits the surface/weights to Bloodshot's capture skeleton, and applies a matte finish. It is therefore a retargeted mesh workflow, not a lossless Blender actor importer.
 
 Consequently, CharacterFactory must currently treat Blender-to-Bloodshot actor transfer as **unproven**. Do not mark a Blender actor as Bloodshot-ready merely because its GLB mesh renders. Do not promise preservation of custom skeletons, animation clips, materials, or visemes through the mannequin path.
