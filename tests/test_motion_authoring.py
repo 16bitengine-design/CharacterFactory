@@ -53,6 +53,7 @@ def test_rejects_non_increasing_frames():
 def test_rejects_loop_with_mismatched_endpoint_pose():
     data = _manifest()
     data["clips"][0]["loop"] = True
+    data["clips"][0]["frames"][-1]["bones"]["ear.L"]["rotation_euler"] = [0, 0, 0.2]
     with pytest.raises(MotionAuthoringError, match="loop endpoint values differ"):
         validate_motion_authoring(data)
 
