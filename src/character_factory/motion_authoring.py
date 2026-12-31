@@ -144,10 +144,21 @@ def run_motion_authoring(blend_file: str | Path, manifest_path: str | Path,
         result = json.loads(report.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         raise MotionAuthoringError(f"Cannot read Blender motion authoring report: {exc}") from exc
-    if result.get("status") != "passed" or result.get("character_id") != contract["character_id"]:
-        raise MotionAuthoringError("Blender motion authoring report failed or has a different character identity.")
-    if result.get("created_action_count") != contract["clip_count"]:
+    if (result.get("status") != "passed" or result.get("character_id") != contract["character_id"]
+            or result.get("anatomy_type") != contract["anatomy_type"]):
+        raise MotionAuthoringError("Blender motion authoring report failed or has a different character identity/anatomy family.")
+    actions = result.get("actions")
+    if result.get("created_action_count") != contract["clip_count"] or not isinstance(actions, list) or len(actions) != contract["clip_count"]:
         raise MotionAuthoringError("Blender did not create every declared motion action.")
+    by_name = {item.get("action_name"): item for item in actions if isinstance(item, dict)}
+    for clip in contract["clips"]:
+        action = by_name.get(clip["action_name"])
+        if action is None:
+            raise MotionAuthoringError(f"Blender report is missing action {clip['action_name']!r}.")
+        if (action.get("fcurve_count", 0) < 1 or action.get("keyframe_count", 0) < 2
+                or not math.isclose(float(action.get("frame_start", -1)), clip["frame_start"], abs_tol=1e-3)
+                or not math.isclose(float(action.get("frame_end", -1)), clip["frame_end"], abs_tol=1e-3)):
+            raise MotionAuthoringError(f"Blender action {clip['action_name']} failed curve/keyframe/frame-range checks.")
     return {"status": "passed", "blend_file": str(output), "report": str(report),
             "character_id": contract["character_id"], "clip_count": contract["clip_count"],
-            "actions": result["actions"], "limitations": contract["limitations"]}
+            "actions": actions, "limitations": contract["limitations"]}
