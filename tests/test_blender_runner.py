@@ -51,3 +51,31 @@ def test_rig_builder_keeps_weight_generation_off_by_default(tmp_path: Path):
         tmp_path / "actor.blend",
     )
     assert "--generate-weights" not in command
+
+
+def test_rig_builder_passes_reconstruction_glb_to_blender(tmp_path: Path):
+    from character_factory.rig_builder import build_rig_command
+
+    executable = tmp_path / "blender"
+    executable.write_text("", encoding="utf-8")
+    glb = tmp_path / "reconstructed.glb"
+    glb.write_bytes(b"glTF")
+    command = build_rig_command(
+        str(executable), tmp_path / "build_rig.py", tmp_path / "rig.json",
+        tmp_path / "actor.blend", input_glb=glb,
+    )
+    assert command[command.index("--input-glb") + 1] == str(glb.resolve())
+
+
+def test_rig_builder_passes_existing_blend_scene_to_blender(tmp_path: Path):
+    from character_factory.rig_builder import build_rig_command
+
+    executable = tmp_path / "blender"
+    executable.write_text("", encoding="utf-8")
+    scene = tmp_path / "scene.blend"
+    scene.write_bytes(b"BLENDER")
+    command = build_rig_command(
+        str(executable), tmp_path / "build_rig.py", tmp_path / "rig.json",
+        tmp_path / "actor.blend", input_blend=scene,
+    )
+    assert command[command.index("--input-blend") + 1] == str(scene.resolve())
