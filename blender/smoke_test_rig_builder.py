@@ -253,6 +253,36 @@ def run(output_path: Path):
         "foot_contact": owner_evidence["foot_contact"],
     }
 
+    # Exercise CharacterFactory's real reusable-motion authoring script in Blender.
+    motion_script = Path(__file__).with_name("author_motion_library.py")
+    motion_spec = importlib.util.spec_from_file_location("character_factory_author_motion", motion_script)
+    motion_module = importlib.util.module_from_spec(motion_spec)
+    motion_spec.loader.exec_module(motion_module)
+    motion_manifest = {
+        "schema_version": "1.0", "character_id": "blender-runtime-smoke-test",
+        "anatomy_type": "biped",
+        "clips": [{
+            "id": "runtime-head-turn", "action_name": "CF_RuntimeHeadTurn",
+            "category": "gesture", "loop": False,
+            "frames": [
+                {"frame": 1, "bones": {"head": {"rotation_euler": [0.0, 0.0, 0.0]}}},
+                {"frame": 8, "bones": {"head": {"rotation_euler": [0.0, 0.0, 0.3]}}},
+                {"frame": 16, "bones": {"head": {"rotation_euler": [0.0, 0.0, 0.0]}}},
+            ],
+        }],
+    }
+    motion_blend_path = output_path.with_suffix(".motion-authoring.blend")
+    motion_report_path = output_path.with_suffix(".motion-authoring.json")
+    motion_authoring_report = motion_module.author_motion(
+        motion_manifest, motion_blend_path, motion_report_path)
+    if motion_authoring_report.get("status") != "passed" or motion_authoring_report.get("created_action_count") != 1:
+        raise AssertionError("Blender did not create the declared reusable motion action.")
+    motion_action = bpy.data.actions.get("CF_RuntimeHeadTurn")
+    if motion_action is None or not motion_module.action_curves(motion_action):
+        raise AssertionError("Reusable motion action has no stored Blender F-curves.")
+    if motion_authoring_report["actions"][0]["keyframe_count"] < 6:
+        raise AssertionError("Reusable motion action has insufficient transform keyframes.")
+
     # Compile supplied phoneme timing and apply it as native Blender actions.
     from character_factory.lipsync import compile_lipsync_timeline
     dialogue_audio_path = output_path.with_suffix(".dialogue.wav")
@@ -377,6 +407,7 @@ def run(output_path: Path):
             "facial_controls_restore_neutral_state": True,
             "facial_custom_property_controls_drive_geometry": True,
             "phoneme_timeline_creates_blender_actions": True,
+            "explicit_anatomy_specific_motion_actions_created": True,
             "applied_lipsync_action_animates_facial_geometry": True,
             "dialogue_audio_attached_to_blender_timeline": True,
             "dialogue_audio_hash_mismatch_is_rejected": True,
@@ -396,6 +427,7 @@ def run(output_path: Path):
         "action_pose_metrics": action_pose_metrics,
         "facial_validation": facial_report,
         "lipsync_application": lipsync_report,
+        "motion_authoring": motion_authoring_report,
         "lipsync_geometry_displacement": lipsync_displacement,
         "mesh_parts": part_report,
         "glb_roundtrip_file": str(glb_path),
