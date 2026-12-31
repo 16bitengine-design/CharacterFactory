@@ -22,15 +22,18 @@ def make_glb(tmp_path, document):
 def test_inspects_actor_features(tmp_path):
     path = make_glb(tmp_path, {
         "asset": {"version": "2.0"},
-        "nodes": [{"name": "Root"}, {"name": "Pelvis"}],
-        "meshes": [{"primitives": [{"targets": [{}, {}]}]}],
+        "nodes": [{"name": "Root"}, {"name": "Pelvis", "mesh": 0, "skin": 0}],
+        "meshes": [{"primitives": [{"attributes": {"POSITION": 0, "JOINTS_0": 1, "WEIGHTS_0": 2}, "targets": [{}, {}]}]}],
         "materials": [{"name": "Paint"}],
         "skins": [{"joints": [0, 1]}],
-        "animations": [{"samplers": [], "channels": []}],
+        "animations": [{"samplers": [{"input": 0, "output": 1}], "channels": [{"sampler": 0, "target": {"node": 1, "path": "translation"}}]}],
     })
     report = inspect_glb(path)
     assert report["valid_glb2_container"]
     assert report["features"]["skin_joints_total"] == 2
+    assert report["features"]["skinned_nodes"] == 1
+    assert report["features"]["weighted_mesh_primitives"] == 1
+    assert report["features"]["animation_channels"] == 1
     assert report["features"]["morph_targets_total"] == 2
     assert report["node_names"] == ["Root", "Pelvis"]
     assert check_requirements(
@@ -46,7 +49,9 @@ def test_reports_missing_actor_features(tmp_path):
         require_morph_targets=True, require_materials=True,
     ) == [
         "No skin/skeleton found.",
-        "No animation clips found.",
+        "No mesh node references a skin.",
+        "No mesh primitive contains both JOINTS_0 and WEIGHTS_0.",
+        "No animation clip with channels found.",
         "No morph targets found.",
         "No materials found.",
     ]
