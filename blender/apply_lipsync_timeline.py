@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import math
 import hashlib
+import wave
 import sys
 import traceback
 from pathlib import Path
