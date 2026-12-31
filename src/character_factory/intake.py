@@ -45,9 +45,9 @@ def _kind(path: Path) -> str:
 def _safe_member(name: str) -> Path:
     # ZIP names use POSIX separators even on Windows.
     pure = PurePosixPath(name)
-    if "\\\\" in name or pure.is_absolute() or not pure.parts or any(p in ("..", "") for p in pure.parts):
+    if "\\" in name or pure.is_absolute() or not pure.parts or any(p in ("..", "") for p in pure.parts):
         raise IntakeError(f"Unsafe archive path: {name!r}")
-    if ":" in pure.parts[0] or name.startswith(("/", "\\\\")):
+    if ":" in pure.parts[0] or name.startswith(("/", "\\")):
         raise IntakeError(f"Unsafe archive path: {name!r}")
     return Path(*pure.parts)
 
@@ -106,13 +106,23 @@ def _text_preview(path: Path) -> dict[str, Any]:
             result["reason"] = str(exc)
     return result
 
+def _sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
 def intake(source: str | Path, workspace: str | Path) -> dict[str, Any]:
     """Copy and catalogue files from a file, directory, or ZIP into workspace.
 
     ZIPs are expanded safely. Other archive/document/model formats are preserved
     intact for registered format-specific adapters; unknown extensions are valid.
     """
-    source = Path(source).expanduser().resolve()
+    source_input = Path(source).expanduser()
+    if source_input.is_symlink():
+        raise IntakeError("Symbolic-link input sources are not accepted.")
+    source = source_input.resolve()
     workspace = Path(workspace).expanduser().resolve()
     if not source.exists():
         raise IntakeError(f"Input does not exist: {source}")
@@ -129,7 +139,7 @@ def intake(source: str | Path, workspace: str | Path) -> dict[str, Any]:
         raise IntakeError(f"Input contains more than {MAX_FILES} files.")
     budget = {"files": 0, "bytes": 0}
     records: list[dict[str, Any]] = []
-    queue: list[tuple[Path, str]] = []
+    queue: list[tuple[Path, str, int]] = []
     for index, item in enumerate(sources):
         if item.stat().st_size > MAX_SINGLE_FILE_BYTES:
             raise IntakeError(f"Input file exceeds 512 MiB: {item.name}")
@@ -141,17 +151,17 @@ def intake(source: str | Path, workspace: str | Path) -> dict[str, Any]:
         budget["bytes"] += target.stat().st_size
         if budget["files"] > MAX_FILES or budget["bytes"] > MAX_TOTAL_BYTES:
             raise IntakeError("Input exceeds configured file-count or 2 GiB size limit.")
-        queue.append((target, str(rel)))
+        queue.append((target, str(rel), 0))
     index = 0
     while index < len(queue):
-        path, relative = queue[index]
+        path, relative, archive_depth = queue[index]
         index += 1
-        if path.suffix.lower() == ".zip":
+        if path.suffix.lower() == ".zip" and archive_depth == 0:
             folder = extracted_root / f"{index:04d}_{path.stem}"
             folder.mkdir(parents=True, exist_ok=True)
             members = _extract_zip(path, folder, budget)
             for member in members:
-                queue.append((member, f"{relative}!/{member.relative_to(folder).as_posix()}"))
+                queue.append((member, f"{relative}!/{member.relative_to(folder).as_posix()}", archive_depth + 1))
         kind = _kind(path)
         info: dict[str, Any] = {
             "path": str(path.relative_to(workspace)).replace("\\", "/"),
@@ -160,7 +170,7 @@ def intake(source: str | Path, workspace: str | Path) -> dict[str, Any]:
             "kind": kind,
             "mime_type": mimetypes.guess_type(path.name)[0] or "application/octet-stream",
             "size_bytes": path.stat().st_size,
-            "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+            "sha256": _sha256_file(path),
             "parse_status": "preserved_for_adapter",
         }
         if kind == "text":
