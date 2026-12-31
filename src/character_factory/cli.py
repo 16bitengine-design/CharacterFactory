@@ -50,6 +50,13 @@ def main(argv: list[str] | None = None) -> int:
     rig.add_argument("--mesh-name", default="", help="Optional existing mesh object to attach (weights are not generated)")
     rig.add_argument("--armature-name", default="CharacterFactory_Rig")
 
+    inspect = commands.add_parser("inspect-glb", help="inspect actor features in a binary glTF file")
+    inspect.add_argument("glb", type=Path)
+    inspect.add_argument("--require-skin", action="store_true")
+    inspect.add_argument("--require-animation", action="store_true")
+    inspect.add_argument("--require-morph-targets", action="store_true")
+    inspect.add_argument("--require-materials", action="store_true")
+
     bloodshot = commands.add_parser("bloodshot-render", help="verify and render a Bloodshot film project")
     bloodshot.add_argument("--checkout", type=Path, required=True, help="Bloodshot source checkout")
     bloodshot.add_argument("--film", required=True, help="Bloodshot film/project name, e.g. copper_relay")
@@ -57,6 +64,23 @@ def main(argv: list[str] | None = None) -> int:
     bloodshot.add_argument("--launcher", default=None, help="Optional path to scripts/bloodshot or scripts/bloodshot.cmd")
 
     args = parser.parse_args(argv)
+    if args.command == "inspect-glb":
+        try:
+            from character_factory.glb_inspector import inspect_glb, check_requirements
+            report = inspect_glb(args.glb)
+            missing = check_requirements(
+                report,
+                require_skin=args.require_skin,
+                require_animation=args.require_animation,
+                require_morph_targets=args.require_morph_targets,
+                require_materials=args.require_materials,
+            )
+            report["requirement_failures"] = missing
+            print(json.dumps(report, indent=2))
+            return 1 if missing else 0
+        except (OSError, ValueError) as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 2
     if args.command == "bloodshot-render":
         try:
             from character_factory.bloodshot_runner import run_project
