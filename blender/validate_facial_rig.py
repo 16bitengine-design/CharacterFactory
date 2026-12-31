@@ -31,7 +31,7 @@ def _control_target(control):
     kind, target = control["target_type"], control["target"]
     if kind == "bone":
         object_name = control.get("object")
-        armatures = [bpy.data.objects[object_name]] if object_name in bpy.data.objects else (
+        armatures = [bpy.data.objects[object_name]] if isinstance(object_name, str) and object_name in bpy.data.objects else (
             [obj for obj in bpy.data.objects if obj.type == "ARMATURE"])
         if not armatures:
             raise ValueError("No armature found for facial bone control: " + target)
@@ -147,10 +147,13 @@ def validate(manifest_path: Path, report_path: Path):
                 for cid, value in pose.items():
                     _set_control(bindings[cid], bindings_control := next(c for c in controls if c["id"] == cid), value)
                 displacement, per_mesh = _measure(neutral, meshes)
-                passed = displacement > float(manifest.get("runtime_tolerance", 1e-5))
+                neutral_equivalent = all(math.isclose(float(value), float(next(c for c in controls if c["id"] == cid).get("neutral", 0.0)), abs_tol=1e-9) for cid, value in pose.items())
+                changed = displacement > float(manifest.get("runtime_tolerance", 1e-5))
+                passed = changed or neutral_equivalent
                 pose_report.append({"group": group_name, "id": pose_id,
                                     "max_vertex_displacement": displacement,
-                                    "mesh_displacements": per_mesh, "geometry_changed": passed})
+                                    "mesh_displacements": per_mesh, "geometry_changed": changed,
+                                    "neutral_equivalent": neutral_equivalent})
                 if not passed:
                     errors.append("pose_does_not_deform_geometry:" + group_name + ":" + str(pose_id))
     finally:
