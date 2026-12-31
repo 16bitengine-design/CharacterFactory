@@ -14,6 +14,7 @@ def test_prompt_workflow_writes_integrated_report(tmp_path):
     assert result["capability_policy"]["actor_ready"] is False
     stages = {item["stage"]: item for item in result["stages"]}
     assert stages["audio_phoneme_alignment"]["status"] == "blocked"
+    assert stages["reusable_actor_package"]["status"] == "blocked"
     assert stages["viseme_timeline_compilation"]["status"] == "blocked"
     assert stages["blender_lipsync_action_generation"]["status"] == "blocked"
     assert (tmp_path / "run" / "design-brief.json").is_file()
@@ -519,3 +520,36 @@ def test_create_cross_validates_reusable_motion_actions(tmp_path, monkeypatch):
     assert stages["reusable_motion_library"]["status"] == "completed"
     assert stages["reusable_motion_library"]["runtime_verified_clip_count"] == 4
     assert result["artifacts"]["motion_action_validation"].endswith("blender-action-validation.json")
+
+
+
+def test_package_config_requires_existing_manifest_and_acceptance_report(tmp_path):
+    config = tmp_path / "create.json"
+    config.write_text(json.dumps({
+        "schema_version": "1.0",
+        "package": {
+            "character_manifest": "missing-character.json",
+            "validation_report": "missing-acceptance.json",
+            "output": "actor.zip"
+        }
+    }), encoding="utf-8")
+    with pytest.raises(WorkflowError, match="character_manifest file does not exist"):
+        run_creation_workflow(tmp_path / "run", prompt="A mechanical hummingbird", config_path=config)
+
+
+def test_package_output_cannot_overwrite_acceptance_inputs(tmp_path):
+    manifest = tmp_path / "character.json"
+    report = tmp_path / "acceptance.json"
+    manifest.write_text("{}", encoding="utf-8")
+    report.write_text("{}", encoding="utf-8")
+    config = tmp_path / "create.json"
+    config.write_text(json.dumps({
+        "schema_version": "1.0",
+        "package": {
+            "character_manifest": "character.json",
+            "validation_report": "acceptance.json",
+            "output": "character.json"
+        }
+    }), encoding="utf-8")
+    with pytest.raises(WorkflowError, match="must not overwrite"):
+        run_creation_workflow(tmp_path / "run", prompt="A mechanical hummingbird", config_path=config)
