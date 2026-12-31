@@ -78,6 +78,16 @@ def main(argv: list[str] | None = None) -> int:
     turnaround.add_argument("--output-dir", type=Path, default=Path("build/character-turnaround"))
     turnaround.add_argument("--server-url", help="ComfyUI server URL")
 
+    reconstruct = commands.add_parser("reconstruct-3d", help="reconstruct a static 3D mesh from an approved character image")
+    reconstruct.add_argument("image", type=Path, help="Approved character concept/reference image")
+    reconstruct.add_argument("--output-dir", type=Path, default=Path("build/reconstruction"))
+    reconstruct.add_argument("--server-url", help="Hunyuan3D-compatible API URL")
+    reconstruct.add_argument("--model-id", required=True, help="Exact model/checkpoint identifier")
+    reconstruct.add_argument("--model-license", required=True, help="License name or URL for provenance; usage still requires review")
+    reconstruct.add_argument("--no-texture", action="store_true")
+    reconstruct.add_argument("--seed", type=int, default=1234)
+    reconstruct.add_argument("--timeout", type=float, default=1800)
+
     semantic = commands.add_parser("analyze-semantics", help="run an installed semantic vision provider on a reference brief")
     semantic.add_argument("brief", type=Path)
     semantic.add_argument("--provider", required=True, help="Installed provider entry-point name")
@@ -159,6 +169,19 @@ def main(argv: list[str] | None = None) -> int:
             prompt_text = args.prompt_file.read_text(encoding="utf-8") if args.prompt_file else args.prompt
             result = generate_turnaround(prompt_text, args.reference_image, args.workflow, args.output_dir,
                                          args.prompt_node, args.image_node, args.negative_prompt_node, args.server_url)
+            print(json.dumps(result, indent=2, ensure_ascii=False))
+            return 0
+        except (OSError, ValueError, RuntimeError) as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 2
+    if args.command == "reconstruct-3d":
+        try:
+            from character_factory.hunyuan3d_provider import reconstruct_image_to_3d
+            result = reconstruct_image_to_3d(
+                args.image, args.output_dir, server_url=args.server_url,
+                model_id=args.model_id, model_license=args.model_license,
+                texture=not args.no_texture, seed=args.seed, timeout=args.timeout,
+            )
             print(json.dumps(result, indent=2, ensure_ascii=False))
             return 0
         except (OSError, ValueError, RuntimeError) as exc:
