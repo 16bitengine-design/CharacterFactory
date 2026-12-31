@@ -109,7 +109,6 @@ def parse_phone_tier(textgrid: str, tier_name: str = "phones") -> list[dict[str,
                 "symbol": symbol.upper(),
                 "start_seconds": float(start.group(1)),
                 "end_seconds": float(end.group(1)),
-                "confidence": 1.0,
             })
         return cues
     raise ValueError(f"TextGrid does not contain an interval tier named '{tier_name}'.")
