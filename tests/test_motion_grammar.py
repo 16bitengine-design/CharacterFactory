@@ -84,3 +84,28 @@ def test_scale_role_defaults_to_identity_neutral():
                         "samples": 3}]
     generated = synthesize_motion_manifest(data)
     assert generated["clips"][0]["frames"][0]["bones"]["gear"]["scale"] == [1.0, 1.0, 1.0]
+
+
+
+def test_quadruped_examples_share_matching_generated_action_contracts():
+    import json
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    grammar = json.loads((root / "examples/motion-grammar-quadruped.json").read_text(encoding="utf-8"))
+    library = json.loads((root / "examples/motion-library-example.json").read_text(encoding="utf-8"))
+    generated = synthesize_motion_manifest(grammar)
+    declared = {clip["action_name"]: clip for clip in library["clips"]}
+    for clip in generated["clips"]:
+        metadata = declared[clip["action_name"]]
+        assert metadata["category"] == clip["category"]
+        assert metadata["frame_start"] == clip["frames"][0]["frame"]
+        assert metadata["frame_end"] == clip["frames"][-1]["frame"]
+        assert metadata["loop"]["enabled"] == clip["loop"]
+        unique_bone_channels = {
+            (bone_name, channel)
+            for frame in clip["frames"]
+            for bone_name, channels in frame["bones"].items()
+            for channel in channels
+        }
+        expected_keyframes = len(clip["frames"]) * 3 * len(unique_bone_channels)
+        assert metadata["keyframe_count"] == expected_keyframes
