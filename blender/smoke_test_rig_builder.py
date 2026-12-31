@@ -196,8 +196,7 @@ def run(output_path: Path):
     }
     facial_manifest_path = output_path.with_suffix(".facial-manifest.json")
     facial_report_path = output_path.with_suffix(".facial-validation.json")
-    facial_manifest_path.write_text(json.dumps(facial_manifest, indent=2) + "
-", encoding="utf-8")
+    facial_manifest_path.write_text(json.dumps(facial_manifest, indent=2) + "\n", encoding="utf-8")
     facial_script = Path(__file__).with_name("validate_facial_rig.py")
     facial_spec = importlib.util.spec_from_file_location("character_factory_validate_facial_rig", facial_script)
     facial_module = importlib.util.module_from_spec(facial_spec)
