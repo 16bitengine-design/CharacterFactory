@@ -56,6 +56,7 @@ def main(argv: list[str] | None = None) -> int:
     inspect.add_argument("--require-animation", action="store_true")
     inspect.add_argument("--require-morph-targets", action="store_true")
     inspect.add_argument("--require-materials", action="store_true")
+    inspect.add_argument("--require-bloodshot-static-scene", action="store_true", help="fail if the GLB contains skinning, animation or morph targets unsupported by Bloodshot's generic scene importer")
 
     bloodshot = commands.add_parser("bloodshot-render", help="verify and render a Bloodshot film project")
     bloodshot.add_argument("--checkout", type=Path, required=True, help="Bloodshot source checkout")
@@ -74,6 +75,7 @@ def main(argv: list[str] | None = None) -> int:
                 require_animation=args.require_animation,
                 require_morph_targets=args.require_morph_targets,
                 require_materials=args.require_materials,
+                require_bloodshot_static_scene=args.require_bloodshot_static_scene,
             )
             report["requirement_failures"] = missing
             print(json.dumps(report, indent=2))
