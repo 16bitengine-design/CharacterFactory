@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "Modular pipeline for reusable, animation-ready 3D digital characters"
 readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "MIT" }
+license = "MIT"
 dependencies = []
 
 [project.optional-dependencies]
