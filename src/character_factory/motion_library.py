@@ -129,3 +129,64 @@ def validate_motion_library_file(path: str | Path, character_id: str | None = No
     except (OSError, json.JSONDecodeError) as exc:
         raise MotionLibraryError(f"Cannot read motion library JSON: {exc}") from exc
     return validate_motion_library(data, character_id)
+
+
+def validate_motion_library_against_animation_report(
+    library: Any, animation_report: Any, character_id: str | None = None,
+) -> dict[str, Any]:
+    """Require every declared reusable clip to exist in a real Blender action report."""
+    contract = validate_motion_library(library, character_id)
+    if not isinstance(animation_report, dict) or animation_report.get("schema_version") != "1.0":
+        raise MotionLibraryError("Blender animation report must use schema_version 1.0.")
+    if animation_report.get("status") != "passed":
+        raise MotionLibraryError("Blender animation report did not pass.")
+    actions = animation_report.get("actions")
+    if not isinstance(actions, list):
+        raise MotionLibraryError("Blender animation report must contain an actions array.")
+    by_name: dict[str, dict[str, Any]] = {}
+    for action in actions:
+        if not isinstance(action, dict) or not isinstance(action.get("name"), str):
+            raise MotionLibraryError("Blender animation report contains a malformed action.")
+        if action["name"] in by_name:
+            raise MotionLibraryError("Blender animation report contains duplicate action names.")
+        by_name[action["name"]] = action
+        if action.get("status") != "passed":
+            raise MotionLibraryError(f"Blender action {action['name']} did not pass curve validation.")
+    data_clips = library["clips"]
+    verified = []
+    for clip in data_clips:
+        action = by_name.get(clip["action_name"])
+        if action is None:
+            raise MotionLibraryError(f"Motion clip {clip['id']} references missing Blender action {clip['action_name']!r}.")
+        if action.get("fcurve_count", 0) < 1 or action.get("keyframe_count", 0) < clip["keyframe_count"]:
+            raise MotionLibraryError(f"Blender action {clip['action_name']} has fewer curves/keyframes than the motion manifest declares.")
+        for field in ("frame_start", "frame_end"):
+            actual = action.get(field)
+            if isinstance(actual, bool) or not isinstance(actual, (int, float)) or not math.isfinite(actual):
+                raise MotionLibraryError(f"Blender action {clip['action_name']} has no finite {field}.")
+            if not math.isclose(float(actual), float(clip[field]), rel_tol=0.0, abs_tol=1e-3):
+                raise MotionLibraryError(f"Blender action {clip['action_name']} {field} does not match the motion manifest.")
+        evaluation = action.get("evaluation")
+        if isinstance(evaluation, dict) and evaluation.get("owner_count", 0) > 0 and evaluation.get("status") != "passed":
+            raise MotionLibraryError(f"Assigned Blender action {clip['action_name']} failed sampled playback evaluation.")
+        if clip["loop"]["enabled"]:
+            owners = evaluation.get("owners", []) if isinstance(evaluation, dict) else []
+            loop_checks = [owner.get("loop_continuity", {}) for owner in owners if isinstance(owner, dict)]
+            if not loop_checks or not any(check.get("enabled") and check.get("status") == "passed" for check in loop_checks):
+                raise MotionLibraryError(f"Looping motion clip {clip['id']} lacks passed runtime endpoint continuity evidence.")
+        verified.append({"clip_id": clip["id"], "action_name": clip["action_name"],
+                         "frame_start": action["frame_start"], "frame_end": action["frame_end"],
+                         "keyframe_count": action["keyframe_count"],
+                         "runtime_owner_count": evaluation.get("owner_count", 0) if isinstance(evaluation, dict) else 0})
+    return {
+        "status": "passed",
+        "character_id": contract["character_id"],
+        "clip_count": len(verified),
+        "verified_clips": verified,
+        "animation_action_count": len(actions),
+        "limitations": [
+            "Action-curve and sampled playback checks do not establish artistic motion quality.",
+            "Unassigned reusable actions are structurally checked but are not evaluated as rendered performances.",
+            "Cross-anatomy retargeting still requires separate target-rig deformation and contact tests.",
+        ],
+    }
