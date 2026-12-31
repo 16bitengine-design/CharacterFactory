@@ -84,3 +84,8 @@ character-factory analyze-semantics design/reference-brief.json --provider PROVI
 ```
 
 The command rejects claims without valid source attribution, invalid confidence values, unknown evidence categories and references that do not exist. Results are written atomically to the brief. No vision provider is bundled or silently selected: without an installed provider, semantic analysis remains pending. Provider code is trusted executable code and should only be installed from sources you trust. This interface validates structure and provenance, not whether a model's visual interpretation is artistically correct.
+
+
+## Multi-view identity consistency gate
+
+Vision providers must classify every observation's `scope` as either `identity_invariant` (stable character properties such as species, eye count or core body plan) or `view_dependent` (what is visible from a particular camera angle, including occlusion and visible-side markings). CharacterFactory compares only identity-invariant observations. If different views produce conflicting values for the same invariant feature, the brief is marked `needs_review`, conflicts are attributed to their source references, and the CLI exits with status 1. View-dependent differences are not treated as contradictions. The reconstruction gate `assert_semantics_ready(brief)` refuses briefs with unresolved conflicts. This is a conservative evidence-consistency check, not a claim that the model has correctly recognised the character.
