@@ -127,3 +127,17 @@ character-factory generate-concept "A copper-plated fox automaton with turquoise
 Use `--negative-prompt-node` if the workflow has a separate negative text encoder. The optional server URL is `--server-url` or `CHARACTER_FACTORY_COMFYUI_URL` (default `http://127.0.0.1:8188`). The workflow must expose a SaveImage output. ComfyUI's API-format workflow and server routes are documented by the [official ComfyUI API examples](https://docs.comfy.org/development/comfyui-server/api-examples) and [server routes](https://docs.comfy.org/development/comfyui-server/comms_routes).
 
 The adapter creates one concept-generation job, not a guaranteed coherent multi-view sheet. Model quality, hardware requirements, custom-node dependencies, and license terms depend on the workflow and checkpoint selected by the operator. It does not generate 3D geometry or a rig.
+
+
+### Reference-conditioned turnaround views
+
+Once a concept image has been reviewed, `generate-turnaround` uploads that image to ComfyUI and injects it into a user-supplied image-to-image API workflow. It submits separate view prompts (front, left side, back and three-quarter by default) while reusing the same reference image. The workflow must expose a positive text encoder node with `inputs.text` and a LoadImage node with `inputs.image`, connected to an image-conditioned generation path.
+
+```bash
+character-factory generate-turnaround "A copper mechanical fox with turquoise eyes." \
+  --reference-image build/fox/01-concept.png \
+  --workflow image_to_image_api.json --prompt-node 6 --image-node 15 \
+  --output-dir build/fox-turnaround
+```
+
+The output includes each view image and `character-turnaround.json`. Reference conditioning encourages continuity but cannot guarantee exact identity across generated views. The view set must pass visual review before reconstruction; this command does not infer missing anatomy or create a 3D model.
