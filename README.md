@@ -178,7 +178,7 @@ Start a creation run with one prompt or an existing mixed-format input:
 character-factory create --prompt "A small clockwork marsh bird with translucent amber wings and a lantern-like chest" --output-dir build/marsh-bird
 ```
 
-The command writes a structured design brief and a `creation-workflow.json` report. For reference-file input it safely ingests the files, builds an image inventory and can run an installed semantic vision provider. The report records every blocked dependency rather than claiming that a concept image, 3D mesh, rig or reusable actor exists when those stages did not run. Configured ComfyUI/Hunyuan3D services and downstream rig/facial stages are not yet fully orchestrated by this command; run the stage adapters directly until that integration is completed.
+The command writes a structured design brief and a `creation-workflow.json` report. For reference-file input it safely ingests the files, builds an image inventory and can run an installed semantic vision provider. The report records every blocked dependency rather than claiming that a concept image, 3D mesh, rig or reusable actor exists when those stages did not run. Configured ComfyUI concept/turnaround, Hunyuan3D-compatible reconstruction and supplied anatomy-specific Blender rigging can now run from this command when their services, rig specifications and dependencies are configured. Facial controls, phoneme alignment, performance QA and final reusable actor packaging remain separate stages.
 
 ## Design principles
 
