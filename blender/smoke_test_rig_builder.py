@@ -200,7 +200,7 @@ def run(output_path: Path):
         "measurements": {
             "lower_bone_max_vertex_displacement": lower_motion,
             "upper_bone_max_vertex_displacement": upper_motion,
-            "eye_origin_displacement": eye_motion,
+            "eye_max_vertex_displacement": eye_motion,
             "body_vertex_count": body_vertex_count,
             "weighted_vertex_count": weighted_vertex_count,
             "bone_weight_totals": bone_weight_totals,
