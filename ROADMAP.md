@@ -68,7 +68,7 @@
 - [x] Validate supplied phoneme timestamps and compile anatomy-specific viseme control timelines with configurable linear coarticulation transitions that respect silence gaps.
 - [x] Apply compiled viseme timelines as native Blender armature/shape-key/custom-property actions with action-curve evidence and non-destructive output handling.
 - [x] Attach the supplied dialogue audio to Blender VSE and verify decoded audio duration against the alignment timeline.
-- [ ] Integrate and verify at least one real open-source speech/forced-alignment provider, including model licensing and compute requirements.
+- [x] Add a local Montreal Forced Aligner adapter that consumes an explicit transcript, dictionary and acoustic model and parses phone-level TextGrid intervals; actual model/runtime evaluation and per-model license review remain deployment checks.\n- [ ] Run and verify MFA against a real recording/model bundle and assess phone-boundary quality across supported languages and anatomy families.
 - [ ] Verify audio playback synchronization, coarticulation, dialogue timing and rendered lip-sync quality across anatomy families.
 
 ## Single-prompt user experience
