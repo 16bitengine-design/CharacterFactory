@@ -17,7 +17,7 @@ A character is **not complete** just because a mesh and armature exist. Completi
 
 ## Current status
 
-The initial foundation contains the project contract, character-package schema, CLI validation, example manifest, and tests. AI generation, reconstruction, rigging, speech, and export engines will be integrated and verified in stages. This scaffold does not pretend to generate production-quality 3D assets before those engines exist.
+The foundation includes manifest validation, provider-neutral engine contracts, anatomy profiles, and a Blender scene validation/export bridge. The Blender bridge packages an already-authored and rigged scene; it does not yet reconstruct a character from a flat image or auto-rig arbitrary anatomy. AI generation, reconstruction, automatic rigging, and audio-driven lip-sync remain future integrations.
 
 ## Quick start
 
@@ -52,10 +52,10 @@ pytest
 ## Documentation
 
 - [Architecture](docs/ARCHITECTURE.md)
-- [Character package contract](docs/CHARACTER_PACKAGE.md)
+- [Character package contract](docs/CHARACTER_PACKAGE.md)\n- [Blender workflow](docs/BLENDER_WORKFLOW.md)
 - [Roadmap](ROADMAP.md)
 - [Contributing](CONTRIBUTING.md)
 
-## Important limitations
+## Blender integration\n\nThe current `blender-export` command validates configured mesh/armature links, required bones, required facial shape keys, and animation-data presence before exporting editable `.blend`, `.glb`, and `.fbx` files plus a JSON report. See [the Blender workflow](docs/BLENDER_WORKFLOW.md) for the export specification and exact requirements. Blender must be installed separately.\n\n## Important limitations
 
 Image-to-3D reconstruction quality, topology, anatomy detection, and auto-rigging depend on the selected models and compute. A single flat image cannot reliably reveal hidden anatomy; multiple consistent views are preferred. The pipeline must expose uncertainty and validation failures rather than label uncertain outputs production-ready.
