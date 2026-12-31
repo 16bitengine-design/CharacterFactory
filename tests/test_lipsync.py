@@ -106,3 +106,11 @@ def test_zero_blend_frames_disables_coarticulation():
     result = compile_lipsync_timeline(_alignment(), _rig(), fps=24, blend_frames=0)
     assert result["blend_frames"] == 0
     assert not any(frame["frame"] == result["cues"][1]["start_frame"] - 2 for frame in result["keyframes"])
+
+def test_coarticulation_does_not_blend_across_silence_gap():
+    result = compile_lipsync_timeline(_alignment(), _rig(), fps=24, blend_frames=20)
+    second_cue_start = result["cues"][1]["start_frame"]
+    first_pose_frame = result["cues"][1]["start_frame"] - 1
+    keyframes = {item["frame"]: item["pose"] for item in result["keyframes"]}
+    assert keyframes[result["cues"][1]["start_frame"]]["beak-open"] == 1
+    assert keyframes[first_pose_frame]["beak-open"] == 0
