@@ -67,6 +67,17 @@ def main(argv: list[str] | None = None) -> int:
     concept.add_argument("--server-url", help="ComfyUI base URL; defaults to CHARACTER_FACTORY_COMFYUI_URL or localhost:8188")
     concept.add_argument("--timeout", type=float, default=600)
 
+    turnaround = commands.add_parser("generate-turnaround", help="generate reference-conditioned front, side, back and detail views")
+    turnaround.add_argument("prompt", nargs="?", help="Original character description")
+    turnaround.add_argument("--prompt-file", type=Path, help="Read prompt from UTF-8 text file")
+    turnaround.add_argument("--reference-image", type=Path, required=True, help="Approved concept image used to preserve identity")
+    turnaround.add_argument("--workflow", type=Path, required=True, help="ComfyUI API workflow containing a LoadImage node")
+    turnaround.add_argument("--prompt-node", required=True, help="Positive text encoder node ID")
+    turnaround.add_argument("--image-node", required=True, help="LoadImage node ID")
+    turnaround.add_argument("--negative-prompt-node", help="Optional negative text encoder node ID")
+    turnaround.add_argument("--output-dir", type=Path, default=Path("build/character-turnaround"))
+    turnaround.add_argument("--server-url", help="ComfyUI server URL")
+
     semantic = commands.add_parser("analyze-semantics", help="run an installed semantic vision provider on a reference brief")
     semantic.add_argument("brief", type=Path)
     semantic.add_argument("--provider", required=True, help="Installed provider entry-point name")
@@ -135,6 +146,19 @@ def main(argv: list[str] | None = None) -> int:
             prompt_text = args.prompt_file.read_text(encoding="utf-8") if args.prompt_file else args.prompt
             result = generate_concept(prompt_text, args.workflow, args.output_dir, args.prompt_node,
                                       args.negative_prompt_node, args.server_url, args.timeout)
+            print(json.dumps(result, indent=2, ensure_ascii=False))
+            return 0
+        except (OSError, ValueError, RuntimeError) as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 2
+    if args.command == "generate-turnaround":
+        try:
+            from character_factory.comfyui_provider import generate_turnaround
+            if bool(args.prompt) == bool(args.prompt_file):
+                raise ValueError("Provide exactly one prompt: positional text OR --prompt-file.")
+            prompt_text = args.prompt_file.read_text(encoding="utf-8") if args.prompt_file else args.prompt
+            result = generate_turnaround(prompt_text, args.reference_image, args.workflow, args.output_dir,
+                                         args.prompt_node, args.image_node, args.negative_prompt_node, args.server_url)
             print(json.dumps(result, indent=2, ensure_ascii=False))
             return 0
         except (OSError, ValueError, RuntimeError) as exc:
