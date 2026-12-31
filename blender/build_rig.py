@@ -29,12 +29,13 @@ def parse_args():
                         help="Generate opt-in inverse-distance weights from nearest deform-bone segments")
     parser.add_argument("--max-influences", type=int, default=4)
     parser.add_argument("--falloff-power", type=float, default=2.0)
+    parser.add_argument("--allowed-bones", default="", help="Comma-separated deform bone allowlist for this mesh part")
     parser.add_argument("--max-distance", type=float, default=None,
                         help="Optional maximum mesh-local-to-rig-local distance; vertices outside remain unweighted")
     return parser.parse_args(argv)
 
 
-def generate_spatial_weights(mesh, rig, spec, max_influences=4, falloff_power=2.0, max_distance=None):
+def generate_spatial_weights(mesh, rig, spec, max_influences=4, falloff_power=2.0, max_distance=None, allowed_bones=None):
     """Assign normalized spatial weights; return a transparent quality report."""
     repo_src = Path(__file__).resolve().parents[1] / "src"
     if str(repo_src) not in sys.path:
@@ -54,13 +55,20 @@ def generate_spatial_weights(mesh, rig, spec, max_influences=4, falloff_power=2.
         raise ValueError("Cannot generate skinning: the armature has no deform bones.")
     if len(mesh.data.vertices) == 0:
         raise ValueError("Cannot generate skinning for a mesh with no vertices.")
+    eligible_names = {bone["name"] for bone in deform_bones if bone["deform"]}
+    if allowed_bones is not None:
+        unknown = set(allowed_bones) - eligible_names
+        if unknown:
+            raise ValueError("Unknown or non-deform allowed bone(s): " + ", ".join(sorted(unknown)))
+        if not allowed_bones:
+            raise ValueError("Bone allowlist cannot be empty.")
     # This is an explicit regeneration operation: remove old groups to avoid
     # accidentally retaining stale weights from a previous skeleton.
     for group in list(mesh.vertex_groups):
         mesh.vertex_groups.remove(group)
     groups = {
         bone["name"]: mesh.vertex_groups.new(name=bone["name"])
-        for bone in deform_bones if bone["deform"]
+        for bone in deform_bones if bone["deform"] and (allowed_bones is None or bone["name"] in allowed_bones)
     }
     rig_inverse = rig.matrix_world.inverted()
     weighted_vertices = 0
@@ -74,6 +82,7 @@ def generate_spatial_weights(mesh, rig, spec, max_influences=4, falloff_power=2.
             max_influences=max_influences,
             falloff_power=falloff_power,
             max_distance=max_distance,
+            allowed_bones=allowed_bones,
         )
         if not weights:
             unweighted_vertices += 1
@@ -94,6 +103,7 @@ def generate_spatial_weights(mesh, rig, spec, max_influences=4, falloff_power=2.
         "max_influences": max_influences,
         "falloff_power": falloff_power,
         "max_distance": max_distance,
+        "allowed_bones": sorted(allowed_bones) if allowed_bones is not None else None,
         "influence_count_histogram": influence_histogram,
         "quality_status": "heuristic_needs_visual_deformation_review",
     }
@@ -129,7 +139,7 @@ def import_mesh_source(input_glb=None, input_blend=None, mesh_name=""):
 
 
 def build(spec, armature_name, mesh_name="", generate_weights=False,
-          max_influences=4, falloff_power=2.0, max_distance=None):
+          max_influences=4, falloff_power=2.0, max_distance=None, allowed_bones=None):
     data = bpy.data.armatures.new(armature_name + "_Data")
     rig = bpy.data.objects.new(armature_name, data)
     bpy.context.collection.objects.link(rig)
@@ -167,7 +177,7 @@ def build(spec, armature_name, mesh_name="", generate_weights=False,
         modifier.object = rig
         if generate_weights:
             weight_report = generate_spatial_weights(
-                mesh, rig, spec, max_influences, falloff_power, max_distance
+                mesh, rig, spec, max_influences, falloff_power, max_distance, allowed_bones
             )
     elif generate_weights:
         raise ValueError("--generate-weights requires --mesh-name.")
@@ -186,6 +196,7 @@ def main():
     rig, mesh, weight_report = build(
         spec, args.armature_name, resolved_mesh_name, args.generate_weights,
         args.max_influences, args.falloff_power, args.max_distance,
+        [name.strip() for name in args.allowed_bones.split(",") if name.strip()] or None,
     )
     output_path.parent.mkdir(parents=True, exist_ok=True)
     bpy.ops.wm.save_as_mainfile(filepath=str(output_path))
