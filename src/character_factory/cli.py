@@ -104,7 +104,7 @@ def main(argv: list[str] | None = None) -> int:
             from character_factory.semantic_analysis import run_semantic_analysis
             result = run_semantic_analysis(args.brief, args.provider)
             print(json.dumps(result, indent=2, ensure_ascii=False))
-            return 0
+            return 1 if result["semantic_analysis"]["status"] == "needs_review" else 0
         except (OSError, ValueError, RuntimeError) as exc:
             print(f"ERROR: {exc}", file=sys.stderr)
             return 2
