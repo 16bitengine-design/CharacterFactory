@@ -27,6 +27,15 @@ def validate_alignment(data: Any, character_id: str | None = None) -> dict[str, 
     duration = audio.get("duration_seconds")
     if isinstance(duration, bool) or not isinstance(duration, (int, float)) or not math.isfinite(duration) or duration <= 0:
         raise LipSyncError("audio.duration_seconds must be a finite positive number.")
+    audio_path = audio.get("path")
+    if audio_path is not None and (not isinstance(audio_path, str) or not audio_path.strip()):
+        raise LipSyncError("audio.path must be a non-empty string when provided.")
+    audio_sha = audio.get("sha256")
+    if audio_sha is not None and (not isinstance(audio_sha, str) or len(audio_sha) != 64 or any(ch not in "0123456789abcdefABCDEF" for ch in audio_sha)):
+        raise LipSyncError("audio.sha256 must be a 64-character hexadecimal digest.")
+    audio_size = audio.get("size_bytes")
+    if audio_size is not None and (isinstance(audio_size, bool) or not isinstance(audio_size, int) or audio_size <= 0):
+        raise LipSyncError("audio.size_bytes must be a positive integer when provided.")
     phonemes = data.get("phonemes")
     if not isinstance(phonemes, list) or not phonemes:
         raise LipSyncError("phonemes must be a non-empty array.")
@@ -133,6 +142,7 @@ def compile_lipsync_files(alignment_path: str | Path, facial_rig_path: str | Pat
         facial_rig = json.loads(Path(facial_rig_path).read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         raise LipSyncError(f"Cannot read lip-sync inputs: {exc}") from exc
+    validate_alignment(alignment)
     audio_metadata = alignment.get("audio", {})
     if isinstance(audio_metadata, dict) and isinstance(audio_metadata.get("path"), str):
         audio_path = Path(audio_metadata["path"]).expanduser()
