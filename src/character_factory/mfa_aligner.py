@@ -49,7 +49,7 @@ class MontrealForcedAligner:
             corpus = root / "corpus"
             output = root / "aligned"
             corpus.mkdir()
-            shutil.copy2(audio_path, corpus / "utterance" + audio_path.suffix.lower())
+            shutil.copy2(audio_path, corpus / ("utterance" + audio_path.suffix.lower()))
             (corpus / "utterance.lab").write_text(transcript.strip() + "\\n", encoding="utf-8")
             command = [
                 resolved_executable, "align", "--output_format", output_format,
