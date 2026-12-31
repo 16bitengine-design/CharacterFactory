@@ -14,8 +14,9 @@
 - [x] Define Blender character-authoring and Bloodshot shot/performance responsibilities.
 - [x] Add a Bloodshot project runner that verifies a film before rendering and checks the output file exists.
 - [ ] Add Bloodshot installation/version/platform capability reporting and a native actor-performance adapter.
+- [x] Add a dependency-free GLB structural inspector and CLI feature gates for skins, animation clips, morph targets and materials (structural presence only; no runtime-quality claim).
 - [ ] Build a Bloodshot GLB geometry-only fixture and report mesh/material/transform preservation separately from rig support.
-- [ ] Exercise Bloodshot's 21-joint capture skin and 22-joint motion stream with its supported mannequin input and separate `motion1` track; record that the custom-mannequin route ignores source animation/textures and retargets to the fixed rig.
+- [ ] Exercise Bloodshot's 21-joint capture skin and 22-joint motion stream with its supported mannequin input and separate `capture.motion` track; record that the custom-mannequin route ignores source animation/textures and retargets to the fixed rig.
 - [ ] Prove Blender-to-Bloodshot custom-rig interchange with a skinned, animated fixture and facial morph targets/visemes before claiming actor compatibility.
 - [ ] Evaluate Bloodshot's native humanoid performance rig against representative biped and quadruped actors; document which anatomy families it supports without distortion.
 - [ ] Test hierarchy, skinning, animation, morph targets, materials, scale and coordinate conventions; report preserved, transformed, unsupported and untested features explicitly.
