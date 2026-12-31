@@ -23,7 +23,12 @@ def _load_builder():
 def _world_vertices(obj):
     depsgraph = bpy.context.evaluated_depsgraph_get()
     evaluated = obj.evaluated_get(depsgraph)
-    return [evaluated.matrix_world @ vertex.co for vertex in evaluated.to_mesh().vertices]
+    evaluated_mesh = evaluated.to_mesh()
+    try:
+        matrix_world = evaluated.matrix_world.copy()
+        return [matrix_world @ vertex.co for vertex in evaluated_mesh.vertices]
+    finally:
+        evaluated.to_mesh_clear()
 
 
 def _max_displacement(before, after):
