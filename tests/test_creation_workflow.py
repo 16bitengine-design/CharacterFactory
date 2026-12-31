@@ -508,7 +508,7 @@ def test_create_cross_validates_reusable_motion_actions(tmp_path, monkeypatch):
         return {"glb": str(output_glb), "report": str(report), "inspection": {},
                 "status": "structural_skin_export_passed_needs_deformation_review"}
 
-    def fake_motion_authoring(blend_file, manifest_path, output_blend, report_path, blender="blender"):
+    def fake_motion_authoring(blend_file, manifest_path, output_blend, report_path, blender="blender", character_id=None):
         output_blend.parent.mkdir(parents=True, exist_ok=True)
         output_blend.write_bytes(b"motion blend")
         report_path.write_text("{}", encoding="utf-8")
