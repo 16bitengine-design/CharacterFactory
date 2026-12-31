@@ -1,0 +1,18 @@
+{
+  "schema_version": "1.0",
+  "character_id": "sample-avian-01",
+  "audio": {
+    "path": "dialogue.wav",
+    "duration_seconds": 1.0
+  },
+  "provider": {
+    "name": "example-only",
+    "version": "1.0",
+    "note": "Replace with real phoneme alignment output."
+  },
+  "phonemes": [
+    {"symbol": "M", "start_seconds": 0.0, "end_seconds": 0.18, "confidence": 0.99},
+    {"symbol": "AA", "start_seconds": 0.18, "end_seconds": 0.52, "confidence": 0.96},
+    {"symbol": "F", "start_seconds": 0.56, "end_seconds": 0.8, "confidence": 0.91}
+  ]
+}
