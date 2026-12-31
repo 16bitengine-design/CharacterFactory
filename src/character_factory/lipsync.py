@@ -115,6 +115,11 @@ def compile_lipsync_files(alignment_path: str | Path, facial_rig_path: str | Pat
         facial_rig = json.loads(Path(facial_rig_path).read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         raise LipSyncError(f"Cannot read lip-sync inputs: {exc}") from exc
+    audio_metadata = alignment.get("audio", {})
+    if isinstance(audio_metadata, dict) and isinstance(audio_metadata.get("path"), str):
+        audio_path = Path(audio_metadata["path"]).expanduser()
+        if not audio_path.is_absolute():
+            audio_metadata["path"] = str((Path(alignment_path).resolve().parent / audio_path).resolve())
     result = compile_lipsync_timeline(alignment, facial_rig, fps)
     target = Path(output_path)
     target.parent.mkdir(parents=True, exist_ok=True)
