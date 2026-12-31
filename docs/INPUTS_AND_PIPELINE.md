@@ -29,10 +29,32 @@ The `character-factory intake SOURCE --workspace WORKSPACE` command copies sourc
 
 Current safety limits: 512 MiB per file, 2 GiB expanded total, 2,000 files and a 200:1 ZIP compression ratio. Nested archives are not recursively expanded. Password-protected archives and non-ZIP archive formats are preserved but not expanded.
 
+## Character reference inventory
+
+After intake, build a machine-readable inventory of supplied image references:
+
+```bash
+character-factory analyze-references inputs/intake-report.json \
+  --workspace ./character-workspace \
+  --character-id clockwork-fox \
+  --output design/reference-brief.json
+```
+
+Optional view labels are supplied explicitly in a JSON file mapping exact intake source names to labels such as front, side, back or detail:
+
+```json
+{
+  "fox-front.png": "front",
+  "fox-side.png": "side"
+}
+```
+
+Pass that file with `--view-map views.json`. Labels are never guessed from filenames or pixels. The brief carries source hashes, paths and technical image features forward, and marks semantic observations as not analyzed. It does not claim to recognise a character, infer hidden anatomy or generate geometry. Missing image files are listed as skipped; paths that escape the workspace are rejected.
+
 ## Shared pipeline
 
 1. **Intake and identity** — catalogue supplied files, assign a stable character ID, record provenance and licenses, and preserve design intent.
-2. **Design resolution** — combine text briefs, documents and visual references; flag conflicts and uncertainty.
+2. **Design resolution** — combine text briefs, documents and the technical reference inventory; use a configured semantic vision provider to analyse identity and anatomy, then flag conflicts and uncertainty. Without that provider, semantic analysis remains explicitly pending.
 3. **3D reconstruction** — produce editable geometry, materials and textures. Prefer multi-view references; flag occluded or inferred anatomy.
 4. **Anatomy and rigging** — select or compose an anatomy-appropriate rig, bind the mesh, build expressive controls, and validate deformation.
 5. **Speech and motion** — prepare visemes or an anatomy-appropriate speech channel, audio timing, reusable actions and retargeting metadata.
