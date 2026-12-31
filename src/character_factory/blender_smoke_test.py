@@ -1,0 +1,43 @@
+"""Launch and validate the Blender weighted/rigid attachment runtime fixture."""
+from __future__ import annotations
+
+import json
+import shutil
+import subprocess
+from pathlib import Path
+
+
+def build_rig_smoke_test_command(blender: str, script: Path, report: Path) -> list[str]:
+    executable = shutil.which(blender) if not Path(blender).exists() else blender
+    if not executable:
+        raise FileNotFoundError(f"Blender executable not found: {blender}")
+    return [
+        str(executable), "--background", "--python", str(script.resolve()),
+        "--", "--report", str(report.resolve()),
+    ]
+
+
+def run_rig_smoke_test(report_path: Path, blender: str = "blender") -> int:
+    script = Path(__file__).resolve().parents[2] / "blender" / "smoke_test_rig_builder.py"
+    command = build_rig_smoke_test_command(blender, script, report_path)
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    completed = subprocess.run(command, check=False)
+    if completed.returncode != 0:
+        return completed.returncode
+    if not report_path.is_file():
+        raise RuntimeError("Blender exited successfully but did not create the smoke-test report.")
+    report = json.loads(report_path.read_text(encoding="utf-8"))
+    if report.get("status") != "passed":
+        raise RuntimeError("Blender smoke test did not report status=passed.")
+    required = {
+        "weighted_body_has_armature_modifier",
+        "weighted_body_vertices_have_normalized_weights",
+        "weighted_body_moves_under_pose",
+        "rigid_eye_is_bone_parented",
+        "rigid_eye_has_no_armature_modifier",
+        "rigid_eye_moves_under_pose",
+    }
+    checks = report.get("checks")
+    if not isinstance(checks, dict) or not required.issubset(checks) or not all(checks[key] is True for key in required):
+        raise RuntimeError("Blender smoke-test report is missing passing runtime checks.")
+    return 0
