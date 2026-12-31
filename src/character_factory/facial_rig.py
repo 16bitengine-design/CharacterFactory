@@ -99,6 +99,13 @@ def validate_facial_rig(data: Any, character_id: str | None = None) -> dict[str,
         if not isinstance(name, str) or not name.strip():
             raise FacialRigError("viseme names must be non-empty strings.")
         validate_pose_map(pose, f"visemes.{name}")
+    phoneme_map = data.get("phoneme_map")
+    if phoneme_map is not None:
+        if not isinstance(phoneme_map, dict) or not phoneme_map:
+            raise FacialRigError("phoneme_map must be a non-empty object when provided.")
+        for phoneme, viseme in phoneme_map.items():
+            if not isinstance(phoneme, str) or not phoneme.strip() or not isinstance(viseme, str) or viseme not in visemes:
+                raise FacialRigError(f"phoneme_map contains an invalid phoneme or unknown viseme: {phoneme}.")
     symmetry = data.get("symmetry", {})
     if not isinstance(symmetry, dict):
         raise FacialRigError("symmetry must be an object.")
@@ -117,7 +124,7 @@ def validate_facial_rig(data: Any, character_id: str | None = None) -> dict[str,
         "expression_count": len(expressions),
         "viseme_count": len(visemes),
         "required_viseme_coverage": sorted(REQUIRED_VISEMES),
-        "symmetry_pair_count": len(pairs),
+        "symmetry_pair_count": len(pairs),\n        "phoneme_mapping_count": len(phoneme_map or {}),
         "limitations": [
             "Manifest validation does not prove Blender targets exist or controls deform the intended geometry.",
             "Audio-to-phoneme alignment and real-time lip-sync playback are separate pipeline stages.",
