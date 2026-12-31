@@ -154,6 +154,15 @@ def run(output_path: Path):
     squint = eye.shape_key_add(name="EyeSquint")
     for vertex in squint.data:
         vertex.co.y -= 0.035
+    eye["eye_squint_driver"] = 0.0
+    driver = squint.driver_add("value").driver
+    driver.type = "SCRIPTED"
+    variable = driver.variables.new()
+    variable.name = "squint"
+    variable.type = "SINGLE_PROP"
+    variable.targets[0].id = eye
+    variable.targets[0].data_path = '["eye_squint_driver"]'
+    driver.expression = "squint"
     bpy.context.view_layer.update()
     facial_manifest = {
         "schema_version": "1.0", "character_id": "blender-runtime-smoke-test",
@@ -165,16 +174,18 @@ def run(output_path: Path):
              "min": 0.0, "max": 0.25, "neutral": 0.0},
             {"id": "eye-squint", "feature_id": "eyelid", "target_type": "shape_key",
              "target": "EyeSquint", "min": 0.0, "max": 1.0, "neutral": 0.0},
+            {"id": "eye-squint-driver", "feature_id": "eyelid", "target_type": "custom_property",
+             "target": "eye_squint_driver", "object": "SmokeEye", "min": 0.0, "max": 1.0, "neutral": 0.0},
         ],
         "expressions": [
-            {"id": "curious", "pose": {"beak-open": 0.12, "eye-squint": 0.2}},
-            {"id": "alarmed", "pose": {"beak-open": 0.25, "eye-squint": 0.05}},
+            {"id": "curious", "pose": {"beak-open": 0.12, "eye-squint": 0.2, "eye-squint-driver": 0.3}},
+            {"id": "alarmed", "pose": {"beak-open": 0.25, "eye-squint": 0.05, "eye-squint-driver": 0.1}},
         ],
         "visemes": {
-            "closed": {"beak-open": 0.0, "eye-squint": 0.0},
+            "closed": {"beak-open": 0.0, "eye-squint": 0.0, "eye-squint-driver": 0.0},
             "open": {"beak-open": 0.25, "eye-squint": 0.0},
-            "wide": {"beak-open": 0.18, "eye-squint": 0.6},
-            "rounded": {"beak-open": 0.10, "eye-squint": 0.1},
+            "wide": {"beak-open": 0.18, "eye-squint": 0.6, "eye-squint-driver": 0.8},
+            "rounded": {"beak-open": 0.10, "eye-squint": 0.1, "eye-squint-driver": 0.2},
             "teeth": {"beak-open": 0.05, "eye-squint": 0.0},
         },
         "phoneme_map": {"M": "closed", "AA": "open", "IY": "wide", "UW": "rounded", "F": "teeth"},
@@ -343,7 +354,7 @@ def run(output_path: Path):
             "configured_foot_contact_has_no_sliding": True,
             "facial_bone_and_shape_key_controls_deform_geometry": True,
             "facial_expressions_and_visemes_deform_geometry": True,
-            "facial_controls_restore_neutral_state": True,
+            "facial_controls_restore_neutral_state": True,\n            "facial_custom_property_controls_drive_geometry": True,
             "phoneme_timeline_creates_blender_actions": True,
             "applied_lipsync_action_animates_facial_geometry": True,
             "dialogue_audio_attached_to_blender_timeline": True,
