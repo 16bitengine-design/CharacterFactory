@@ -51,6 +51,14 @@ def main(argv: list[str] | None = None) -> int:
     references.add_argument("--output", type=Path, required=True)
     references.add_argument("--view-map", type=Path, help="Optional JSON object mapping exact source filenames to view labels")
 
+    create = commands.add_parser("create", help="run the integrated one-prompt or reference-file character creation workflow")
+    create_source = create.add_mutually_exclusive_group(required=True)
+    create_source.add_argument("--prompt", help="One complete natural-language character description")
+    create_source.add_argument("--input", type=Path, help="Existing image, document, archive, folder or mixed input")
+    create.add_argument("--output-dir", type=Path, default=Path("build/character-create"))
+    create.add_argument("--character-id")
+    create.add_argument("--vision-provider", help="Installed semantic vision provider for reference-file inputs")
+
     prompt_preview = commands.add_parser("prompt-preview", help="turn one natural-language prompt into an inspectable character-design preview")
     prompt_preview.add_argument("prompt", nargs="?", help="One complete character description")
     prompt_preview.add_argument("--prompt-file", type=Path, help="Read prompt from a UTF-8 text file")
@@ -207,6 +215,18 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(brief, indent=2, ensure_ascii=False))
             return 0
         except (OSError, ValueError, json.JSONDecodeError) as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 2
+    if args.command == "create":
+        try:
+            from character_factory.creation_workflow import run_creation_workflow
+            result = run_creation_workflow(
+                args.output_dir, prompt=args.prompt, input_path=args.input,
+                character_id=args.character_id, vision_provider=args.vision_provider,
+            )
+            print(json.dumps(result, indent=2, ensure_ascii=False))
+            return 0 if result.get("status") == "completed" else 1
+        except (OSError, ValueError, RuntimeError, json.JSONDecodeError) as exc:
             print(f"ERROR: {exc}", file=sys.stderr)
             return 2
     if args.command == "prompt-preview":
