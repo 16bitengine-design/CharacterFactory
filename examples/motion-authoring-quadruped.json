@@ -1,0 +1,95 @@
+{
+  "schema_version": "1.0",
+  "character_id": "quadruped-prototype",
+  "anatomy_type": "quadruped",
+  "clips": [
+    {
+      "id": "ear-alert",
+      "action_name": "EarAlert",
+      "category": "expression",
+      "loop": false,
+      "frames": [
+        {
+          "frame": 1,
+          "bones": {
+            "ear.L": {
+              "rotation_euler": [
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "frame": 8,
+          "bones": {
+            "ear.L": {
+              "rotation_euler": [
+                0,
+                0,
+                0.35
+              ]
+            }
+          }
+        },
+        {
+          "frame": 16,
+          "bones": {
+            "ear.L": {
+              "rotation_euler": [
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "tail-swish",
+      "action_name": "TailSwish",
+      "category": "gesture",
+      "loop": false,
+      "frames": [
+        {
+          "frame": 1,
+          "bones": {
+            "tail.base": {
+              "rotation_euler": [
+                0,
+                0,
+                -0.25
+              ]
+            }
+          }
+        },
+        {
+          "frame": 8,
+          "bones": {
+            "tail.base": {
+              "rotation_euler": [
+                0,
+                0,
+                0.3
+              ]
+            }
+          }
+        },
+        {
+          "frame": 16,
+          "bones": {
+            "tail.base": {
+              "rotation_euler": [
+                0,
+                0,
+                -0.25
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
