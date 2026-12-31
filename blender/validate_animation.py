@@ -1,18 +1,11 @@
-"""Inspect real Blender action curves in a saved .blend file (headless)."""
+"""Inspect Blender action curves and evaluate assigned actions at sampled frames."""
 from __future__ import annotations
-
-import json
-import math
-import sys
-import traceback
+import json, math, sys, traceback
 from pathlib import Path
-
 import bpy
 
 
 def _all_fcurves(action):
-    # Blender 4.4+ layered actions store curves in channel bags; legacy actions
-    # expose action.fcurves. Support both without silently skipping empty actions.
     legacy = getattr(action, "fcurves", None)
     if legacy is not None:
         try:
@@ -21,8 +14,7 @@ def _all_fcurves(action):
                 return curves
         except (TypeError, RuntimeError):
             pass
-    result = []
-    seen = set()
+    result, seen = [], set()
     for layer in getattr(action, "layers", []):
         for strip in getattr(layer, "strips", []):
             for slot in getattr(action, "slots", []):
@@ -40,97 +32,124 @@ def _all_fcurves(action):
     return result
 
 
+def _matrix_delta(left, right):
+    return max((abs(float(left[r][c]) - float(right[r][c]))
+                for r in range(4) for c in range(4)), default=0.0)
+
+
+def _evaluated_transforms(owner):
+    evaluated = owner.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    if owner.type == "ARMATURE":
+        return {"bone:" + bone.name: bone.matrix.copy() for bone in evaluated.pose.bones}
+    return {"object:" + owner.name: evaluated.matrix_world.copy()}
+
+
+def _evaluate_action(action, start, end, tolerance=1e-5):
+    owners = [obj for obj in bpy.data.objects
+              if obj.animation_data is not None and obj.animation_data.action == action]
+    if not owners:
+        return {"status": "not_evaluated_no_active_owner", "owner_count": 0,
+                "sample_frames": [], "max_transform_delta": None, "moving_channels": [],
+                "warnings": ["Action is unassigned; only curve structure was inspected."]}
+    original_frame = bpy.context.scene.frame_current
+    samples = sorted(set([int(math.floor(start)), int(round((start + end) / 2.0)),
+                          int(math.ceil(end))]))
+    owner_rows = []
+    try:
+        for owner in owners:
+            snapshots = {}
+            for frame in samples:
+                bpy.context.scene.frame_set(frame)
+                bpy.context.view_layer.update()
+                snapshots[frame] = _evaluated_transforms(owner)
+            keys = set().union(*(snapshot.keys() for snapshot in snapshots.values()))
+            deltas = {}
+            for key in keys:
+                matrices = [snapshot[key] for snapshot in snapshots.values() if key in snapshot]
+                deltas[key] = max((_matrix_delta(a, b) for i, a in enumerate(matrices)
+                                   for b in matrices[i + 1:]), default=0.0)
+                if any(not math.isfinite(float(matrices[-1][r][c]))
+                       for r in range(4) for c in range(4)):
+                    raise ValueError("Non-finite evaluated transform: " + key)
+            owner_rows.append({"object": owner.name, "object_type": owner.type,
+                               "max_transform_delta": max(deltas.values(), default=0.0),
+                               "moving_channels": [k for k, v in deltas.items() if v > tolerance],
+                               "transform_deltas": deltas})
+    finally:
+        bpy.context.scene.frame_set(original_frame)
+        bpy.context.view_layer.update()
+    maximum = max((row["max_transform_delta"] for row in owner_rows), default=0.0)
+    moving = sorted({key for row in owner_rows for key in row["moving_channels"]})
+    transform_curves = any(curve.data_path.endswith(
+        ("location", "rotation_euler", "rotation_quaternion", "rotation_axis_angle", "scale"))
+        for curve in _all_fcurves(action))
+    errors = []
+    if transform_curves and maximum <= tolerance:
+        errors.append("assigned_transform_action_produces_no_sampled_transform_change")
+    return {"status": "failed" if errors else "passed", "owner_count": len(owners),
+            "sample_frames": samples, "max_transform_delta": maximum,
+            "moving_channels": moving, "owners": owner_rows, "errors": errors,
+            "tolerance": tolerance}
+
+
 def inspect_actions():
-    actions = []
-    failures = []
+    actions, failures = [], []
     for action in bpy.data.actions:
-        curves = _all_fcurves(action)
-        key_count = 0
-        invalid_values = 0
-        curve_rows = []
+        curves, key_count, invalid_values, curve_rows = _all_fcurves(action), 0, 0, []
         for curve in curves:
             points = list(curve.keyframe_points)
             key_count += len(points)
-            values = []
-            frames = []
+            frames, values = [], []
             for point in points:
                 frame, value = float(point.co.x), float(point.co.y)
-                frames.append(frame)
-                values.append(value)
+                frames.append(frame); values.append(value)
                 if not math.isfinite(frame) or not math.isfinite(value):
                     invalid_values += 1
-            curve_rows.append({
-                "data_path": curve.data_path,
-                "array_index": curve.array_index,
-                "keyframe_count": len(points),
-                "frame_min": min(frames) if frames else None,
-                "frame_max": max(frames) if frames else None,
-                "value_min": min(values) if values else None,
-                "value_max": max(values) if values else None,
-                "has_modifiers": len(curve.modifiers) > 0,
-            })
+            curve_rows.append({"data_path": curve.data_path, "array_index": curve.array_index,
+                "keyframe_count": len(points), "frame_min": min(frames) if frames else None,
+                "frame_max": max(frames) if frames else None, "value_min": min(values) if values else None,
+                "value_max": max(values) if values else None, "has_modifiers": len(curve.modifiers) > 0})
         frame_range = list(action.frame_range)
         errors = []
-        if not curves:
-            errors.append("action_has_no_fcurves")
-        if key_count < 2:
-            errors.append("action_has_fewer_than_two_keyframes")
-        if invalid_values:
-            errors.append("action_has_non_finite_keyframe_values")
+        if not curves: errors.append("action_has_no_fcurves")
+        if key_count < 2: errors.append("action_has_fewer_than_two_keyframes")
+        if invalid_values: errors.append("action_has_non_finite_keyframe_values")
         if not all(math.isfinite(float(v)) for v in frame_range):
             errors.append("action_has_non_finite_frame_range")
-        row = {
-            "name": action.name,
-            "frame_start": float(frame_range[0]),
-            "frame_end": float(frame_range[1]),
-            "fcurve_count": len(curves),
-            "keyframe_count": key_count,
-            "invalid_keyframe_value_count": invalid_values,
-            "curves": curve_rows,
-            "status": "passed" if not errors else "failed",
-            "errors": errors,
-        }
+        evaluation = _evaluate_action(action, float(frame_range[0]), float(frame_range[1]))
+        errors.extend(evaluation.get("errors", []))
+        row = {"name": action.name, "frame_start": float(frame_range[0]), "frame_end": float(frame_range[1]),
+               "fcurve_count": len(curves), "keyframe_count": key_count,
+               "invalid_keyframe_value_count": invalid_values, "curves": curve_rows,
+               "evaluation": evaluation, "status": "passed" if not errors else "failed", "errors": errors}
         actions.append(row)
-        if errors:
-            failures.append({"action": action.name, "errors": errors})
-    if not actions:
-        failures.append({"action": None, "errors": ["blend_file_has_no_actions"]})
-    return {
-        "schema_version": "1.0",
-        "status": "passed" if not failures else "failed",
-        "blender_version": bpy.app.version_string,
-        "blend_file": bpy.data.filepath,
-        "action_count": len(actions),
-        "actions": actions,
-        "failures": failures,
-        "scope": [
-            "Inspects action F-curves and keyframe numeric validity.",
-            "Does not prove good acting, anatomy, contact, loop continuity, or visual deformation.",
-            "Does not evaluate NLA tracks or constraints as rendered performances.",
-        ],
-    }
+        if errors: failures.append({"action": action.name, "errors": errors})
+    if not actions: failures.append({"action": None, "errors": ["blend_file_has_no_actions"]})
+    return {"schema_version": "1.0", "status": "passed" if not failures else "failed",
+            "blender_version": bpy.app.version_string, "blend_file": bpy.data.filepath,
+            "action_count": len(actions), "actions": actions, "failures": failures,
+            "scope": ["Inspects action F-curves and keyframe numeric validity.",
+                "Evaluates assigned actions at start, midpoint and end frames.",
+                "Detects transform channels producing no sampled object or bone transform change.",
+                "Does not prove acting quality, anatomy, foot contact, loop continuity or visual deformation quality.",
+                "Unassigned action-library clips are structurally inspected only.",
+                "Does not evaluate NLA tracks as rendered performances."]}
 
 
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     report_path = None
     for index, arg in enumerate(argv):
-        if arg == "--report" and index + 1 < len(argv):
-            report_path = Path(argv[index + 1])
-    if report_path is None:
-        raise ValueError("Expected --report PATH after --.")
+        if arg == "--report" and index + 1 < len(argv): report_path = Path(argv[index + 1])
+    if report_path is None: raise ValueError("Expected --report PATH after --.")
     try:
         report = inspect_actions()
     except Exception as exc:
-        report = {
-            "schema_version": "1.0", "status": "failed",
-            "blender_version": bpy.app.version_string,
-            "error": str(exc), "traceback": traceback.format_exc(),
-        }
+        report = {"schema_version": "1.0", "status": "failed", "blender_version": bpy.app.version_string,
+                  "error": str(exc), "traceback": traceback.format_exc()}
     report_path.parent.mkdir(parents=True, exist_ok=True)
     report_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
-    if report["status"] != "passed":
-        raise RuntimeError("One or more Blender actions failed runtime inspection.")
+    if report["status"] != "passed": raise RuntimeError("One or more Blender actions failed runtime inspection.")
 
 
 if __name__ == "__main__":
