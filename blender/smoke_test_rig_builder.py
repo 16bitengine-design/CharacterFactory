@@ -43,9 +43,11 @@ def run(output_path: Path):
 
     body_mesh = bpy.data.meshes.new("SmokeBodyMesh")
     body_mesh.from_pydata(
-        [(-0.12, -0.08, 0.45), (0.12, -0.08, 0.45),
-         (0.12, 0.08, 0.75), (-0.12, 0.08, 0.75)],
-        [], [(0, 1, 2, 3)],
+        [(-0.12, -0.08, 0.15), (0.12, -0.08, 0.15),
+         (0.12, 0.08, 0.35), (-0.12, 0.08, 0.35),
+         (-0.12, -0.08, 0.65), (0.12, -0.08, 0.65),
+         (0.12, 0.08, 0.85), (-0.12, 0.08, 0.85)],
+        [], [(0, 1, 2, 3), (4, 5, 6, 7)],
     )
     body_mesh.update()
     body = bpy.data.objects.new("SmokeBody", body_mesh)
@@ -68,10 +70,14 @@ def run(output_path: Path):
     rig_spec = {
         "character_id": "blender-runtime-smoke-test",
         "anatomy_type": "biped",
-        "bones": [{"name": "head", "head": [0, 0, 0], "tail": [0, 0, 1], "deform": True}],
+        "bones": [
+            {"name": "lower", "head": [0, 0, 0], "tail": [0, 0, 0.5], "deform": True},
+            {"name": "upper", "head": [0, 0, 0.5], "tail": [0, 0, 1.0], "parent": "lower", "deform": True},
+            {"name": "head", "head": [0, 0, 1.0], "tail": [0, 0, 1.25], "parent": "upper", "deform": True},
+        ],
     }
     mesh_parts = [
-        {"name": body.name, "mode": "weighted", "allowed_bones": ["head"]},
+        {"name": body.name, "mode": "weighted", "allowed_bones": ["lower", "upper"]},
         {"name": eye.name, "mode": "rigid", "attach_bone": "head"},
     ]
     builder = _load_builder()
@@ -87,28 +93,76 @@ def run(output_path: Path):
     if not any(mod.type == "ARMATURE" and mod.object == rig for mod in body.modifiers):
         raise AssertionError("Weighted body is missing its Armature modifier.")
 
-    head_group = body.vertex_groups.get("head")
-    if head_group is None:
-        raise AssertionError("Weighted body is missing the head vertex group.")
+    group_indices = {name: body.vertex_groups[name].index for name in ("lower", "upper")}
+    bone_weight_totals = {name: 0.0 for name in group_indices}
     for vertex in body.data.vertices:
-        assignment = next((g.weight for g in vertex.groups if g.group == head_group.index), 0.0)
-        if not math.isclose(assignment, 1.0, abs_tol=1e-5):
-            raise AssertionError("Smoke fixture expected normalized full influence on head.")
+        total = 0.0
+        for assignment in vertex.groups:
+            if assignment.group in group_indices.values():
+                total += assignment.weight
+                group_name = next(name for name, index in group_indices.items() if index == assignment.group)
+                bone_weight_totals[group_name] += assignment.weight
+        if not math.isclose(total, 1.0, abs_tol=1e-5):
+            raise AssertionError("Smoke fixture expected normalized weights across lower and upper bones.")
+    if any(value <= 0 for value in bone_weight_totals.values()):
+        raise AssertionError("Both deform bones must receive non-zero skinning influence.")
 
-    body_before = _world_vertices(body)
+    lower_before = _world_vertices(body)
     eye_before = eye.matrix_world.translation.copy()
-    rig.pose.bones["head"].rotation_mode = "XYZ"
-    rig.pose.bones["head"].rotation_euler[1] = 0.65
+    rig.pose.bones["upper"].rotation_mode = "XYZ"
+    rig.pose.bones["upper"].rotation_euler[1] = 0.45
     bpy.context.view_layer.update()
-    body_after = _world_vertices(body)
-    eye_after = eye.matrix_world.translation.copy()
+    upper_pose_vertices = _world_vertices(body)
+    upper_motion = _max_displacement(lower_before, upper_pose_vertices)
+    if upper_motion <= 1e-4:
+        raise AssertionError("Upper weighted region did not deform when upper bone was posed.")
 
-    body_motion = _max_displacement(body_before, body_after)
+    rig.pose.bones["upper"].rotation_euler = (0.0, 0.0, 0.0)
+    rig.pose.bones["lower"].rotation_mode = "XYZ"
+    rig.pose.bones["lower"].rotation_euler[1] = 0.35
+    bpy.context.view_layer.update()
+    lower_pose_vertices = _world_vertices(body)
+    lower_motion = _max_displacement(lower_before, lower_pose_vertices)
+    eye_after = eye.matrix_world.translation.copy()
     eye_motion = (eye_after - eye_before).length
-    if body_motion <= 1e-4:
-        raise AssertionError("Weighted body did not deform when the head bone was posed.")
+    if lower_motion <= 1e-4:
+        raise AssertionError("Lower weighted region did not deform when lower bone was posed.")
     if eye_motion <= 1e-4:
-        raise AssertionError("Rigid eye did not follow the posed head bone.")
+        raise AssertionError("Rigid eye did not follow its head bone through the parent hierarchy.")
+
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    glb_path = output_path.with_suffix(".roundtrip.glb")
+    bpy.ops.object.select_all(action="DESELECT")
+    rig.select_set(True)
+    body.select_set(True)
+    eye.select_set(True)
+    bpy.context.view_layer.objects.active = rig
+    export_result = bpy.ops.export_scene.gltf(
+        filepath=str(glb_path), export_format="GLB", use_selection=True,
+        export_skins=True, export_animations=False,
+    )
+    if "FINISHED" not in export_result or not glb_path.is_file() or glb_path.stat().st_size == 0:
+        raise AssertionError("Blender glTF exporter failed to create a non-empty GLB.")
+
+    bpy.ops.object.select_all(action="SELECT")
+    bpy.ops.object.delete(use_global=False)
+    import_result = bpy.ops.import_scene.gltf(filepath=str(glb_path))
+    if "FINISHED" not in import_result:
+        raise AssertionError("Blender glTF importer failed to re-import the smoke-test GLB.")
+    imported_armatures = [obj for obj in bpy.data.objects if obj.type == "ARMATURE"]
+    imported_meshes = [obj for obj in bpy.data.objects if obj.type == "MESH"]
+    if len(imported_armatures) != 1:
+        raise AssertionError(f"Expected one imported armature, found {len(imported_armatures)}.")
+    imported_rig = imported_armatures[0]
+    imported_body = next((obj for obj in imported_meshes if obj.name.startswith("SmokeBody")), None)
+    if imported_body is None:
+        raise AssertionError("Round-trip GLB is missing the weighted body mesh.")
+    if not any(mod.type == "ARMATURE" and mod.object == imported_rig for mod in imported_body.modifiers):
+        raise AssertionError("Round-trip body is not connected to the imported armature.")
+    if not {"lower", "upper", "head"}.issubset({bone.name for bone in imported_rig.data.bones}):
+        raise AssertionError("Round-trip armature lost one or more expected bones.")
+    if not {"lower", "upper"}.issubset(set(imported_body.vertex_groups.keys())):
+        raise AssertionError("Round-trip body lost one or more expected vertex groups.")
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
     report = {
@@ -117,18 +171,31 @@ def run(output_path: Path):
         "checks": {
             "weighted_body_has_armature_modifier": True,
             "weighted_body_vertices_have_normalized_weights": True,
-            "weighted_body_moves_under_pose": True,
+            "lower_and_upper_bones_both_influence_body": True,
+            "lower_bone_pose_deforms_body": True,
+            "upper_bone_pose_deforms_body": True,
             "rigid_eye_is_bone_parented": True,
             "rigid_eye_has_no_armature_modifier": True,
             "rigid_eye_moves_under_pose": True,
+            "glb_export_created_nonempty_file": True,
+            "glb_roundtrip_restored_armature": True,
+            "glb_roundtrip_restored_skinned_body": True,
+            "glb_roundtrip_preserved_bone_names": True,
+            "glb_roundtrip_preserved_vertex_groups": True,
         },
         "measurements": {
-            "body_max_vertex_displacement": body_motion,
+            "lower_bone_max_vertex_displacement": lower_motion,
+            "upper_bone_max_vertex_displacement": upper_motion,
             "eye_origin_displacement": eye_motion,
-            "body_vertex_count": len(body.data.vertices),
+            "body_vertex_count": len(body_mesh.vertices),
             "weighted_vertex_count": part_report[body.name]["weighted_vertices"],
+            "bone_weight_totals": bone_weight_totals,
+            "glb_size_bytes": glb_path.stat().st_size,
+            "roundtrip_armature_count": len(imported_armatures),
+            "roundtrip_mesh_count": len(imported_meshes),
         },
         "mesh_parts": part_report,
+        "glb_roundtrip_file": str(glb_path),
         "scope": "synthetic Blender API integration fixture; not evidence of production anatomical skinning quality",
     }
     output_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
