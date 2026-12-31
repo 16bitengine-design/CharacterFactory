@@ -44,6 +44,10 @@ class MontrealForcedAligner:
         if resolved_executable is None:
             raise FileNotFoundError(f"Montreal Forced Aligner executable was not found: {executable}")
 
+        timeout_seconds = options.get("timeout_seconds", 1800)
+        if isinstance(timeout_seconds, bool) or not isinstance(timeout_seconds, (int, float)) or timeout_seconds <= 0:
+            raise ValueError("timeout_seconds must be a positive number.")
+
         with tempfile.TemporaryDirectory(prefix="character-factory-mfa-") as temporary:
             root = Path(temporary)
             corpus = root / "corpus"
@@ -58,7 +62,7 @@ class MontrealForcedAligner:
             try:
                 completed = subprocess.run(
                     command, capture_output=True, text=True, check=False,
-                    timeout=float(options.get("timeout_seconds", 1800)),
+                    timeout=float(timeout_seconds),
                 )
             except subprocess.TimeoutExpired as exc:
                 raise RuntimeError("MFA alignment exceeded timeout_seconds.") from exc
