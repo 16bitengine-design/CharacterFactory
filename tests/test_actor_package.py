@@ -51,6 +51,19 @@ def _fixture(tmp_path):
         "symmetry": {"control_pairs": []}
     }
     (root / files["facial_rig"]).write_text(json.dumps(facial), encoding="utf-8")
+    facial_runtime = {
+        "schema_version": "1.0", "status": "passed", "character_id": "actor-01",
+        "anatomy_family": "quadruped",
+        "controls": [{"control_id": "jaw-open", "geometry_changed": True},
+                     {"control_id": "eye-wide", "geometry_changed": True}],
+        "poses": [
+            {"group": "expressions", "id": "alert", "geometry_changed": True},
+            {"group": "visemes", "id": "closed", "geometry_changed": False, "neutral_equivalent": True},
+            {"group": "visemes", "id": "open", "geometry_changed": True},
+        ],
+        "neutral_state_restored": True,
+    }
+    (root / files["facial_runtime_report"]).write_text(json.dumps(facial_runtime), encoding="utf-8")
     motion_library = {
         "schema_version": "1.0",
         "character_id": "actor-01",
@@ -83,7 +96,7 @@ def _fixture(tmp_path):
     report = {
         "character_id": "actor-01",
         "review": {"status": "approved", "reviewer": "QA fixture", "reviewed_at": "2026-12-31T00:00:00Z"},
-        "checks": [{"id": check, "status": "passed", "evidence": ["evidence.json"]} for check in REQUIRED_CHECKS],
+        "checks": [{"id": check, "status": "passed", "evidence": ["facial_runtime_report.dat" if check in {"facial_expressions", "viseme_coverage"} else "evidence.json"]} for check in REQUIRED_CHECKS],
     }
     report_path = root / "report.json"
     report_path.write_text(json.dumps(report), encoding="utf-8")
@@ -104,7 +117,7 @@ def test_assembles_complete_evidence_gated_actor_package(tmp_path):
         package_manifest = json.loads(archive.read("package-manifest.json"))
         assert package_manifest["package_status"] == "accepted_reusable_actor"
         assert package_manifest["acceptance"]["motion_library"]["clip_count"] == 4
-        assert package_manifest["acceptance"]["facial_rig"]["viseme_count"] == 5
+        assert package_manifest["acceptance"]["facial_rig"]["viseme_count"] == 5\n        assert package_manifest["acceptance"]["facial_runtime"]["neutral_state_restored"] is True
 
 
 def test_rejects_unapproved_human_review(tmp_path):
@@ -155,6 +168,26 @@ def test_rejects_symlinked_asset(tmp_path):
     manifest.write_text(json.dumps(data))
     with pytest.raises(ActorPackageError, match="symlinks"):
         assemble_actor_package(manifest, report, tmp_path / "bad.zip")
+
+def test_rejects_facial_runtime_report_with_missing_geometry_evidence(tmp_path):
+    manifest, report = _fixture(tmp_path)
+    runtime_path = manifest.parent / "facial_runtime_report.dat"
+    runtime = json.loads(runtime_path.read_text())
+    runtime["controls"][0]["geometry_changed"] = False
+    runtime_path.write_text(json.dumps(runtime))
+    with pytest.raises(ActorPackageError, match="Every facial control"):
+        assemble_actor_package(manifest, report, tmp_path / "bad.zip")
+
+
+def test_rejects_facial_runtime_report_identity_mismatch(tmp_path):
+    manifest, report = _fixture(tmp_path)
+    runtime_path = manifest.parent / "facial_runtime_report.dat"
+    runtime = json.loads(runtime_path.read_text())
+    runtime["character_id"] = "other-actor"
+    runtime_path.write_text(json.dumps(runtime))
+    with pytest.raises(ActorPackageError, match="match the actor identity"):
+        assemble_actor_package(manifest, report, tmp_path / "bad.zip")
+
 
 def test_rejects_facial_rig_without_phoneme_mapping(tmp_path):
     manifest, report = _fixture(tmp_path)
