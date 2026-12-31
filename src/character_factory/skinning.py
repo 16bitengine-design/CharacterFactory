@@ -93,3 +93,67 @@ def nearest_segment_weights(
     raw = [(1.0 / (distance ** falloff_power), name) for distance, name in nearest]
     total = sum(weight for weight, _ in raw)
     return {name: weight / total for weight, name in raw}
+
+
+def smooth_vertex_weights(
+    weights_by_vertex: Sequence[Mapping[str, float]],
+    adjacency: Sequence[Iterable[int]],
+    *,
+    iterations: int = 1,
+    factor: float = 0.5,
+    max_influences: int = 4,
+) -> list[dict[str, float]]:
+    """Smooth spatial weight noise across mesh edges without changing vertex count.
+
+    Each pass blends a vertex with the mean weights of its immediate neighbours,
+    then prunes to the strongest influences and renormalizes. This is a geometric
+    regularizer only: it cannot infer anatomical boundaries or correct a wrong
+    bone assignment. Disconnected vertices remain unchanged.
+    """
+    if len(weights_by_vertex) != len(adjacency):
+        raise ValueError("weights and adjacency must have the same vertex count.")
+    if not isinstance(iterations, int) or iterations < 0:
+        raise ValueError("iterations must be a non-negative integer.")
+    if not math.isfinite(factor) or not 0.0 <= factor <= 1.0:
+        raise ValueError("factor must be finite and between zero and one.")
+    if not isinstance(max_influences, int) or max_influences < 1:
+        raise ValueError("max_influences must be a positive integer.")
+
+    current: list[dict[str, float]] = []
+    for index, row in enumerate(weights_by_vertex):
+        cleaned = {str(name): float(value) for name, value in row.items()}
+        if any(not math.isfinite(value) or value < 0 for value in cleaned.values()):
+            raise ValueError(f"Vertex {index} has invalid weights.")
+        total = sum(cleaned.values())
+        if cleaned and abs(total - 1.0) > 1e-5:
+            raise ValueError(f"Vertex {index} weights must sum to one.")
+        current.append(cleaned)
+
+    graph: list[tuple[int, ...]] = []
+    for index, neighbours in enumerate(adjacency):
+        values = tuple(sorted(set(int(n) for n in neighbours)))
+        if any(n < 0 or n >= len(current) or n == index for n in values):
+            raise ValueError(f"Vertex {index} has invalid adjacency.")
+        graph.append(values)
+
+    for _ in range(iterations):
+        updated = []
+        for index, row in enumerate(current):
+            neighbours = [current[n] for n in graph[index] if current[n]]
+            if not row or not neighbours or factor == 0:
+                updated.append(dict(row))
+                continue
+            mean: dict[str, float] = {}
+            for neighbour in neighbours:
+                for name, value in neighbour.items():
+                    mean[name] = mean.get(name, 0.0) + value / len(neighbours)
+            names = set(row) | set(mean)
+            blended = {
+                name: (1.0 - factor) * row.get(name, 0.0) + factor * mean.get(name, 0.0)
+                for name in names
+            }
+            strongest = sorted(blended.items(), key=lambda item: (-item[1], item[0]))[:max_influences]
+            total = sum(value for _, value in strongest)
+            updated.append({name: value / total for name, value in strongest} if total > 0 else {})
+        current = updated
+    return current
