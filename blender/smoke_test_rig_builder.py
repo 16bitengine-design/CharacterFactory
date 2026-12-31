@@ -170,12 +170,13 @@ def run(output_path: Path):
             {"id": "alarmed", "pose": {"beak-open": 0.25, "eye-squint": 0.05}},
         ],
         "visemes": {
-            "closed": {"beak-open": 0.0},
-            "open": {"beak-open": 0.25},
-            "wide": {"beak-open": 0.18},
-            "rounded": {"beak-open": 0.10},
-            "teeth": {"beak-open": 0.05},
+            "closed": {"beak-open": 0.0, "eye-squint": 0.0},
+            "open": {"beak-open": 0.25, "eye-squint": 0.0},
+            "wide": {"beak-open": 0.18, "eye-squint": 0.6},
+            "rounded": {"beak-open": 0.10, "eye-squint": 0.1},
+            "teeth": {"beak-open": 0.05, "eye-squint": 0.0},
         },
+        "phoneme_map": {"M": "closed", "AA": "open", "IY": "wide", "UW": "rounded", "F": "teeth"},
         "symmetry": {"control_pairs": []},
     }
     facial_manifest_path = output_path.with_suffix(".facial-manifest.json")
@@ -236,6 +237,40 @@ def run(output_path: Path):
         "loop_continuity": owner_evidence["loop_continuity"],
         "foot_contact": owner_evidence["foot_contact"],
     }
+
+    # Compile supplied phoneme timing and apply it as native Blender actions.
+    from character_factory.lipsync import compile_lipsync_timeline
+    alignment = {
+        "schema_version": "1.0", "character_id": "blender-runtime-smoke-test",
+        "audio": {"duration_seconds": 0.8},
+        "provider": {"name": "fixture", "version": "1"},
+        "phonemes": [
+            {"symbol": "M", "start_seconds": 0.0, "end_seconds": 0.18, "confidence": 1.0},
+            {"symbol": "IY", "start_seconds": 0.18, "end_seconds": 0.6, "confidence": 0.98},
+        ],
+    }
+    timeline = compile_lipsync_timeline(alignment, facial_manifest, fps=24.0)
+    timeline_path = output_path.with_suffix(".lipsync-timeline.json")
+    timeline_path.write_text(json.dumps(timeline, indent=2) + "\n", encoding="utf-8")
+    apply_script = Path(__file__).with_name("apply_lipsync_timeline.py")
+    apply_spec = importlib.util.spec_from_file_location("character_factory_apply_lipsync", apply_script)
+    apply_module = importlib.util.module_from_spec(apply_spec)
+    apply_spec.loader.exec_module(apply_module)
+    lipsync_report = apply_module.apply_timeline(timeline_path, facial_manifest_path, None,
+                                                  replace_active_action=True)
+    if lipsync_report.get("status") != "passed" or len(lipsync_report.get("actions", [])) < 2:
+        raise AssertionError("Blender did not create separate armature and shape-key lip-sync actions.")
+    wide_frame = next(cue["start_frame"] for cue in timeline["cues"] if cue["viseme"] == "wide")
+    bpy.context.scene.frame_set(timeline["keyframes"][0]["frame"])
+    neutral_eye = _world_vertices(eye)
+    bpy.context.scene.frame_set(wide_frame)
+    animated_eye = _world_vertices(eye)
+    lipsync_displacement = _max_displacement(neutral_eye, animated_eye)
+    if lipsync_displacement <= 1e-4:
+        raise AssertionError("Applied lip-sync timeline did not animate facial geometry.")
+    action_curve_counts = {item["owner"]: item["fcurve_count"] for item in lipsync_report["actions"]}
+    if any(count < 1 for count in action_curve_counts.values()):
+        raise AssertionError("Lip-sync action has no F-curves.")
 
     body_object_name = body.name
     body_vertex_count = len(body.data.vertices)
@@ -299,7 +334,7 @@ def run(output_path: Path):
             "configured_foot_contact_has_no_sliding": True,
             "facial_bone_and_shape_key_controls_deform_geometry": True,
             "facial_expressions_and_visemes_deform_geometry": True,
-            "facial_controls_restore_neutral_state": True,
+            "facial_controls_restore_neutral_state": True,\n            "phoneme_timeline_creates_blender_actions": True,\n            "applied_lipsync_action_animates_facial_geometry": True,
         },
         "measurements": {
             "lower_bone_max_vertex_displacement": lower_motion,
@@ -314,7 +349,7 @@ def run(output_path: Path):
         },
         "animation_inspection": animation_report,
         "action_pose_metrics": action_pose_metrics,
-        "facial_validation": facial_report,
+        "facial_validation": facial_report,\n        "lipsync_application": lipsync_report,\n        "lipsync_geometry_displacement": lipsync_displacement,
         "mesh_parts": part_report,
         "glb_roundtrip_file": str(glb_path),
         "scope": "synthetic Blender API integration fixture; not evidence of production anatomical skinning quality",
