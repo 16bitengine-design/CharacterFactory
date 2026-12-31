@@ -36,6 +36,13 @@ def test_render_command_uses_absolute_output(tmp_path: Path):
     assert Path(command[3]).is_absolute()
 
 
+def test_windows_batch_launcher_uses_cmd_exe(tmp_path: Path, monkeypatch):
+    launcher = tmp_path / "bloodshot.cmd"
+    monkeypatch.setattr(runner.platform, "system", lambda: "Windows")
+    command = runner.build_verify_command(launcher, "film")
+    assert command == ["cmd.exe", "/c", str(launcher), "verify", "film"]
+
+
 def test_run_project_verifies_then_renders_and_checks_output(tmp_path: Path, monkeypatch):
     checkout = make_checkout(tmp_path)
     output = tmp_path / "build" / "film.mp4"
