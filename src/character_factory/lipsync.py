@@ -46,17 +46,19 @@ def validate_alignment(data: Any, character_id: str | None = None) -> dict[str, 
             raise LipSyncError(f"phonemes[{index}] must be an object.")
         symbol = cue.get("symbol")
         start, end = cue.get("start_seconds"), cue.get("end_seconds")
-        confidence = cue.get("confidence", 1.0)
+        confidence = cue.get("confidence")
         if not isinstance(symbol, str) or not symbol.strip():
             raise LipSyncError(f"phonemes[{index}].symbol must be non-empty.")
-        for label, value in (("start_seconds", start), ("end_seconds", end), ("confidence", confidence)):
+        for label, value in (("start_seconds", start), ("end_seconds", end)):
             if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
                 raise LipSyncError(f"phonemes[{index}].{label} must be finite.")
+        if confidence is not None and (isinstance(confidence, bool) or not isinstance(confidence, (int, float)) or not math.isfinite(confidence)):
+            raise LipSyncError(f"phonemes[{index}].confidence must be finite when provided.")
         if start < 0 or end <= start or end > duration + 1e-6:
             raise LipSyncError(f"phonemes[{index}] has an invalid time range.")
         if start < previous_start or start < previous_end - 1e-6:
             raise LipSyncError("Phoneme cues must be time-ordered and non-overlapping.")
-        if not 0 <= confidence <= 1:
+        if confidence is not None and not 0 <= confidence <= 1:
             raise LipSyncError(f"phonemes[{index}].confidence must be between 0 and 1.")
         previous_start, previous_end = float(start), float(end)
     provider = data.get("provider", {})
@@ -64,7 +66,7 @@ def validate_alignment(data: Any, character_id: str | None = None) -> dict[str, 
         raise LipSyncError("provider metadata must be an object.")
     return {"character_id": identity, "audio_duration_seconds": float(duration),
             "phoneme_count": len(phonemes), "provider": provider,
-            "confidence_min": min(float(cue.get("confidence", 1.0)) for cue in phonemes)}
+            "confidence_min": min((float(cue["confidence"]) for cue in phonemes if cue.get("confidence") is not None), default=None)}
 
 
 def compile_lipsync_timeline(alignment: Any, facial_rig: Any, fps: float = 24.0,
@@ -107,7 +109,7 @@ def compile_lipsync_timeline(alignment: Any, facial_rig: Any, fps: float = 24.0,
             events[transition_start] = dict(current_pose)
         events[start_frame] = pose
         cue_rows.append({"phoneme": symbol, "viseme": viseme, "start_frame": start_frame,
-                         "end_frame": end_frame, "confidence": float(cue.get("confidence", 1.0)),
+                         "end_frame": end_frame, "confidence": float(cue["confidence"]) if cue.get("confidence") is not None else None,
                          "pose": pose})
         previous_start_frame = start_frame
         previous_end_frame = end_frame
