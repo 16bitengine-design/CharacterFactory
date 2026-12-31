@@ -43,7 +43,7 @@ class MyAligner:
         }
 ```
 
-Run an installed provider with `character-factory align-audio voice.wav --character-id actor-01 --provider provider-name`. CharacterFactory adds provider/audio provenance, validates the returned timestamps and writes the alignment JSON. No speech-recognition or forced-alignment provider is bundled by default; this avoids silently choosing a paid service or downloading large speech models.
+Run an installed provider with `character-factory align-audio voice.wav --character-id actor-01 --provider provider-name`. CharacterFactory adds provider/audio provenance, validates the returned timestamps and writes the alignment JSON. For WAV inputs it independently reads the PCM header and rejects provider duration metadata that differs from the file duration beyond the frame tolerance. No speech-recognition or forced-alignment provider is bundled by default; this avoids silently choosing a paid service or downloading large speech models.
 
 ## Applying the timeline in Blender
 
