@@ -151,21 +151,18 @@ def run(output_path: Path):
     # Build and exercise anatomy-neutral facial controls against evaluated geometry.
     rig.pose.bones["head"].rotation_euler = (0.0, 0.0, 0.0)
     eye.shape_key_add(name="Basis")
-    squint = eye.shape_key_add(name="EyeSquint")
     blink = eye.shape_key_add(name="EyeBlink")
-    for vertex in squint.data:
-        vertex.co.y -= 0.035
     for vertex in blink.data:
         vertex.co.z -= 0.025
-    eye["eye_squint_driver"] = 0.0
-    driver = squint.driver_add("value").driver
+    eye["eye_offset_driver"] = 0.0
+    driver = eye.driver_add("location", 2).driver
     driver.type = "SCRIPTED"
     variable = driver.variables.new()
-    variable.name = "squint"
+    variable.name = "offset"
     variable.type = "SINGLE_PROP"
     variable.targets[0].id = eye
-    variable.targets[0].data_path = '["eye_squint_driver"]'
-    driver.expression = "squint"
+    variable.targets[0].data_path = '["eye_offset_driver"]'
+    driver.expression = "offset * 0.1"
     bpy.context.view_layer.update()
     facial_manifest = {
         "schema_version": "1.0", "character_id": "blender-runtime-smoke-test",
@@ -177,11 +174,11 @@ def run(output_path: Path):
              "min": 0.0, "max": 0.25, "neutral": 0.0},
             {"id": "eye-squint", "feature_id": "eyelid", "target_type": "shape_key",
              "target": "EyeBlink", "min": 0.0, "max": 1.0, "neutral": 0.0},
-            {"id": "eye-squint-driver", "feature_id": "eyelid", "target_type": "custom_property",
-             "target": "eye_squint_driver", "object": "SmokeEye", "min": 0.0, "max": 1.0, "neutral": 0.0},
+            {"id": "eye-offset-driver", "feature_id": "eyelid", "target_type": "custom_property",
+             "target": "eye_offset_driver", "object": "SmokeEye", "min": 0.0, "max": 1.0, "neutral": 0.0},
         ],
         "expressions": [
-            {"id": "curious", "pose": {"beak-open": 0.12, "eye-squint": 0.2, "eye-squint-driver": 0.3}},
+            {"id": "curious", "pose": {"beak-open": 0.12, "eye-squint": 0.2, "eye-offset-driver": 0.3}},
             {"id": "alarmed", "pose": {"beak-open": 0.25, "eye-squint": 0.05, "eye-squint-driver": 0.1}},
         ],
         "visemes": {
