@@ -46,3 +46,21 @@ def test_rejects_zip_path_traversal(tmp_path):
 def test_rejects_missing_source(tmp_path):
     with pytest.raises(IntakeError, match="does not exist"):
         intake(tmp_path / "missing.zip", tmp_path / "work")
+
+
+def test_docx_text_is_extracted_from_safe_ooxml(tmp_path):
+    source = tmp_path / "brief.docx"
+    with zipfile.ZipFile(source, "w") as zf:
+        zf.writestr("word/document.xml", '<w:document xmlns:w="urn:w"><w:body><w:p><w:r><w:t>Clockwork fox design brief</w:t></w:r></w:p></w:body></w:document>')
+    report = intake(source, tmp_path / "work")
+    record = report["files"][0]
+    assert record["parse_status"] == "content_extracted"
+    assert "Clockwork fox design brief" in record["extracted_text"]
+
+
+def test_oversized_ooxml_part_is_preserved_with_parse_error(tmp_path):
+    source = tmp_path / "brief.docx"
+    with zipfile.ZipFile(source, "w") as zf:
+        zf.writestr("word/document.xml", "<x>" + ("a" * (20 * 1024 * 1024)) + "</x>")
+    report = intake(source, tmp_path / "work")
+    assert report["files"][0]["parse_status"] == "preserved_parse_error"
