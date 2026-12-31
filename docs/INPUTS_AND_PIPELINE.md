@@ -200,3 +200,25 @@ The optional `reconstruction` object in `create-config.json` connects the existi
 The workflow selects the generated front turnaround when available, otherwise the concept image; for supplied files it selects the generated front turnaround when available, otherwise the first preserved source image. It saves the GLB and reconstruction manifest and includes the GLB structural inspection in the workflow report.
 
 By default reconstruction is blocked until the config explicitly declares `reference_approved: true`. Passing semantic consistency is not the same as visual approval. For a deliberate test run, `allow_unreviewed_reference: true` permits generation from an unreviewed concept/reference, and the report explicitly records `approval_override: true` and `review_status: unreviewed`. This override does not resolve or bypass a detected identity conflict and does not approve the generated mesh. The model license remains `review_required`. A generated GLB is geometry only and must still pass mesh review, anatomy-specific rigging, deformation, facial, performance and export checks. The server, model weights and GPU compute are external deployment dependencies.
+
+
+## Configured anatomy-specific rigging and skinned export
+
+The `rigging` section connects a supplied rig specification to the reconstructed GLB:
+
+```json
+{
+  "rigging": {
+    "spec": "rigs/character-rig.json",
+    "mesh_parts": "rigs/mesh-parts.json",
+    "blender": "blender",
+    "generate_weights": true,
+    "max_influences": 4,
+    "falloff_power": 2.0
+  }
+}
+```
+
+The rig specification must declare an anatomy family and its `character_id` must exactly match the workflow character ID. No generic humanoid rig is substituted. A mesh-parts manifest is optional only when Blender can resolve exactly one imported mesh; multi-mesh GLBs need explicit weighted/rigid assignments. Weight generation is deliberately explicit and uses the existing nearest-deform-bone spatial heuristic. The workflow checks the Blender rig report, exports a skinned GLB and verifies that GLB contains skin bindings and weighted primitives.
+
+A successful stage means the specified rig was built and a structurally skinned GLB was exported. It does **not** mean the weights are anatomically correct. The report labels the weights `heuristic_needs_visual_deformation_review`; topology correction, visual deformation tests and performance validation remain mandatory. Blender and all required runtime components must be installed on the machine executing the workflow.
