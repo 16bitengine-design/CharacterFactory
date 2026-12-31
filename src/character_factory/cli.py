@@ -57,6 +57,16 @@ def main(argv: list[str] | None = None) -> int:
     prompt_preview.add_argument("--character-id", help="Optional stable character identifier")
     prompt_preview.add_argument("--output", type=Path, help="Optional JSON output path")
 
+    concept = commands.add_parser("generate-concept", help="generate a character concept image through a configured ComfyUI workflow")
+    concept.add_argument("prompt", nargs="?", help="One complete character description")
+    concept.add_argument("--prompt-file", type=Path, help="Read prompt from UTF-8 text file")
+    concept.add_argument("--workflow", type=Path, required=True, help="ComfyUI API-format workflow exported from ComfyUI")
+    concept.add_argument("--prompt-node", required=True, help="Workflow node ID whose inputs.text is the positive prompt")
+    concept.add_argument("--negative-prompt-node", help="Optional node ID whose inputs.text is the negative prompt")
+    concept.add_argument("--output-dir", type=Path, default=Path("build/character-concept"))
+    concept.add_argument("--server-url", help="ComfyUI base URL; defaults to CHARACTER_FACTORY_COMFYUI_URL or localhost:8188")
+    concept.add_argument("--timeout", type=float, default=600)
+
     semantic = commands.add_parser("analyze-semantics", help="run an installed semantic vision provider on a reference brief")
     semantic.add_argument("brief", type=Path)
     semantic.add_argument("--provider", required=True, help="Installed provider entry-point name")
@@ -115,6 +125,19 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(result, indent=2, ensure_ascii=False))
             return 0
         except (OSError, ValueError) as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 2
+    if args.command == "generate-concept":
+        try:
+            from character_factory.comfyui_provider import generate_concept
+            if bool(args.prompt) == bool(args.prompt_file):
+                raise ValueError("Provide exactly one prompt: positional text OR --prompt-file.")
+            prompt_text = args.prompt_file.read_text(encoding="utf-8") if args.prompt_file else args.prompt
+            result = generate_concept(prompt_text, args.workflow, args.output_dir, args.prompt_node,
+                                      args.negative_prompt_node, args.server_url, args.timeout)
+            print(json.dumps(result, indent=2, ensure_ascii=False))
+            return 0
+        except (OSError, ValueError, RuntimeError) as exc:
             print(f"ERROR: {exc}", file=sys.stderr)
             return 2
     if args.command == "analyze-semantics":
