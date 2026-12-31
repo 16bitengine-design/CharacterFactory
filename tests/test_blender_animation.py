@@ -79,3 +79,14 @@ def test_report_allows_unassigned_library_clip_with_structural_evidence():
     assert validate_animation_report({"schema_version": "1.0", "status": "passed",
                                       "actions": [action]})["status"] == "passed"
 
+
+
+
+def test_animation_report_preserves_frame_range_for_motion_manifest_checks():
+    action = {"name": "Walk", "status": "passed", "frame_start": 1.0, "frame_end": 25.0,
+              "fcurve_count": 3, "keyframe_count": 12,
+              "evaluation": {"status": "not_evaluated_no_active_owner", "owner_count": 0,
+                             "max_transform_delta": None, "moving_channels": []}}
+    result = validate_animation_report({"schema_version": "1.0", "status": "passed", "actions": [action]})
+    assert result["actions"][0]["frame_start"] == 1.0
+    assert result["actions"][0]["frame_end"] == 25.0
