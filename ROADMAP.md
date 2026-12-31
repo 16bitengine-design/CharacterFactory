@@ -43,7 +43,8 @@
 - [x] Add anatomy-neutral facial feature/control manifests with expression pose and baseline viseme coverage validation.
 - [x] Require a valid facial-rig manifest and anatomy-specific phoneme map during reusable actor package assembly.
 - [x] Add Blender runtime tests proving declared bone and shape-key controls produce evaluated geometry deformation, expression/viseme poses change geometry (with explicit neutral-pose handling), and original facial state is restored.
-- [x] Require a matching, passed Blender facial runtime report in reusable actor packages, including per-control and per-pose geometry evidence and neutral-state restoration.\n- [ ] Extend facial runtime tests to driven custom properties, corrective shapes, multiple facial meshes and mirrored controls.
+- [x] Require a matching, passed Blender facial runtime report in reusable actor packages, including per-control and per-pose geometry evidence and neutral-state restoration.
+- [ ] Extend facial runtime tests to driven custom properties, corrective shapes, multiple facial meshes and mirrored controls.
 - [ ] Validate semantic expression readability and anatomy-specific viseme quality.
 - [ ] Add export round-trip checks in Blender for GLB and FBX.
 - [x] Add evidence-gated reusable actor ZIP assembly requiring asset provenance, approved review, seven actor acceptance checks and GLB structure gates.
@@ -64,7 +65,8 @@
 - [ ] Add facial rig generation and anatomy-aware speech mechanisms.
 - [x] Add a pluggable phoneme/forced-alignment provider entry-point contract and CLI execution adapter.
 - [x] Validate supplied phoneme timestamps and compile anatomy-specific viseme control timelines.
-- [x] Apply compiled viseme timelines as native Blender armature/shape-key/custom-property actions with action-curve evidence and non-destructive output handling.\n- [x] Attach the supplied dialogue audio to Blender VSE and verify decoded audio duration against the alignment timeline.
+- [x] Apply compiled viseme timelines as native Blender armature/shape-key/custom-property actions with action-curve evidence and non-destructive output handling.
+- [x] Attach the supplied dialogue audio to Blender VSE and verify decoded audio duration against the alignment timeline.
 - [ ] Integrate and verify at least one real open-source speech/forced-alignment provider, including model licensing and compute requirements.
 - [ ] Verify audio playback synchronization, coarticulation, dialogue timing and rendered lip-sync quality across anatomy families.
 
