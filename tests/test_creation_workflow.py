@@ -152,3 +152,86 @@ def test_reference_input_uses_configured_turnaround_from_preserved_original(tmp_
     assert stages["concept_and_turnaround_approval"]["status"] == "blocked"
     assert stages["semantic_vision"]["status"] == "blocked"
     assert result["capability_policy"]["actor_ready"] is False
+
+
+
+def test_reconstruction_is_blocked_without_explicit_reference_override(tmp_path):
+    import base64
+    source = tmp_path / "reference.png"
+    source.write_bytes(base64.b64decode(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/pXcAAAAASUVORK5CYII="
+    ))
+    config = tmp_path / "create.json"
+    config.write_text(json.dumps({
+        "schema_version": "1.0",
+        "reconstruction": {"model_id": "test-model", "model_license": "test-license"}
+    }), encoding="utf-8")
+    result = run_creation_workflow(tmp_path / "run", input_path=source, config_path=config)
+    stage = next(item for item in result["stages"] if item["stage"] == "3d_reconstruction")
+    assert stage["status"] == "blocked"
+    assert "approval is required" in stage["reason"]
+
+
+def test_reconstruction_runs_only_with_explicit_unreviewed_override(tmp_path, monkeypatch):
+    import base64
+    from character_factory import hunyuan3d_provider
+    source = tmp_path / "reference.png"
+    source.write_bytes(base64.b64decode(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/pXcAAAAASUVORK5CYII="
+    ))
+    config = tmp_path / "create.json"
+    config.write_text(json.dumps({
+        "schema_version": "1.0",
+        "reconstruction": {
+            "server_url": "http://localhost:8080",
+            "model_id": "test-model",
+            "model_license": "test-license",
+            "texture": False,
+            "seed": 42,
+            "allow_unreviewed_reference": True
+        }
+    }), encoding="utf-8")
+    calls = []
+
+    def fake_reconstruct(image_path, output_dir, **kwargs):
+        calls.append((Path(image_path), kwargs))
+        output_dir.mkdir(parents=True)
+        model = output_dir / "character.glb"
+        model.write_bytes(b"mock-glb")
+        manifest = output_dir / "report.json"
+        manifest.write_text("{}", encoding="utf-8")
+        return {"model": str(model), "manifest": str(manifest),
+                "status": "geometry_generated_needs_review",
+                "inspection": {"features": {"meshes": 1}}}
+
+    monkeypatch.setattr(hunyuan3d_provider, "reconstruct_image_to_3d", fake_reconstruct)
+    result = run_creation_workflow(tmp_path / "run", input_path=source, config_path=config)
+    stage = next(item for item in result["stages"] if item["stage"] == "3d_reconstruction")
+    assert stage["status"] == "completed"
+    assert stage["approval_override"] is True
+    assert stage["review_status"] == "unreviewed"
+    assert result["artifacts"]["reconstructed_glb"].endswith("character.glb")
+    assert calls[0][1]["model_id"] == "test-model"
+    assert calls[0][1]["texture"] is False
+
+
+def test_identity_conflict_cannot_be_bypassed_by_reconstruction_override(tmp_path, monkeypatch):
+    import base64
+    from character_factory import semantic_analysis
+    source = tmp_path / "reference.png"
+    source.write_bytes(base64.b64decode(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/pXcAAAAASUVORK5CYII="
+    ))
+    config = tmp_path / "create.json"
+    config.write_text(json.dumps({
+        "schema_version": "1.0",
+        "reconstruction": {"model_id": "test-model", "model_license": "test-license",
+                           "allow_unreviewed_reference": True}
+    }), encoding="utf-8")
+    monkeypatch.setattr(semantic_analysis, "run_semantic_analysis",
+                        lambda brief_path, provider: {"status": "needs_review", "observations": []})
+    result = run_creation_workflow(tmp_path / "run", input_path=source,
+                                   config_path=config, vision_provider="fake")
+    stage = next(item for item in result["stages"] if item["stage"] == "3d_reconstruction")
+    assert stage["status"] == "blocked"
+    assert "identity evidence" in stage["reason"]
