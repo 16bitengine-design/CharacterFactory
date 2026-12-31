@@ -160,13 +160,15 @@ def test_mfa_rejects_unknown_command(tmp_path):
 
 
 
-def test_mfa_rejects_non_finite_timeout(tmp_path):
+def test_mfa_rejects_non_finite_timeout(tmp_path, monkeypatch):
     audio = tmp_path / "voice.wav"
     audio.write_bytes(b"audio")
     dictionary = tmp_path / "dict.txt"
     dictionary.write_text("HELLO HH AH0 L OW1")
     model = tmp_path / "model.zip"
     model.write_bytes(b"model")
+    import character_factory.mfa_aligner as module
+    monkeypatch.setattr(module.shutil, "which", lambda executable: "/usr/bin/mfa")
     with pytest.raises(ValueError, match="timeout_seconds"):
         MontrealForcedAligner().align(
             audio, "actor",
