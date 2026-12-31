@@ -40,7 +40,7 @@ def run_creation_workflow(
     output = Path(output_dir).expanduser().resolve()
     output.mkdir(parents=True, exist_ok=True)
     stages: list[dict[str, Any]] = []
-    artifacts: dict[str, str] = {}
+    artifacts: dict[str, Any] = {}
     config: dict[str, Any] = {}
     if config_path is not None:
         try:
@@ -84,7 +84,6 @@ def run_creation_workflow(
         preview_path.write_text(json.dumps(preview, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         artifacts["design_brief"] = str(preview_path)
         stages.append({"stage": "prompt_interpretation", "status": "completed", "evidence": "offline_structured_preview"})
-        stages.append({"stage": "concept_art_generation", "status": "blocked", "reason": "No ComfyUI workflow/server/model has been configured for this run."})
         source_mode = "text_prompt"
         generation = config.get("comfyui", {})
         if generation:
@@ -97,6 +96,8 @@ def run_creation_workflow(
                 float(generation.get("timeout_seconds", 600)),
                 float(generation.get("poll_interval_seconds", 2)),
             )
+            if not concept.get("images"):
+                raise WorkflowError("ComfyUI reported concept generation without returning any image files.")
             artifacts["concept_manifest"] = concept["manifest"]
             artifacts["concept_image"] = concept["images"][0]
             stages.append({"stage": "concept_art_generation", "status": "completed",
@@ -161,7 +162,6 @@ def run_creation_workflow(
 
     # Downstream stages remain explicit rather than being silently skipped.
     stages.extend([
-        {"stage": "concept_and_turnaround_approval", "status": "not_started", "reason": "Requires generated, identity-consistent artwork and review."},
         {"stage": "3d_reconstruction", "status": "not_started", "reason": "Requires an approved reference and configured reconstruction service."},
         {"stage": "mesh_cleanup_and_topology", "status": "not_started", "reason": "No generated mesh is available."},
         {"stage": "anatomy_rigging_and_skinning", "status": "not_started", "reason": "Requires a generated mesh and reviewed anatomy rig specification."},
