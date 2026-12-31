@@ -176,3 +176,26 @@ The `create` command accepts an optional `--config` JSON file. The example at `e
 With this configuration, `character-factory create --prompt "..." --config create-config.json` generates and stores a concept image, then generates the configured turnaround views using that concept as the reference. For existing image inputs, a config containing only the `comfyui.turnaround` section generates additional views from the first preserved source image. The workflow report records all generated paths and evidence manifests.
 
 This does not silently approve model output. The generated concept and views remain behind an explicit review gate because reference conditioning cannot guarantee identity, anatomy, silhouette or accessory continuity. No 3D reconstruction or actor-ready status is claimed by this stage. A compatible ComfyUI server, API-format workflows, models, custom nodes and compute must already be available.
+
+
+## Configured image-to-3D reconstruction inside create
+
+The optional `reconstruction` object in `create-config.json` connects the existing Hunyuan3D-compatible adapter to the integrated workflow:
+
+```json
+{
+  "reconstruction": {
+    "server_url": "http://127.0.0.1:8080",
+    "model_id": "exact-checkpoint-id",
+    "model_license": "exact license reference",
+    "texture": true,
+    "seed": 1234,
+    "timeout_seconds": 1800,
+    "allow_unreviewed_reference": false
+  }
+}
+```
+
+The workflow selects the generated front turnaround when available, otherwise the concept image; for supplied files it selects the generated front turnaround when available, otherwise the first preserved source image. It saves the GLB and reconstruction manifest and includes the GLB structural inspection in the workflow report.
+
+By default reconstruction is blocked until the reference identity gate has passed. For a deliberate test run, `allow_unreviewed_reference: true` permits generation from an unreviewed concept/reference, and the report explicitly records `approval_override: true` and `review_status: unreviewed`. This override does not resolve or bypass a detected identity conflict and does not approve the generated mesh. The model license remains `review_required`. A generated GLB is geometry only and must still pass mesh review, anatomy-specific rigging, deformation, facial, performance and export checks. The server, model weights and GPU compute are external deployment dependencies.
