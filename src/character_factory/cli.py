@@ -51,6 +51,12 @@ def main(argv: list[str] | None = None) -> int:
     references.add_argument("--output", type=Path, required=True)
     references.add_argument("--view-map", type=Path, help="Optional JSON object mapping exact source filenames to view labels")
 
+    prompt_preview = commands.add_parser("prompt-preview", help="turn one natural-language prompt into an inspectable character-design preview")
+    prompt_preview.add_argument("prompt", nargs="?", help="One complete character description")
+    prompt_preview.add_argument("--prompt-file", type=Path, help="Read prompt from a UTF-8 text file")
+    prompt_preview.add_argument("--character-id", help="Optional stable character identifier")
+    prompt_preview.add_argument("--output", type=Path, help="Optional JSON output path")
+
     semantic = commands.add_parser("analyze-semantics", help="run an installed semantic vision provider on a reference brief")
     semantic.add_argument("brief", type=Path)
     semantic.add_argument("--provider", required=True, help="Installed provider entry-point name")
@@ -97,6 +103,18 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(brief, indent=2, ensure_ascii=False))
             return 0
         except (OSError, ValueError, json.JSONDecodeError) as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 2
+    if args.command == "prompt-preview":
+        try:
+            from character_factory.prompt_preview import build_prompt_preview, write_prompt_preview
+            if bool(args.prompt) == bool(args.prompt_file):
+                raise ValueError("Provide exactly one prompt: positional text OR --prompt-file.")
+            prompt_text = args.prompt_file.read_text(encoding="utf-8") if args.prompt_file else args.prompt
+            result = write_prompt_preview(prompt_text, args.output, args.character_id) if args.output else build_prompt_preview(prompt_text, args.character_id)
+            print(json.dumps(result, indent=2, ensure_ascii=False))
+            return 0
+        except (OSError, ValueError) as exc:
             print(f"ERROR: {exc}", file=sys.stderr)
             return 2
     if args.command == "analyze-semantics":
