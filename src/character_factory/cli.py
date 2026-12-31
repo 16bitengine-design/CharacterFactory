@@ -51,6 +51,10 @@ def main(argv: list[str] | None = None) -> int:
     references.add_argument("--output", type=Path, required=True)
     references.add_argument("--view-map", type=Path, help="Optional JSON object mapping exact source filenames to view labels")
 
+    semantic = commands.add_parser("analyze-semantics", help="run an installed semantic vision provider on a reference brief")
+    semantic.add_argument("brief", type=Path)
+    semantic.add_argument("--provider", required=True, help="Installed provider entry-point name")
+
     validate = commands.add_parser("validate", help="validate a character manifest")
     validate.add_argument("manifest", type=Path)
 
@@ -93,6 +97,15 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(brief, indent=2, ensure_ascii=False))
             return 0
         except (OSError, ValueError, json.JSONDecodeError) as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 2
+    if args.command == "analyze-semantics":
+        try:
+            from character_factory.semantic_analysis import run_semantic_analysis
+            result = run_semantic_analysis(args.brief, args.provider)
+            print(json.dumps(result, indent=2, ensure_ascii=False))
+            return 0
+        except (OSError, ValueError, RuntimeError) as exc:
             print(f"ERROR: {exc}", file=sys.stderr)
             return 2
     if args.command == "inspect-glb":
