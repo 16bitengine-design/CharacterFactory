@@ -156,14 +156,14 @@ def run(output_path: Path):
         bpy.context.scene.frame_set(frame)
         action_bone.rotation_euler[1] = angle
         action_bone.keyframe_insert(data_path="rotation_euler", frame=frame, group="Upper")
-    for curve in rig.animation_data.action.fcurves if hasattr(rig.animation_data.action, "fcurves") else []:
-        for point in curve.keyframe_points:
-            point.interpolation = "LINEAR"
     bpy.context.scene.frame_set(1)
     animation_script = Path(__file__).with_name("validate_animation.py")
     animation_spec = importlib.util.spec_from_file_location("character_factory_validate_animation", animation_script)
     animation_module = importlib.util.module_from_spec(animation_spec)
     animation_spec.loader.exec_module(animation_module)
+    for curve in animation_module._all_fcurves(rig.animation_data.action):
+        for point in curve.keyframe_points:
+            point.interpolation = "LINEAR"
     animation_report = animation_module.inspect_actions()
     if animation_report.get("status") != "passed" or animation_report.get("action_count", 0) < 1:
         raise AssertionError(f"Blender action-curve inspection failed: {animation_report.get('failures')}")
