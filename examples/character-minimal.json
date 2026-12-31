@@ -1,0 +1,10 @@
+{
+  "schema_version": "1.0",
+  "character_id": "example-clockwork-fox",
+  "display_name": "Clockwork Fox",
+  "anatomy": {"type": "quadruped", "subtype": "mechanical_mammal", "limb_count": 4, "special_appendages": ["articulated_tail", "ear_panels"]},
+  "source_design": {"kind": "text", "reference_files": [], "identity_lock": "Keep the brass muzzle, teal eye lenses, six tail segments, and left-ear notch consistent."},
+  "capabilities": {"body_animation": true, "facial_animation": true, "speech_lipsync": true},
+  "assets": {"concept": [], "turnaround": [], "model_source": null, "textures": [], "rig": null, "exports": {"glb": null, "fbx": null, "blend": null}},
+  "validation": {"status": "not_run", "required_tests": ["body_deformation", "locomotion", "facial_expressions", "viseme_coverage", "audio_lipsync", "multi_character_interaction", "export_roundtrip"], "report": null}
+}
