@@ -129,7 +129,16 @@ character-factory blender-build-rig examples/rigs/quadruped-basic.json --input-g
 
 The weights use nearest deform-bone segment distances and are a starting point only. `--allowed-bones` restricts a mesh part to a declared set of deform bones, preventing influences from unrelated regions. For example, an eye or armour mesh can be limited to `head` or `head,neck`. This does not automatically classify mesh parts or infer anatomy. Review and correct weights in Blender, then run deformation probes. See [the Blender rig builder guide](docs/BLENDER_RIG_BUILDER.md).
 
-## Design principles
+## Verify Blender rigging at runtime
+
+With Blender installed, run a synthetic headless integration test of weighted deformation and rigid bone attachment:
+
+```bash
+character-factory blender-smoke-test --blender blender --report build/blender-rig-smoke-test.json
+```
+
+The command creates test meshes, builds a rig through the same Blender builder used by `blender-build-rig`, poses a bone and verifies that the weighted body and rigid eye both move. It records the Blender version and measured displacements in JSON. This verifies Blender API behaviour for a small synthetic fixture only; it is not a certificate of realistic anatomical skinning or a complete actor. Standard Python CI tests do not execute Blender.
+\n## Design principles
 
 - Support humans, animals, machines, multi-limbed, winged, serpentine, and abstract anatomy.
 - Preserve stable character IDs and approved visual identity across productions.
