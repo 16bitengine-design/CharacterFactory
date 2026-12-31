@@ -1,0 +1,10 @@
+{
+  "character_id": "my-character",
+  "scene_file": "my-character.blend",
+  "body_mesh": "BodyMesh",
+  "armature": "CharacterRig",
+  "body_animation": true,
+  "speech_lipsync": true,
+  "required_bones": ["root", "pelvis", "spine", "head"],
+  "required_shape_keys": ["viseme_A", "viseme_E", "viseme_O", "viseme_MBP"]
+}
