@@ -100,3 +100,22 @@ def test_rejects_backslash_archive_paths(tmp_path):
         zf.writestr("..\\escape.txt", "bad")
     with pytest.raises(IntakeError, match="Unsafe archive path"):
         intake(archive, tmp_path / "work")
+
+
+def test_image_reference_features_are_extracted_when_pillow_is_installed(tmp_path):
+    Image = pytest.importorskip("PIL.Image")
+    source = tmp_path / "character-reference.png"
+    image = Image.new("RGBA", (120, 80), (180, 40, 30, 255))
+    for x in range(60, 120):
+        for y in range(80):
+            image.putpixel((x, y), (20, 80, 190, 255))
+    image.save(source)
+    record = intake(source, tmp_path / "work")["files"][0]
+    assert record["parse_status"] == "image_features_extracted"
+    assert record["width"] == 120
+    assert record["height"] == 80
+    assert record["aspect_ratio"] == 1.5
+    assert record["frame_count"] == 1
+    assert len(record["dominant_colors"]) >= 2
+    assert len(record["average_hash_64"]) == 16
+    assert "no semantic character" in record["analysis_scope"]
