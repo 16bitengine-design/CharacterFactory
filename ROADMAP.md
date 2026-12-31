@@ -58,7 +58,8 @@
 - [x] Add an integrated, fail-closed creation workflow command that connects prompt preview or universal intake/reference inventory, optionally runs semantic vision, and records every downstream dependency gate.
 - [x] Connect configured Hunyuan3D-compatible reconstruction to the create orchestrator with an explicit reference-approval gate, provenance manifest and GLB inspection.
 - [x] Connect supplied anatomy-specific Blender rig specifications to create, generate opt-in spatial weights, save editable .blend projects and export GLBs behind structural skin checks (weights remain heuristic).
-- [x] Connect supplied anatomy-specific facial manifests to Blender runtime geometry-response validation and integrate configured phoneme alignment, viseme compilation, Blender action generation and post-lip-sync facial checks.\n- [ ] Prove perceptual acting/audio quality and complete actor packaging with real rendered assets and multi-character evidence.
+- [x] Connect supplied anatomy-specific facial manifests to Blender runtime geometry-response validation and integrate configured phoneme alignment, viseme compilation, Blender action generation and post-lip-sync facial checks.
+- [ ] Prove perceptual acting/audio quality and complete actor packaging with real rendered assets and multi-character evidence.
 - [x] Add a Hunyuan3D-compatible image-to-3D HTTP adapter with GLB structure/mesh validation and model-license provenance (geometry only; not actor-ready).
 - [ ] Integrate replaceable text-to-design and additional image-to-3D providers with license/provenance records.
 - [ ] Instantiate rig constraints and connect anatomy-specific rig templates to generated meshes.
@@ -81,10 +82,13 @@
 - [ ] Connect prompt interpretation to additional text-to-design providers and evaluate generated concept/turnaround identity quality.
 - [x] Continue from configured concept/turnaround output into gated 3D reconstruction, retaining an explicit unreviewed override and never bypassing identity conflicts.
 - [x] Continue from configured reconstruction through supplied anatomy-specific rigging and structurally verified skinned GLB export (visual deformation review still required).
-- [x] Continue through supplied facial controls, viseme timeline compilation, audio alignment and Blender lip-sync action generation with runtime geometry checks.\n- [ ] Complete rendered performance review, locomotion/multi-character tests and reusable actor package acceptance.
+- [x] Continue through supplied facial controls, viseme timeline compilation, audio alignment and Blender lip-sync action generation with runtime geometry checks.
+- [ ] Complete rendered performance review, locomotion/multi-character tests and reusable actor package acceptance.
 
 ## Production readiness
-- [x] Define reusable anatomy-aware motion-library manifests and cross-check declared clips against real Blender action names, frame ranges, curves and keyframe counts.\n- [ ] Generate reusable motion/interaction libraries and implement validated cross-anatomy retargeting profiles.
+- [x] Define reusable anatomy-aware motion-library manifests and cross-check declared clips against real Blender action names, frame ranges, curves and keyframe counts.
+- [x] Create actual reusable Blender motion actions from explicit anatomy-specific pose keyframes and verify action/F-curve creation in the Blender runtime fixture.
+- [ ] Synthesize choreography automatically, generate reusable motion/interaction libraries and implement validated cross-anatomy retargeting profiles.
 - [ ] Add multi-character interaction and collision/space validation.
 - [ ] Add visual continuity and identity-lock checks across revisions.
 - [ ] Validate target-application compatibility and publish per-format capability reports.
@@ -116,3 +120,13 @@ A stage is not marked complete until its outputs exist and its declared validati
 - [ ] Generate or import authored locomotion, gesture, expression and interaction action libraries automatically.
 - [ ] Validate body deformation, root-motion consistency, contacts and scene interaction for every reusable action.
 - [ ] Implement anatomy-specific retargeting and verify source-to-target playback and deformation across representative families.
+
+
+## Anatomy-specific motion authoring
+- [x] Define an explicit motion-authoring manifest with character/anatomy identity, clip categories, frame numbers and named-bone transform channels.
+- [x] Validate finite transform values, strict frame ordering, supported channels and declared loop endpoint pose equality.
+- [x] Add a Blender action authoring script that creates separate named actions, rejects missing bones and refuses to overwrite existing action names.
+- [x] Expose authoring through `blender-author-motion` and integrate it as an optional stage in `create`.
+- [x] Exercise the actual authoring script inside the Blender runtime smoke fixture and require action/F-curve creation evidence.
+- [ ] Add runtime motion playback, deformation and contact checks for every generated clip; current runtime fixture only proves action creation on a synthetic rig.
+- [ ] Generate choreography from semantic action intents and anatomy-specific motion grammars without requiring hand-authored bone keyframes.
