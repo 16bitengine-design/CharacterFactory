@@ -62,3 +62,39 @@ def test_allowed_bones_reject_non_deform_bones():
 def test_allowed_bones_cannot_be_empty():
     with pytest.raises(ValueError, match="allowed_bones"):
         nearest_segment_weights((0, 0, 0), BONES, allowed_bones=[])
+
+
+def test_smooth_vertex_weights_reduces_edge_noise_and_preserves_normalization():
+    from character_factory.skinning import smooth_vertex_weights
+
+    source = [
+        {"left": 1.0},
+        {"right": 1.0},
+        {"right": 1.0},
+    ]
+    result = smooth_vertex_weights(source, [[1], [0, 2], [1]], iterations=1, factor=0.5)
+    assert result[0]["left"] == pytest.approx(0.75)
+    assert result[0]["right"] == pytest.approx(0.25)
+    assert all(sum(row.values()) == pytest.approx(1.0) for row in result)
+
+
+def test_smoothing_respects_influence_limit_and_disconnected_vertices():
+    from character_factory.skinning import smooth_vertex_weights
+
+    source = [{"a": 0.5, "b": 0.3, "c": 0.2}, {}, {"z": 1.0}]
+    result = smooth_vertex_weights(source, [[1, 2], [], [0]], iterations=2, factor=0.5, max_influences=2)
+    assert len(result[0]) <= 2
+    assert result[1] == {}
+    assert result[2] == {"z": 1.0}
+    assert sum(result[0].values()) == pytest.approx(1.0)
+
+
+def test_smoothing_rejects_invalid_graph_and_weights():
+    from character_factory.skinning import smooth_vertex_weights
+
+    with pytest.raises(ValueError, match="same vertex count"):
+        smooth_vertex_weights([{"a": 1.0}], [])
+    with pytest.raises(ValueError, match="adjacency"):
+        smooth_vertex_weights([{"a": 1.0}], [[1]])
+    with pytest.raises(ValueError, match="sum to one"):
+        smooth_vertex_weights([{"a": 0.2}], [[]])
