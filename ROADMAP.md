@@ -80,7 +80,7 @@
 - [x] Continue from configured concept/turnaround output into gated 3D reconstruction, retaining an explicit unreviewed override and never bypassing identity conflicts.\n- [x] Continue from configured reconstruction through supplied anatomy-specific rigging and structurally verified skinned GLB export (visual deformation review still required).\n- [x] Continue through supplied facial controls, viseme timeline compilation, audio alignment and Blender lip-sync action generation with runtime geometry checks.\n- [ ] Complete rendered performance review, locomotion/multi-character tests and reusable actor package acceptance.
 
 ## Production readiness
-- [ ] Build reusable motion/interaction libraries and retargeting profiles.
+- [x] Define reusable anatomy-aware motion-library manifests and cross-check declared clips against real Blender action names, frame ranges, curves and keyframe counts.\n- [ ] Generate reusable motion/interaction libraries and implement validated cross-anatomy retargeting profiles.
 - [ ] Add multi-character interaction and collision/space validation.
 - [ ] Add visual continuity and identity-lock checks across revisions.
 - [ ] Validate target-application compatibility and publish per-format capability reports.
@@ -103,3 +103,12 @@ A stage is not marked complete until its outputs exist and its declared validati
 - [x] Obtain a passing Blender runtime result and uploaded report (Blender 5.0.1; weighted deformation, rigid bone-parented mesh movement, and GLB export/re-import checks passed in CI).
 - [x] Expand runtime fixtures to multi-bone deformation and GLB export/re-import checks for armature, skin binding, bone names and vertex groups.
 - [ ] Expand runtime fixtures to realistic joint regions, animation clips, morph targets, materials and round-trip fidelity checks.
+
+
+## Reusable motion verification
+- [x] Add an integrated `create` stage for optional motion-library manifests.
+- [x] Cross-check every declared motion clip against real Blender action inventory, frame range, curve and keyframe evidence.
+- [x] Require Blender runtime endpoint position/velocity evidence for clips declared as seamless loops.
+- [ ] Generate or import authored locomotion, gesture, expression and interaction action libraries automatically.
+- [ ] Validate body deformation, root-motion consistency, contacts and scene interaction for every reusable action.
+- [ ] Implement anatomy-specific retargeting and verify source-to-target playback and deformation across representative families.
