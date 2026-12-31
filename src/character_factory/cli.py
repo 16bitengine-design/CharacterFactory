@@ -138,6 +138,8 @@ def main(argv: list[str] | None = None) -> int:
     rig.add_argument("--max-influences", type=int, default=4)
     rig.add_argument("--falloff-power", type=float, default=2.0)
     rig.add_argument("--max-distance", type=float, help="Optional maximum distance in rig-local units; farther vertices remain unweighted")
+    rig.add_argument("--smooth-iterations", type=int, default=0, help="Optional topology-aware skin-weight smoothing passes")
+    rig.add_argument("--smooth-factor", type=float, default=0.5, help="Neighbour blend factor for weight smoothing (0 to 1)")
     rig.add_argument("--allowed-bones", help="Comma-separated deform bone allowlist for this mesh part")
 
     animation = commands.add_parser("blender-validate-animation", help="inspect real F-curves and keyframes in a saved Blender actor project")
@@ -424,7 +426,7 @@ def main(argv: list[str] | None = None) -> int:
                                  args.generate_weights, args.max_influences, args.falloff_power, args.max_distance,
                                  args.input_glb, args.input_blend,
                                  [name.strip() for name in args.allowed_bones.split(",") if name.strip()] if args.allowed_bones else None,
-                                 args.mesh_config)
+                                 args.mesh_config, args.smooth_iterations, args.smooth_factor)
         except (OSError, ValueError, json.JSONDecodeError) as exc:
             print(f"ERROR: {exc}", file=sys.stderr)
             return 2
