@@ -297,3 +297,29 @@ The integrated `create` workflow can invoke the existing evidence-gated ZIP pack
 ```
 
 Paths are resolved relative to the creation config. The acceptance report must include an approved review with reviewer and timestamp, passing evidence for body deformation, locomotion, facial expressions, viseme coverage, audio lip-sync, multi-character interaction and export round-trip. Every evidence file and required asset role must be present in the manifest's package files. CharacterFactory does not fabricate human approval or missing acceptance evidence; incomplete packages remain blocked. A package is labelled reusable only after the packager's checks pass.
+
+
+## Explicit anatomy-specific motion authoring
+
+CharacterFactory can now create actual Blender actions from a supplied motion-authoring manifest, rather than only validating actions that already exist. The manifest identifies the target character and anatomy family, then supplies frame-by-frame transforms for explicitly named pose bones. It supports Blender pose-bone `location`, `rotation_euler` (radians) and `scale` channels. This is anatomy-neutral: a quadruped can animate ears, spine, legs or tail; a winged actor can animate wing bones; a mechanical actor can animate named joints. The author must provide the appropriate bone names and keyframes—CharacterFactory does not guess anatomy or invent choreography.
+
+Example:
+
+```bash
+character-factory blender-author-motion actor-rig.blend examples/motion-authoring-quadruped.json \
+  --output build/actor-motion.blend \
+  --report build/motion-authoring-report.json
+```
+
+The integrated `create` config accepts:
+
+```json
+{
+  "motion_authoring": {
+    "manifest": "motion-authoring-quadruped.json",
+    "blender": "blender"
+  }
+}
+```
+
+The workflow runs this stage after rigging (and after lip-sync if configured), preserves the source project, writes a new Blender project and records the created action inventory. It refuses to overwrite an existing action name and fails if a referenced pose bone is missing. The separate `motion_library` manifest can then cross-check these generated actions against declared clip metadata. Keyframe creation and curve inspection do not prove convincing movement, contacts, foot locking, expression readability or audio synchronization; those remain separate runtime/perceptual QA requirements.
