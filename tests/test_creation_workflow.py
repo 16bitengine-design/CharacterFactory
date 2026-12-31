@@ -217,7 +217,7 @@ def test_reconstruction_runs_only_with_explicit_unreviewed_override(tmp_path, mo
 
 def test_identity_conflict_cannot_be_bypassed_by_reconstruction_override(tmp_path, monkeypatch):
     import base64
-    from character_factory import semantic_analysis
+    import character_factory.creation_workflow as workflow_module
     source = tmp_path / "reference.png"
     source.write_bytes(base64.b64decode(
         "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/pXcAAAAASUVORK5CYII="
@@ -228,8 +228,10 @@ def test_identity_conflict_cannot_be_bypassed_by_reconstruction_override(tmp_pat
         "reconstruction": {"model_id": "test-model", "model_license": "test-license",
                            "allow_unreviewed_reference": True}
     }), encoding="utf-8")
-    monkeypatch.setattr(semantic_analysis, "run_semantic_analysis",
+    monkeypatch.setattr(workflow_module, "run_semantic_analysis",
                         lambda brief_path, provider: {"status": "needs_review", "observations": []})
+    monkeypatch.setattr(workflow_module, "assert_semantics_ready",
+                        lambda brief: (_ for _ in ()).throw(ValueError("identity conflict detected")))
     result = run_creation_workflow(tmp_path / "run", input_path=source,
                                    config_path=config, vision_provider="fake")
     stage = next(item for item in result["stages"] if item["stage"] == "3d_reconstruction")
