@@ -170,9 +170,19 @@ def assemble_actor_package(
     if (not isinstance(runtime_controls, list) or not runtime_controls
             or not isinstance(runtime_poses, list) or not runtime_poses):
         raise ActorPackageError("Facial runtime report must contain control and expression/viseme geometry evidence.")
+    expected_controls = {item["id"] for item in facial_path and json.loads(facial_path.read_text(encoding="utf-8"))["controls"]}
+    observed_controls = {item.get("control_id") for item in runtime_controls if isinstance(item, dict)}
+    if observed_controls != expected_controls or len(runtime_controls) != len(expected_controls):
+        raise ActorPackageError("Facial runtime report control coverage does not match the facial-rig manifest.")
     if any(not isinstance(item, dict) or item.get("geometry_changed") is not True
            for item in runtime_controls):
         raise ActorPackageError("Every facial control must have passing geometry-deformation evidence.")
+    facial_manifest_data = json.loads(facial_path.read_text(encoding="utf-8"))
+    expected_poses = {("expressions", item["id"]) for item in facial_manifest_data["expressions"]}
+    expected_poses.update(("visemes", name) for name in facial_manifest_data["visemes"])
+    observed_poses = {(item.get("group"), item.get("id")) for item in runtime_poses if isinstance(item, dict)}
+    if observed_poses != expected_poses or len(runtime_poses) != len(expected_poses):
+        raise ActorPackageError("Facial runtime report expression/viseme coverage does not match the facial-rig manifest.")
     if any(not isinstance(item, dict) or not (
             item.get("geometry_changed") is True or item.get("neutral_equivalent") is True)
            for item in runtime_poses):
