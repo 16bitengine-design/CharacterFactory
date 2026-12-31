@@ -14,7 +14,7 @@ The schema requires:
 - Five baseline articulation labels: `closed`, `open`, `wide`, `rounded`, `teeth`. These labels describe articulation intent; an avian actor may express them through beak aperture rather than human lips.
 - Optional symmetry pairs only where bilateral symmetry is authored.
 
-This manifest gate is complemented by a Blender runtime geometry test. It resolves bone, shape-key and numeric custom-property targets, measures evaluated mesh displacement for each control/expression/viseme, and confirms the original facial state is restored. A closed viseme may explicitly be neutral-equivalent. This does not prove perceptual readability or rendered performance quality.
+This manifest gate is complemented by a Blender runtime geometry test. It resolves bone, shape-key and numeric custom-property targets (including driver-backed custom properties), measures evaluated mesh displacement for each control/expression/viseme, and confirms the original facial state is restored. A closed viseme may explicitly be neutral-equivalent. This does not prove perceptual readability or rendered performance quality.
 
 ## Audio-driven viseme timeline input
 
@@ -57,7 +57,7 @@ The applier creates separate actions for armature bone controls, shape-key datab
 
 ## Blender facial runtime validation
 
-Run the runtime validator against a saved actor project and its facial manifest:
+Run the runtime validator against a saved actor project and its facial manifest. CI's synthetic fixture exercises all three target types, including a custom property that drives a shape key:
 
 ```bash
 character-factory blender-validate-facial-rig actor.blend facial-rig.json \
