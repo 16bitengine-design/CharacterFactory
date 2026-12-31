@@ -280,3 +280,20 @@ Add an optional motion-library section to the creation config:
 The manifest must identify the same character and explicitly list the action name, category, frame range, FPS, minimum keyframe count, anatomy coverage, loop policy and root-motion convention. The workflow runs Blender's action inspector against the rigged project (or the lip-sync project if one was produced), then cross-checks each declared action against the actual saved Blender action inventory. Missing actions, frame-range mismatches, insufficient curves/keyframes and failed sampled playback checks block the stage. A declared loop additionally requires an assigned action and passed endpoint position/velocity evidence from Blender; metadata saying `seamless_verified` is not accepted on its own.
 
 The current stage is a verification bridge, not a motion generator. The Blender project must already contain the named authored actions. Unassigned action-library clips are checked structurally but not evaluated as performances. The stage does not create new locomotion, gesture or interaction actions and does not prove artistic quality or cross-anatomy retargeting. See [the example manifest](../examples/motion-library-example.json).
+
+
+## Final actor package assembly
+
+The integrated `create` workflow can invoke the existing evidence-gated ZIP packager when the local rigging, facial runtime, lip-sync QA and motion-library stages have passed. Supply the actor manifest and the validation report that records the required independent acceptance evidence and human approval:
+
+```json
+{
+  "package": {
+    "character_manifest": "actor/character.json",
+    "validation_report": "actor/acceptance-report.json",
+    "output": "deliverables/actor-reusable.zip"
+  }
+}
+```
+
+Paths are resolved relative to the creation config. The acceptance report must include an approved review with reviewer and timestamp, passing evidence for body deformation, locomotion, facial expressions, viseme coverage, audio lip-sync, multi-character interaction and export round-trip. Every evidence file and required asset role must be present in the manifest's package files. CharacterFactory does not fabricate human approval or missing acceptance evidence; incomplete packages remain blocked. A package is labelled reusable only after the packager's checks pass.
