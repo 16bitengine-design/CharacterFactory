@@ -83,4 +83,4 @@ def test_scale_role_defaults_to_identity_neutral():
                         "pattern": "pulse", "roles": ["gear"], "duration_frames": 12,
                         "samples": 3}]
     generated = synthesize_motion_manifest(data)
-    assert generated["clips"][0]["frames"][0]["bones"]["gear"]["scale"] == [1.0, 0.0, 0.0]
+    assert generated["clips"][0]["frames"][0]["bones"]["gear"]["scale"] == [1.0, 1.0, 1.0]
