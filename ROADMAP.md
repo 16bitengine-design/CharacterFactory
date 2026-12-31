@@ -35,6 +35,8 @@
 
 ## Next: authored actor validation
 - [ ] Improve skin-weight quality checks beyond minimum vertex-group assignment.
+- [x] Add opt-in mesh-topology-aware smoothing for generated spatial weights, preserving normalized weights and the configured influence cap; smoothing remains a geometric regularizer, not anatomy inference.
+- [ ] Add Blender runtime fixtures that compare joint deformation quality with and without smoothing on representative anatomical meshes.
 - [x] Add a reusable motion-library schema and validator for unique actions, locomotion/gesture/expression/interaction coverage, keyframe metadata, loop verification, root-motion conventions and anatomy retarget profiles.
 - [x] Add a headless Blender runtime inspector for real action F-curves, keyframe counts and finite numeric values.
 - [x] Evaluate assigned Blender actions at start/midpoint/end frames, measure object/pose-bone movement and bounded skinned-mesh vertex displacement, and fail transform actions that produce no measurable movement (unassigned clips remain structural-only).
