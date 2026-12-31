@@ -52,12 +52,25 @@ This creates the armature and a `.rig-report.json` report. It does not generate 
 - Never silently substitute a paid API or upload private assets to an external provider.
 - Record provenance and licenses for models, textures, and audio.
 
+## Dual-engine strategy: Blender + Bloodshot
+
+CharacterFactory uses both engines as complementary tools:
+
+- **Blender** is the reusable character-asset workbench: detailed mesh/topology editing, materials, anatomy-specific armatures, skinning, facial rigs, corrective shapes, editable actor sources, and interchange exports.
+- **Bloodshot** is the code-first performance and film workbench: deterministic shot-time animation, procedural 2D/3D elements, cameras, lighting, simulation, compositing, editing, sound design/mixing, rendering, and visual/audio QA.
+- **CharacterFactory** owns shared character identity, manifests, stage orchestration, engine adapters, provenance, validation gates, and delivery packages.
+
+The intended hand-off is a tested actor package from Blender (candidate GLB/glTF interchange, only after feature-level tests) into a Bloodshot shot. Bloodshot may also create procedural actors, props, effects, and environments directly. Blender remains available for assets or features Bloodshot cannot yet consume reliably. Engine choice is capability-driven per stage; no rig, morph target, material, or animation may be silently discarded.
+
+See [Dual-engine workflow](docs/DUAL_ENGINE_WORKFLOW.md) for responsibilities, interchange rules, and platform constraints.
+
 ## Planned interfaces
 
-- Blender Python API for procedural scene work, rig operations, validation, and exports.
-- GLB/glTF and FBX interchange exports where feature support permits.
-- Facial animation via rig controls and/or morph targets.
-- Audio-driven lip-sync as a replaceable adapter; users may supply recorded dialogue.
+- Blender Python API for procedural character assets, rig operations, skinning, validation, and exports.
+- Bloodshot adapter for code-authored performances, deterministic rendering, simulation, compositing, editing, audio, and QA.
+- GLB/glTF as the first candidate interchange boundary, with FBX and other formats only where tested feature support permits.
+- Facial animation via rig controls and/or morph targets; verify actual Bloodshot import/consumption before relying on it.
+- Audio-driven lip-sync and sound mixing as replaceable adapters; users may supply recorded dialogue.
 
 ## Documentation
 
