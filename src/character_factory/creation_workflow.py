@@ -522,10 +522,12 @@ def run_creation_workflow(
             motion_contract = validate_motion_library_file(motion_manifest_path, identity)
             animation_blend = Path(artifacts.get("lipsync_blend", artifacts["rigged_blend"]))
             animation_report_path = output / "motion" / "blender-action-validation.json"
+            motion_blender = (motion_config.get("blender") or
+                              (lipsync_config or {}).get("blender") or
+                              (facial_config or {}).get("blender") or
+                              (rigging_config or {}).get("blender") or "blender")
             animation_report = run_animation_validation(
-                animation_blend, animation_report_path,
-                str(motion_config.get("blender", lipsync_config.get("blender", facial_config.get("blender", rigging_config.get("blender", "blender")))
-                    if lipsync_config else motion_config.get("blender", facial_config.get("blender", rigging_config.get("blender", "blender")))))
+                animation_blend, animation_report_path, str(motion_blender))
             motion_validation = validate_motion_library_against_animation_report(
                 json.loads(motion_manifest_path.read_text(encoding="utf-8")), animation_report, identity)
             artifacts["motion_library_manifest"] = str(motion_manifest_path)
