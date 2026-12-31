@@ -50,6 +50,7 @@ def run_lipsync_application(blend_file: Path, timeline: Path, facial_rig: Path,
            item.get("keyframe_count", 0) < 2 for item in actions):
         raise BlenderLipSyncError("One or more Blender lip-sync actions lack F-curves or keyframes.")
     report.update({"input_blend": str(blend_file.resolve()), "timeline": str(timeline.resolve()),
-                   "facial_rig": str(facial_rig.resolve()), "output_size_bytes": output_blend.stat().st_size})
+                   "facial_rig": str(facial_rig.resolve()), "output_blend": str(output_blend.resolve()),
+                   "output_size_bytes": output_blend.stat().st_size})
     report_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     return report
