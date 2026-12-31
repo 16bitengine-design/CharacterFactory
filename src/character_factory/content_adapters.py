@@ -118,8 +118,44 @@ def extract_content(path: str | Path) -> dict[str, Any]:
                 from PIL import Image
             except ImportError:
                 return {"parse_status": "adapter_missing", "reason": "Install character-factory[images] to inspect image dimensions and frames."}
-            with Image.open(path) as image:
-                return {"parse_status": "metadata_extracted", "width": image.width, "height": image.height, "mode": image.mode, "image_format": image.format, "frame_count": getattr(image, "n_frames", 1)}
+            from PIL import ImageOps
+            with Image.open(path) as source:
+                frame_count = getattr(source, "n_frames", 1)
+                source.seek(0)
+                oriented = ImageOps.exif_transpose(source).copy()
+                width, height = oriented.size
+                rgba = oriented.convert("RGBA")
+                alpha = rgba.getchannel("A")
+                alpha_bbox = alpha.getbbox()
+                rgb = oriented.convert("RGB")
+                sample = rgb.copy()
+                sample.thumbnail((256, 256))
+                palette = sample.quantize(colors=5, method=Image.Quantize.MEDIANCUT).convert("RGB")
+                dominant = []
+                for color, _count in palette.getcolors(maxcolors=256) or []:
+                    hex_color = "#{:02X}{:02X}{:02X}".format(*palette.getpixel((0, 0))) if False else None
+                counts = palette.getcolors(maxcolors=256) or []
+                colors = sorted(counts, reverse=True)[:5]
+                for count, index in colors:
+                    dominant.append({"hex": "#{:02X}{:02X}{:02X}".format(*palette.getpalette()[index * 3:index * 3 + 3]), "sample_pixels": count})
+                gray = rgb.convert("L").resize((8, 8))
+                pixels = list(gray.getdata())
+                mean = sum(pixels) / len(pixels)
+                average_hash = "".join(f"{sum(1 << bit for bit, value in enumerate(pixels[i:i+8]) if value >= mean):02x}" for i in range(0, 64, 8))
+                return {
+                    "parse_status": "image_features_extracted",
+                    "width": width,
+                    "height": height,
+                    "aspect_ratio": round(width / height, 6) if height else None,
+                    "mode": source.mode,
+                    "image_format": source.format,
+                    "frame_count": frame_count,
+                    "has_transparency": "A" in oriented.getbands() or "transparency" in source.info,
+                    "visible_alpha_bounds": list(alpha_bbox) if alpha_bbox else None,
+                    "dominant_colors": dominant,
+                    "average_hash_64": average_hash,
+                    "analysis_scope": "Technical visual features only; no semantic character or anatomy recognition."
+                }
     except (OSError, ValueError, KeyError, zipfile.BadZipFile, ET.ParseError, subprocess.SubprocessError) as exc:
         return {"parse_status": "preserved_parse_error", "reason": str(exc)[:500]}
     return {"parse_status": "preserved_for_adapter"}
