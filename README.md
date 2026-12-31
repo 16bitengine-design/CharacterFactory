@@ -33,6 +33,22 @@ character-factory inspect-glb build/actor.glb --require-skin --require-animation
 pytest
 ```
 
+## Give CharacterFactory one prompt
+
+Create an inspectable design preview from one natural-language prompt:
+
+```bash
+character-factory prompt-preview "Create a mysterious mechanical fox with six articulated tail segments, glowing turquoise eyes, a brass muzzle, and a small notch in its left ear. Make it cinematic and suitable for a 3D animated film." --output build/fox-design-preview.json
+```
+
+Or read the prompt from a UTF-8 text file:
+
+```bash
+character-factory prompt-preview --prompt-file character-prompt.txt --output build/character-design-preview.json
+```
+
+The command prints JSON and optionally saves it. It preserves the exact prompt, creates a structured design brief, records identity constraints, flags unresolved details and outlines the production stages. Anatomy classification is a keyword hint. This is an offline prompt preview, **not** generated concept art, a 3D model or an automatically rigged actor. See [the sample output](examples/prompt-preview-sample.json).
+
 ## Accept mixed input files
 
 CharacterFactory accepts individual files, folders, ZIP archives and mixed bundles. Known types are catalogued by category; unknown formats are still preserved for future adapters. Original files are retained, ZIP extraction is guarded against path traversal and archive bombs, and an intake report records SHA-256 fingerprints and parser status. Basic UTF-8 text, CSV and JSON previews plus bounded DOCX/PPTX/XLSX/ODT/EPUB extraction are supported. Optional extras add PDF text extraction and raster image metadata. WAV metadata, optional FFprobe video metadata and GLB structural inspection are also supported. OCR, image understanding, audio transcription and richer FBX/OBJ/USD parsing remain future adapters.
