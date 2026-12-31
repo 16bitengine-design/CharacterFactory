@@ -201,3 +201,13 @@ def test_rejects_facial_rig_without_phoneme_mapping(tmp_path):
     facial_path.write_text(json.dumps(facial))
     with pytest.raises(ActorPackageError, match="phoneme_map"):
         assemble_actor_package(manifest, report, tmp_path / "bad.zip")
+
+
+def test_rejects_incomplete_facial_runtime_pose_coverage(tmp_path):
+    manifest, report = _fixture(tmp_path)
+    runtime_path = manifest.parent / "facial_runtime_report.dat"
+    runtime = json.loads(runtime_path.read_text())
+    runtime["poses"] = [item for item in runtime["poses"] if item["id"] != "rounded"]
+    runtime_path.write_text(json.dumps(runtime))
+    with pytest.raises(ActorPackageError, match="coverage does not match"):
+        assemble_actor_package(manifest, report, tmp_path / "bad.zip")
