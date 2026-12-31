@@ -54,6 +54,8 @@ def test_runner_accepts_complete_multibone_roundtrip_report(tmp_path, monkeypatc
         "action_curves_have_keyframes",
         "action_evaluates_pose_change",
         "action_evaluates_skinned_mesh_deformation",
+        "action_loop_endpoints_are_continuous",
+        "configured_foot_contact_has_no_sliding",
     }
     report.write_text(json.dumps({
         "status": "passed",
