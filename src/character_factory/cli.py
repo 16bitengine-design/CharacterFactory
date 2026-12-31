@@ -124,6 +124,12 @@ def main(argv: list[str] | None = None) -> int:
     animation.add_argument("--blender", default="blender")
     animation.add_argument("--report", type=Path, default=Path("build/blender-animation-validation.json"))
 
+    facial_runtime = commands.add_parser("blender-validate-facial-rig", help="verify facial controls deform Blender geometry and restore neutral state")
+    facial_runtime.add_argument("blend_file", type=Path)
+    facial_runtime.add_argument("manifest", type=Path)
+    facial_runtime.add_argument("--blender", default="blender")
+    facial_runtime.add_argument("--report", type=Path, default=Path("build/blender-facial-validation.json"))
+
     smoke = commands.add_parser("blender-smoke-test", help="run a headless Blender integration test for weighted deformation and rigid bone attachment")
     smoke.add_argument("--blender", default="blender")
     smoke.add_argument("--report", type=Path, default=Path("build/blender-rig-smoke-test.json"))
@@ -269,6 +275,16 @@ def main(argv: list[str] | None = None) -> int:
         try:
             from character_factory.blender_animation import run_animation_validation
             result = run_animation_validation(args.blend_file, args.report, args.blender)
+            print(json.dumps(result, indent=2, ensure_ascii=False))
+            return 0
+        except (OSError, ValueError, RuntimeError) as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 2
+
+    if args.command == "blender-validate-facial-rig":
+        try:
+            from character_factory.blender_facial import run_facial_validation
+            result = run_facial_validation(args.blend_file, args.manifest, args.report, args.blender)
             print(json.dumps(result, indent=2, ensure_ascii=False))
             return 0
         except (OSError, ValueError, RuntimeError) as exc:
