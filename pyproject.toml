@@ -13,6 +13,9 @@ dependencies = []
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0"]
+documents = ["pypdf>=5.0"]
+images = ["Pillow>=10.0"]
+all-inputs = ["pypdf>=5.0", "Pillow>=10.0"]
 
 [project.scripts]
 character-factory = "character_factory.cli:main"
