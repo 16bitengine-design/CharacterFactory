@@ -82,6 +82,8 @@ def test_prompt_workflow_executes_configured_concept_and_turnaround(tmp_path, mo
     result = run_creation_workflow(
         tmp_path / "run", prompt="A six-legged brass fox", config_path=config
     )
+    stage_names = [item["stage"] for item in result["stages"]]
+    assert len(stage_names) == len(set(stage_names))
     stages = {item["stage"]: item for item in result["stages"]}
     assert stages["concept_art_generation"]["status"] == "completed"
     assert stages["turnaround_generation"]["view_count"] == 2
