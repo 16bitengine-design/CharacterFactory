@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import hashlib
 from importlib.metadata import entry_points
 from pathlib import Path
 from typing import Any, Protocol
@@ -54,8 +55,10 @@ def run_phoneme_aligner(audio_path: str | Path, character_id: str, provider_name
     provider_metadata = result.setdefault("provider", {"name": provider_name})
     if not isinstance(audio_metadata, dict) or not isinstance(provider_metadata, dict):
         raise PhonemeAlignerError("Provider audio and provider metadata must be JSON objects.")
-    audio_metadata.setdefault("path", str(audio))
-    provider_metadata.setdefault("name", provider_name)
+    audio_metadata["path"] = str(audio)
+    audio_metadata["sha256"] = hashlib.sha256(audio.read_bytes()).hexdigest()
+    audio_metadata["size_bytes"] = audio.stat().st_size
+    provider_metadata["name"] = provider_name
     try:
         validate_alignment(result, character_id)
     except (LipSyncError, AttributeError, TypeError) as exc:
