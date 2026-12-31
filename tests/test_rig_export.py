@@ -38,6 +38,7 @@ def test_rigged_export_runner_verifies_skin_bindings(tmp_path, monkeypatch):
         }), encoding="utf-8")
         return Completed()
 
+    monkeypatch.setattr("character_factory.rig_export.shutil.which", lambda name: "/fake/blender")
     monkeypatch.setattr("character_factory.rig_export.subprocess.run", fake_run)
     result = run_rigged_glb_export(blend, output, blender="blender")
     assert result["status"] == "structural_skin_export_passed_needs_deformation_review"
