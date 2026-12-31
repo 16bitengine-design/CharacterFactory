@@ -1,0 +1,115 @@
+import json
+import struct
+import zipfile
+
+import pytest
+
+from character_factory.actor_package import (
+    ActorPackageError, REQUIRED_CHECKS, REQUIRED_ROLES, assemble_actor_package,
+)
+
+
+def _glb(path):
+    document = {
+        "asset": {"version": "2.0"},
+        "nodes": [{"name": "Root"}, {"name": "Actor", "mesh": 0, "skin": 0}],
+        "meshes": [{"primitives": [{
+            "attributes": {"POSITION": 0, "JOINTS_0": 1, "WEIGHTS_0": 2},
+            "targets": [{}],
+        }]}],
+        "materials": [{"name": "ActorMaterial"}],
+        "skins": [{"joints": [0]}],
+        "animations": [{"channels": [{"sampler": 0, "target": {"node": 1, "path": "translation"}}]}],
+    }
+    encoded = json.dumps(document, separators=(",", ":")).encode()
+    encoded += b" " * ((4 - len(encoded) % 4) % 4)
+    total = 20 + len(encoded)
+    path.write_bytes(struct.pack("<III", 0x46546C67, 2, total)
+                     + struct.pack("<II", len(encoded), 0x4E4F534A) + encoded)
+
+
+def _fixture(tmp_path):
+    root = tmp_path / "actor"
+    root.mkdir()
+    files = {}
+    for role in REQUIRED_ROLES:
+        name = role + ".dat"
+        path = root / name
+        path.write_text(role, encoding="utf-8")
+        files[role] = name
+    _glb(root / files["glb_export"])
+    evidence = root / "evidence.json"
+    evidence.write_text('{"fixture":"passed"}', encoding="utf-8")
+    files["evidence"] = "evidence.json"
+    manifest = {
+        "schema_version": "1.0", "character_id": "actor-01",
+        "display_name": "Test Actor", "anatomy": {"type": "quadruped"},
+        "source_design": {"kind": "reference"}, "capabilities": {
+            "body_animation": True, "facial_animation": True, "speech_lipsync": True
+        }, "assets": {}, "validation": {"status": "passed"},
+        "package_files": [
+            {"role": role, "path": name, "license": "CC0-1.0", "source": "test fixture"}
+            for role, name in files.items()
+        ],
+    }
+    manifest_path = root / "character.json"
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    report = {
+        "character_id": "actor-01",
+        "review": {"status": "approved", "reviewer": "QA fixture", "reviewed_at": "2026-12-31T00:00:00Z"},
+        "checks": [{"id": check, "status": "passed", "evidence": ["evidence.json"]} for check in REQUIRED_CHECKS],
+    }
+    report_path = root / "report.json"
+    report_path.write_text(json.dumps(report), encoding="utf-8")
+    return manifest_path, report_path
+
+
+def test_assembles_complete_evidence_gated_actor_package(tmp_path):
+    manifest, report = _fixture(tmp_path)
+    output = tmp_path / "actor.zip"
+    result = assemble_actor_package(manifest, report, output)
+    assert result["status"] == "accepted_reusable_actor"
+    with zipfile.ZipFile(output) as archive:
+        names = set(archive.namelist())
+        assert "character.json" in names
+        assert "validation/report.json" in names
+        assert "package-manifest.json" in names
+        assert "assets/evidence.json" in names
+        package_manifest = json.loads(archive.read("package-manifest.json"))
+        assert package_manifest["package_status"] == "accepted_reusable_actor"
+
+
+def test_rejects_unapproved_human_review(tmp_path):
+    manifest, report = _fixture(tmp_path)
+    data = json.loads(report.read_text())
+    data["review"]["status"] = "needs_review"
+    report.write_text(json.dumps(data))
+    with pytest.raises(ActorPackageError, match="human review"):
+        assemble_actor_package(manifest, report, tmp_path / "bad.zip")
+
+
+def test_rejects_missing_required_actor_test(tmp_path):
+    manifest, report = _fixture(tmp_path)
+    data = json.loads(report.read_text())
+    data["checks"] = [item for item in data["checks"] if item["id"] != "audio_lipsync"]
+    report.write_text(json.dumps(data))
+    with pytest.raises(ActorPackageError, match="missing checks"):
+        assemble_actor_package(manifest, report, tmp_path / "bad.zip")
+
+
+def test_rejects_missing_asset_role(tmp_path):
+    manifest, report = _fixture(tmp_path)
+    data = json.loads(manifest.read_text())
+    data["package_files"] = [item for item in data["package_files"] if item["role"] != "facial_rig"]
+    manifest.write_text(json.dumps(data))
+    with pytest.raises(ActorPackageError, match="required asset roles"):
+        assemble_actor_package(manifest, report, tmp_path / "bad.zip")
+
+
+def test_rejects_traversal_in_asset_path(tmp_path):
+    manifest, report = _fixture(tmp_path)
+    data = json.loads(manifest.read_text())
+    data["package_files"][0]["path"] = "../outside"
+    manifest.write_text(json.dumps(data))
+    with pytest.raises(ActorPackageError, match="safe package-relative"):
+        assemble_actor_package(manifest, report, tmp_path / "bad.zip")
