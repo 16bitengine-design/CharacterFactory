@@ -110,3 +110,20 @@ character-factory analyze-semantics design/reference-brief.json --provider opena
 ```
 
 The adapter validates that each source path resolves inside the workspace, rejects missing/oversized/non-raster inputs and sends images as data URLs. The returned model output is still passed through CharacterFactory's evidence, attribution and cross-view consistency validators. This does not guarantee model accuracy; review conflicts and uncertain anatomy before reconstruction. Hosted inference may incur provider charges. A local server avoids hosted API charges but requires a compatible vision model and sufficient hardware.
+
+
+## Generate concept art with ComfyUI
+
+CharacterFactory includes an optional ComfyUI adapter using the server's documented HTTP API: POST an API-format workflow to `/prompt`, poll `/history/{prompt_id}`, and retrieve generated image bytes from `/view`. The user supplies the exported API workflow and the positive text node ID; no default checkpoint or workflow is assumed because node IDs and installed models vary by setup.
+
+Example:
+
+```bash
+character-factory generate-concept "A copper-plated fox automaton with turquoise eyes." \
+  --workflow workflow_api.json --prompt-node 6 \
+  --output-dir build/copper-fox
+```
+
+Use `--negative-prompt-node` if the workflow has a separate negative text encoder. The optional server URL is `--server-url` or `CHARACTER_FACTORY_COMFYUI_URL` (default `http://127.0.0.1:8188`). The workflow must expose a SaveImage output. ComfyUI's API-format workflow and server routes are documented by the [official ComfyUI API examples](https://docs.comfy.org/development/comfyui-server/api-examples) and [server routes](https://docs.comfy.org/development/comfyui-server/comms_routes).
+
+The adapter creates one concept-generation job, not a guaranteed coherent multi-view sheet. Model quality, hardware requirements, custom-node dependencies, and license terms depend on the workflow and checkpoint selected by the operator. It does not generate 3D geometry or a rig.
