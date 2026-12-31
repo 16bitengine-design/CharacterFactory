@@ -49,3 +49,22 @@ def test_analyze_references_cli_writes_brief(tmp_path, capsys):
     assert code == 0
     assert json.loads(output.read_text())["reference_count"] == 1
     assert '"analysis_status": "technical_inventory_only"' in capsys.readouterr().out
+
+
+
+def test_blender_author_motion_cli_invokes_authoring_runner(tmp_path, monkeypatch, capsys):
+    from character_factory import motion_authoring
+    from character_factory.cli import main
+    source = tmp_path / "actor.blend"
+    manifest = tmp_path / "motion.json"
+    source.write_bytes(b"blend")
+    manifest.write_text("{}", encoding="utf-8")
+    output = tmp_path / "motion.blend"
+    report = tmp_path / "motion-report.json"
+    monkeypatch.setattr(motion_authoring, "run_motion_authoring", lambda *args: {
+        "status": "passed", "clip_count": 2, "blend_file": str(output)
+    })
+    code = main(["blender-author-motion", str(source), str(manifest),
+                 "--output", str(output), "--report", str(report)])
+    assert code == 0
+    assert '"clip_count": 2' in capsys.readouterr().out
