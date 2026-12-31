@@ -182,7 +182,7 @@ def intake(source: str | Path, workspace: str | Path) -> dict[str, Any]:
         elif kind in {"audio", "video", "3d_model"}:
             info.update(extract_content(path))
         elif kind == "archive":
-            info["parse_status"] = "expanded"
+            info["parse_status"] = "expanded" if archive_depth == 0 else "preserved_for_adapter"
         records.append(info)
     report = {
         "schema_version": "1.0",
