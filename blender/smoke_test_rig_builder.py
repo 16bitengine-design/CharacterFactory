@@ -246,7 +246,7 @@ def run(output_path: Path):
         audio_file.setnchannels(1)
         audio_file.setsampwidth(2)
         audio_file.setframerate(24000)
-        audio_file.writeframes(b"\\x00\\x00" * int(24000 * 0.8))
+        audio_file.writeframes(b"\x00\x00" * int(24000 * 0.8))
     alignment = {
         "schema_version": "1.0", "character_id": "blender-runtime-smoke-test",
         "audio": {"path": str(dialogue_audio_path.resolve()), "duration_seconds": 0.8},
