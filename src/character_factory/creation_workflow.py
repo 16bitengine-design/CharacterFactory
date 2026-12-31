@@ -88,6 +88,8 @@ def run_creation_workflow(
             raise WorkflowError("config.rigging must be an object.")
         if not isinstance(rigging_config.get("spec"), str) or not rigging_config["spec"].strip():
             raise WorkflowError("config.rigging requires a rig specification path.")
+        if "mesh_parts" in rigging_config and not isinstance(rigging_config["mesh_parts"], str):
+            raise WorkflowError("config.rigging.mesh_parts must be a file path string.")
         for path_key in ("spec", "mesh_parts"):
             if rigging_config.get(path_key):
                 rig_path = Path(rigging_config[path_key]).expanduser()
@@ -96,12 +98,17 @@ def run_creation_workflow(
                 if not rig_path.is_file():
                     raise WorkflowError(f"Configured rigging {path_key} file does not exist: {rig_path}")
                 rigging_config[path_key] = str(rig_path.resolve())
-        if rigging_config.get("generate_weights", True) is not True:
+        if rigging_config.get("generate_weights", False) is not True:
             raise WorkflowError("Integrated rigging requires generate_weights=true; unweighted armatures are not actor skinning.")
         if isinstance(rigging_config.get("max_influences", 4), bool) or not isinstance(rigging_config.get("max_influences", 4), int) or not 1 <= rigging_config.get("max_influences", 4) <= 8:
             raise WorkflowError("config.rigging.max_influences must be an integer from 1 to 8.")
         if isinstance(rigging_config.get("falloff_power", 2.0), bool) or not isinstance(rigging_config.get("falloff_power", 2.0), (int, float)) or rigging_config.get("falloff_power", 2.0) <= 0:
             raise WorkflowError("config.rigging.falloff_power must be a positive number.")
+        if "max_distance" in rigging_config and (isinstance(rigging_config["max_distance"], bool) or not isinstance(rigging_config["max_distance"], (int, float)) or rigging_config["max_distance"] <= 0):
+            raise WorkflowError("config.rigging.max_distance must be a positive number.")
+        for key in ("blender", "mesh_name"):
+            if key in rigging_config and (not isinstance(rigging_config[key], str) or not rigging_config[key].strip()):
+                raise WorkflowError(f"config.rigging.{key} must be a non-empty string.")
     if reconstruction_config is not None:
         if not isinstance(reconstruction_config, dict):
             raise WorkflowError("config.reconstruction must be an object.")
@@ -335,6 +342,7 @@ def run_creation_workflow(
                 "bone_count": rig_report.get("bone_count"),
                 "skinning_quality": "heuristic_needs_visual_deformation_review",
                 "glb_structural_status": exported["status"],
+                "mesh_review_status": "unreviewed_reconstruction_geometry",
                 "evidence": [str(rig_report_path), exported["report"]],
                 "limitations": ["Nearest-bone spatial weights are heuristic, not anatomy-aware.",
                                 "Structural GLB skin checks do not prove deformation quality.",
@@ -369,7 +377,7 @@ def run_creation_workflow(
             "not_started_means": "The stage or provider exists but this run lacks its required upstream artifact or it is not yet executed by this orchestrator.",
             "actor_ready": False,
         },
-        "next_action": "Review reconstruction output, then configure anatomy-specific rigging and validate deformation; do not treat a generated GLB as a finished actor.",
+        "next_action": "Review the reconstructed mesh and heuristic skinning, then configure anatomy-specific facial controls and performance validation; do not treat the current rigged GLB as a finished actor.",
     }
     report_path = output / "creation-workflow.json"
     report_path.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
