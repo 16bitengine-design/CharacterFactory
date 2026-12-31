@@ -99,7 +99,10 @@ def main(argv: list[str] | None = None) -> int:
     rig.add_argument("spec", type=Path)
     rig.add_argument("--blender", default="blender")
     rig.add_argument("--output", type=Path, default=Path("build/character-rig.blend"))
-    rig.add_argument("--mesh-name", default="", help="Optional existing mesh object to attach (weights are not generated)")
+    rig.add_argument("--mesh-name", default="", help="Exact mesh object name; optional when the input source contains exactly one mesh")
+    rig_source = rig.add_mutually_exclusive_group()
+    rig_source.add_argument("--input-glb", type=Path, help="Import a reconstructed GLB before building the rig")
+    rig_source.add_argument("--input-blend", type=Path, help="Open an existing Blender scene before building the rig")
     rig.add_argument("--armature-name", default="CharacterFactory_Rig")
     rig.add_argument("--generate-weights", action="store_true", help="Opt in to nearest-deform-bone spatial weights; review deformation manually")
     rig.add_argument("--max-influences", type=int, default=4)
@@ -232,7 +235,7 @@ def main(argv: list[str] | None = None) -> int:
         try:
             from character_factory.rig_builder import run_rig_build
             return run_rig_build(args.spec, args.output, args.blender, args.mesh_name, args.armature_name,
-                                 args.generate_weights, args.max_influences, args.falloff_power, args.max_distance)
+                                 args.generate_weights, args.max_influences, args.falloff_power, args.max_distance,\n                                 args.input_glb, args.input_blend)
         except (OSError, ValueError, json.JSONDecodeError) as exc:
             print(f"ERROR: {exc}", file=sys.stderr)
             return 2
