@@ -13,7 +13,7 @@ from character_factory.glb_inspector import inspect_glb, check_requirements
 REQUIRED_ROLES = {
     "identity_lock", "approved_design_reference", "model_source",
     "rig_specification", "blender_project", "glb_export",
-    "motion_library", "facial_rig", "viseme_map",
+    "motion_library", "facial_rig", "viseme_map", "facial_runtime_report",
 }
 REQUIRED_CHECKS = {
     "body_deformation", "locomotion", "facial_expressions",
@@ -155,6 +155,31 @@ def assemble_actor_package(
     except (OSError, ValueError) as exc:
         raise ActorPackageError(f"Facial rig validation failed: {exc}") from exc
 
+    facial_runtime_path = by_path[_safe_relative(by_role["facial_runtime_report"]["path"], "Facial runtime report path").as_posix()]
+    try:
+        facial_runtime = json.loads(facial_runtime_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ActorPackageError(f"Cannot read facial runtime report: {exc}") from exc
+    if (not isinstance(facial_runtime, dict) or facial_runtime.get("schema_version") != "1.0"
+            or facial_runtime.get("status") != "passed"
+            or facial_runtime.get("character_id") != character_id
+            or facial_runtime.get("anatomy_family") != facial_report["anatomy_family"]):
+        raise ActorPackageError("Facial runtime report must pass and match the actor identity and anatomy.")
+    runtime_controls = facial_runtime.get("controls")
+    runtime_poses = facial_runtime.get("poses")
+    if (not isinstance(runtime_controls, list) or not runtime_controls
+            or not isinstance(runtime_poses, list) or not runtime_poses):
+        raise ActorPackageError("Facial runtime report must contain control and expression/viseme geometry evidence.")
+    if any(not isinstance(item, dict) or item.get("geometry_changed") is not True
+           for item in runtime_controls):
+        raise ActorPackageError("Every facial control must have passing geometry-deformation evidence.")
+    if any(not isinstance(item, dict) or not (
+            item.get("geometry_changed") is True or item.get("neutral_equivalent") is True)
+           for item in runtime_poses):
+        raise ActorPackageError("Every facial expression and viseme must deform geometry or explicitly equal the neutral pose.")
+    if facial_runtime.get("neutral_state_restored") is not True:
+        raise ActorPackageError("Facial runtime report must prove restoration of the original neutral state.")
+
     glb_path = by_path[_safe_relative(by_role["glb_export"]["path"], "GLB export path").as_posix()]
     try:
         glb_report = inspect_glb(glb_path)
@@ -187,7 +212,7 @@ def assemble_actor_package(
             "human_review": {"reviewer": review["reviewer"], "reviewed_at": review["reviewed_at"]},
             "glb_structural_features": glb_report["features"],
             "motion_library": motion_report,
-            "facial_rig": facial_report,
+            "facial_rig": facial_report,\n            "facial_runtime": {\n                "status": facial_runtime["status"],\n                "control_count": len(runtime_controls),\n                "pose_count": len(runtime_poses),\n                "neutral_state_restored": facial_runtime["neutral_state_restored"],\n            },
             "limitations": [
                 "Acceptance evidence is supplied by the validation report; package assembly does not independently rerun artistic or performance tests.",
                 "GLB structure checks do not prove visual quality, correct deformation, or playback in every target engine.",
