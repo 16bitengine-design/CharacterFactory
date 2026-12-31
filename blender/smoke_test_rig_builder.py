@@ -80,6 +80,7 @@ def run(output_path: Path):
             {"name": "lower", "head": [0, 0, 0], "tail": [0, 0, 0.5], "deform": True},
             {"name": "upper", "head": [0, 0, 0.5], "tail": [0, 0, 1.0], "parent": "lower", "deform": True},
             {"name": "head", "head": [0, 0, 1.0], "tail": [0, 0, 1.25], "parent": "upper", "deform": True},
+            {"name": "foot.L", "head": [-0.15, 0, 0.02], "tail": [-0.15, 0, 0.16], "parent": "lower", "deform": True},
         ],
     }
     mesh_parts = [
@@ -90,6 +91,11 @@ def run(output_path: Path):
     rig, meshes, part_report = builder.build(
         rig_spec, "SmokeTestRig", generate_weights=True, mesh_parts=mesh_parts
     )
+    rig["character_factory_contact_bones"] = json.dumps(["foot.L"])
+    rig["character_factory_ground_z"] = 0.02
+    rig["character_factory_contact_height_tolerance"] = 0.04
+    rig["character_factory_contact_slip_tolerance"] = 0.01
+    rig["character_factory_loop_enabled"] = True
     bpy.context.view_layer.update()
 
     if eye.parent_type != "BONE" or eye.parent_bone != "head":
@@ -169,12 +175,19 @@ def run(output_path: Path):
     action_meshes = evaluated_action["evaluation"].get("deforming_meshes", [])
     if not any(mesh.get("deformed") for mesh in action_meshes):
         raise AssertionError("Animated upper-bone action did not deform the weighted body mesh.")
+    owner_evidence = evaluated_action["evaluation"]["owners"][0]
+    if owner_evidence["loop_continuity"].get("status") != "passed":
+        raise AssertionError("Declared looping action has discontinuous sampled endpoints.")
+    if owner_evidence["foot_contact"].get("status") != "passed" or not owner_evidence["foot_contact"].get("bones"):
+        raise AssertionError("Configured foot-contact bone did not pass contact/sliding inspection.")
     action_pose_metrics = {
         "sample_frames": evaluated_action["evaluation"]["sample_frames"],
         "max_transform_delta": evaluated_action["evaluation"]["max_transform_delta"],
         "moving_channels": evaluated_action["evaluation"]["moving_channels"],
         "deforming_meshes": action_meshes,
         "max_mesh_vertex_displacement": evaluated_action["evaluation"].get("max_mesh_vertex_displacement"),
+        "loop_continuity": owner_evidence["loop_continuity"],
+        "foot_contact": owner_evidence["foot_contact"],
     }
 
     body_object_name = body.name
@@ -235,6 +248,8 @@ def run(output_path: Path):
             "action_curves_have_keyframes": True,
             "action_evaluates_pose_change": True,
             "action_evaluates_skinned_mesh_deformation": True,
+            "action_loop_endpoints_are_continuous": True,
+            "configured_foot_contact_has_no_sliding": True,
         },
         "measurements": {
             "lower_bone_max_vertex_displacement": lower_motion,
