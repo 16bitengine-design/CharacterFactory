@@ -40,7 +40,11 @@
 - [x] Evaluate assigned Blender actions at start/midpoint/end frames, measure object/pose-bone movement and bounded skinned-mesh vertex displacement, and fail transform actions that produce no measurable movement (unassigned clips remain structural-only).
 - [x] Add optional declared-loop endpoint position/velocity checks and configured contact-bone sampling to detect planted-foot sliding near a declared ground plane (does not yet assess full gait semantics or foot locking).
 - [ ] Validate cross-engine retargeted performance and animation playback.
-- [x] Add anatomy-neutral facial feature/control manifests with expression pose and baseline viseme coverage validation.\n- [x] Require a valid facial-rig manifest and anatomy-specific phoneme map during reusable actor package assembly.\n- [x] Add Blender runtime tests proving declared bone and shape-key controls produce evaluated geometry deformation, expression/viseme poses change geometry (with explicit neutral-pose handling), and original facial state is restored.\n- [ ] Extend facial runtime tests to driven custom properties, corrective shapes, multiple facial meshes and mirrored controls.\n- [ ] Validate semantic expression readability and anatomy-specific viseme quality.
+- [x] Add anatomy-neutral facial feature/control manifests with expression pose and baseline viseme coverage validation.
+- [x] Require a valid facial-rig manifest and anatomy-specific phoneme map during reusable actor package assembly.
+- [x] Add Blender runtime tests proving declared bone and shape-key controls produce evaluated geometry deformation, expression/viseme poses change geometry (with explicit neutral-pose handling), and original facial state is restored.
+- [ ] Extend facial runtime tests to driven custom properties, corrective shapes, multiple facial meshes and mirrored controls.
+- [ ] Validate semantic expression readability and anatomy-specific viseme quality.
 - [ ] Add export round-trip checks in Blender for GLB and FBX.
 - [x] Add evidence-gated reusable actor ZIP assembly requiring asset provenance, approved review, seven actor acceptance checks and GLB structure gates.
 
@@ -58,7 +62,11 @@
 - [x] Add explicit per-mesh bone allowlists to prevent cross-region influences when the mesh-part assignment is known.
 - [ ] Develop automatic mesh-part classification, anatomy-aware skin-region weighting and deformation-aware correction.
 - [ ] Add facial rig generation and anatomy-aware speech mechanisms.
-- [x] Add a pluggable phoneme/forced-alignment provider entry-point contract and CLI execution adapter.\n- [x] Validate supplied phoneme timestamps and compile anatomy-specific viseme control timelines.\n- [x] Apply compiled viseme timelines as native Blender armature/shape-key/custom-property actions with action-curve evidence and non-destructive output handling.\n- [ ] Integrate and verify at least one real open-source speech/forced-alignment provider, including model licensing and compute requirements.\n- [ ] Verify audio playback synchronization, coarticulation, dialogue timing and rendered lip-sync quality across anatomy families.
+- [x] Add a pluggable phoneme/forced-alignment provider entry-point contract and CLI execution adapter.
+- [x] Validate supplied phoneme timestamps and compile anatomy-specific viseme control timelines.
+- [x] Apply compiled viseme timelines as native Blender armature/shape-key/custom-property actions with action-curve evidence and non-destructive output handling.
+- [ ] Integrate and verify at least one real open-source speech/forced-alignment provider, including model licensing and compute requirements.
+- [ ] Verify audio playback synchronization, coarticulation, dialogue timing and rendered lip-sync quality across anatomy families.
 
 ## Single-prompt user experience
 - [x] Add a one-command natural-language prompt preview that preserves the prompt and emits a structured character design brief.
