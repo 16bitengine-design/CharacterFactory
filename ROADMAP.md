@@ -56,7 +56,7 @@
 - [x] Add a multi-view identity consistency gate that flags provider-declared invariant-feature conflicts and blocks reconstruction until reviewed.
 - [ ] Add a production vision provider and evaluate identity/anatomy accuracy on multi-view character references.
 - [x] Add an integrated, fail-closed creation workflow command that connects prompt preview or universal intake/reference inventory, optionally runs semantic vision, and records every downstream dependency gate.
-- [x] Connect configured Hunyuan3D-compatible reconstruction to the create orchestrator with an explicit reference-approval gate, provenance manifest and GLB inspection.\n- [ ] Extend the orchestrator to configured anatomy-specific rigging/facial providers and prove a complete actor package end-to-end.
+- [x] Connect configured Hunyuan3D-compatible reconstruction to the create orchestrator with an explicit reference-approval gate, provenance manifest and GLB inspection.\n- [x] Connect supplied anatomy-specific Blender rig specifications to create, generate opt-in spatial weights, save editable .blend projects and export GLBs behind structural skin checks (weights remain heuristic).\n- [ ] Extend the orchestrator to configured facial/performance providers and prove a complete actor package end-to-end.
 - [x] Add a Hunyuan3D-compatible image-to-3D HTTP adapter with GLB structure/mesh validation and model-license provenance (geometry only; not actor-ready).
 - [ ] Integrate replaceable text-to-design and additional image-to-3D providers with license/provenance records.
 - [ ] Instantiate rig constraints and connect anatomy-specific rig templates to generated meshes.
@@ -77,7 +77,7 @@
 - [x] Expose the integrated prompt/reference workflow as `character-factory create` and exercise its one-prompt entry point in CI (provider-driven full actor orchestration remains outstanding).
 - [x] Connect the one-prompt create command to configured ComfyUI concept generation and reference-conditioned turnaround workflows, saving images and manifests; visual approval remains a gate.
 - [ ] Connect prompt interpretation to additional text-to-design providers and evaluate generated concept/turnaround identity quality.
-- [x] Continue from configured concept/turnaround output into gated 3D reconstruction, retaining an explicit unreviewed override and never bypassing identity conflicts.\n- [ ] Continue from reviewed reconstruction through anatomy-specific rigging, validation and reusable actor package.
+- [x] Continue from configured concept/turnaround output into gated 3D reconstruction, retaining an explicit unreviewed override and never bypassing identity conflicts.\n- [x] Continue from configured reconstruction through supplied anatomy-specific rigging and structurally verified skinned GLB export (visual deformation review still required).\n- [ ] Continue through facial controls, visemes, performance validation and reusable actor package.
 
 ## Production readiness
 - [ ] Build reusable motion/interaction libraries and retargeting profiles.
