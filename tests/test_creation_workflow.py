@@ -103,3 +103,51 @@ def test_creation_config_rejects_missing_workflow(tmp_path):
     import pytest
     with pytest.raises(WorkflowError, match="does not exist"):
         run_creation_workflow(tmp_path / "run", prompt="A fox", config_path=config)
+
+
+
+def test_reference_input_uses_configured_turnaround_from_preserved_original(tmp_path, monkeypatch):
+    import base64
+    from character_factory import comfyui_provider
+
+    source = tmp_path / "reference.png"
+    source.write_bytes(base64.b64decode(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/pXcAAAAASUVORK5CYII="
+    ))
+    workflow = tmp_path / "turnaround.json"
+    workflow.write_text("{}", encoding="utf-8")
+    config = tmp_path / "create.json"
+    config.write_text(json.dumps({
+        "schema_version": "1.0",
+        "comfyui": {
+            "turnaround": {
+                "workflow": "turnaround.json",
+                "prompt_node_id": "6",
+                "image_node_id": "LoadImage",
+                "views": ["front", "back"]
+            }
+        }
+    }), encoding="utf-8")
+
+    def fake_turnaround(prompt, reference_image, workflow_path, output_dir, prompt_node_id, image_node_id, *args):
+        assert Path(reference_image).is_file()
+        assert Path(reference_image).parent.name == "0000"
+        output_dir.mkdir(parents=True)
+        views = []
+        for view in ("front", "back"):
+            image = output_dir / (view + ".png")
+            image.write_bytes(b"fake-image")
+            views.append({"view": view, "image": str(image)})
+        manifest = output_dir / "turnaround.json"
+        manifest.write_text("{}", encoding="utf-8")
+        return {"views": views, "manifest": str(manifest)}
+
+    monkeypatch.setattr(comfyui_provider, "generate_turnaround", fake_turnaround)
+    result = run_creation_workflow(
+        tmp_path / "run", input_path=source, config_path=config
+    )
+    stages = {item["stage"]: item for item in result["stages"]}
+    assert stages["turnaround_generation"]["status"] == "completed"
+    assert stages["concept_and_turnaround_approval"]["status"] == "blocked"
+    assert stages["semantic_vision"]["status"] == "blocked"
+    assert result["capability_policy"]["actor_ready"] is False
