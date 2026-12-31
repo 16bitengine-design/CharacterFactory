@@ -43,7 +43,7 @@ def _kind(path: Path) -> str:
 def _safe_member(name: str) -> Path:
     # ZIP names use POSIX separators even on Windows.
     pure = PurePosixPath(name)
-    if pure.is_absolute() or not pure.parts or any(p in ("..", "") for p in pure.parts):
+    if "\\\\" in name or pure.is_absolute() or not pure.parts or any(p in ("..", "") for p in pure.parts):
         raise IntakeError(f"Unsafe archive path: {name!r}")
     if ":" in pure.parts[0] or name.startswith(("/", "\\\\")):
         raise IntakeError(f"Unsafe archive path: {name!r}")
@@ -121,6 +121,8 @@ def intake(source: str | Path, workspace: str | Path) -> dict[str, Any]:
     originals.mkdir(parents=True, exist_ok=True)
     extracted_root.mkdir(parents=True, exist_ok=True)
     sources = sorted(p for p in source.rglob("*") if p.is_file()) if source.is_dir() else [source]
+    if source.is_symlink() or any(p.is_symlink() for p in sources):
+        raise IntakeError("Symbolic-link input files are not accepted.")
     if len(sources) > MAX_FILES:
         raise IntakeError(f"Input contains more than {MAX_FILES} files.")
     budget = {"files": 0, "bytes": 0}
