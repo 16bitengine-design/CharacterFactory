@@ -37,6 +37,19 @@ def _fixture(tmp_path):
         (root / name).write_text(role, encoding="utf-8")
         files[role] = name
     _glb(root / files["glb_export"])
+    facial = {
+        "schema_version": "1.0", "character_id": "actor-01",
+        "anatomy": {"family": "quadruped"},
+        "features": [{"id": "jaw", "type": "jaw"}, {"id": "eyes", "type": "eye"}],
+        "controls": [
+            {"id": "jaw-open", "feature_id": "jaw", "target_type": "bone", "target": "Jaw", "min": 0, "max": 1, "neutral": 0},
+            {"id": "eye-wide", "feature_id": "eyes", "target_type": "shape_key", "target": "EyeWide", "min": 0, "max": 1, "neutral": 0}
+        ],
+        "expressions": [{"id": "alert", "pose": {"jaw-open": 0.2, "eye-wide": 1}}],
+        "visemes": {"closed": {"jaw-open": 0}, "open": {"jaw-open": 1}, "wide": {"jaw-open": 0.7}, "rounded": {"jaw-open": 0.4}, "teeth": {"jaw-open": 0.15}},
+        "symmetry": {"control_pairs": []}
+    }
+    (root / files["facial_rig"]).write_text(json.dumps(facial), encoding="utf-8")
     motion_library = {
         "schema_version": "1.0",
         "character_id": "actor-01",
@@ -89,7 +102,7 @@ def test_assembles_complete_evidence_gated_actor_package(tmp_path):
         assert "assets/evidence.json" in names
         package_manifest = json.loads(archive.read("package-manifest.json"))
         assert package_manifest["package_status"] == "accepted_reusable_actor"
-        assert package_manifest["acceptance"]["motion_library"]["clip_count"] == 4
+        assert package_manifest["acceptance"]["motion_library"]["clip_count"] == 4\n        assert package_manifest["acceptance"]["facial_rig"]["viseme_count"] == 5
 
 
 def test_rejects_unapproved_human_review(tmp_path):
