@@ -139,5 +139,7 @@ A stage is not marked complete until its outputs exist and its declared validati
 - [x] Reject unknown role references, conflicting target channels, invalid cycles and unsafe numeric inputs.
 - [x] Connect generated motion manifests to Blender action authoring through the integrated creation workflow.
 - [x] Add an avian/quadruped-neutral CLI path and quadruped example grammar.
+- [x] Add a phase-offset stance/swing gait-cycle grammar pattern with configurable duty factor and a quadruped trot starter example.
+- [ ] Add anatomy-aware locomotion grammars with gait phase, stance/swing, foot locking, wing aerodynamics, serpentine propagation and mechanical constraints.
 - [ ] Add anatomy-aware locomotion grammars with gait phase, stance/swing, foot locking, wing aerodynamics, serpentine propagation and mechanical constraints.
 - [ ] Add physical balance/contact solvers, secondary motion, interaction choreography and semantic acting evaluation.
