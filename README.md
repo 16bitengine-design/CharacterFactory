@@ -17,7 +17,7 @@ A character is **not complete** just because a mesh and armature exist. Completi
 
 ## Current status
 
-Both text-to-character creation and existing-image-to-character reconstruction are core product routes, converging on one automated actor pipeline. The repository currently validates character manifests and rig specifications, launches Blender to validate/export authored scenes, builds an anatomy-aware Blender armature hierarchy from a rig specification, and provides a Bloodshot source-checkout runner that verifies and renders a named Bloodshot film. The rig builder can attach an existing mesh with an Armature modifier, but it does **not** generate skin weights. Text-driven design generation, image-to-3D reconstruction, automatic skinning, end-to-end orchestration, and audio-driven lip-sync remain unimplemented.
+Both text-to-character creation and existing-image-to-character reconstruction are core product routes, converging on one automated actor pipeline. The repository currently validates character manifests and rig specifications, launches Blender to validate/export authored scenes, builds an anatomy-aware Blender armature hierarchy from a rig specification, and provides a Bloodshot source-checkout runner that verifies and renders a named Bloodshot film. The rig builder can attach an existing mesh and optionally generate normalized spatial weights from nearest deform-bone segments. This is a geometry-only heuristic—not anatomy-aware skinning—and requires visual deformation review. Text-driven design generation, end-to-end orchestration, facial rig generation, and audio-driven lip-sync remain unimplemented.
 
 ## Quick start
 
@@ -121,7 +121,7 @@ With Blender installed:
 character-factory blender-build-rig examples/rigs/quadruped-basic.json --blender blender --output build/quadruped-rig.blend
 ```
 
-This creates the armature and a `.rig-report.json` report. It does not generate vertex weights. See [the Blender rig builder guide](docs/BLENDER_RIG_BUILDER.md).
+This creates the armature and a `.rig-report.json` report. To opt into initial spatial skin weights for a mesh already in the Blender scene, add `--mesh-name BodyMesh --generate-weights`:\n\n```bash\ncharacter-factory blender-build-rig examples/rigs/quadruped-basic.json --mesh-name BodyMesh --generate-weights --max-influences 4 --falloff-power 2.0 --output build/quadruped-skinned.blend\n```\n\nThe weights use nearest deform-bone segment distances and are a starting point only. They do not infer anatomical regions, avoid every joint seam, or guarantee useful deformation. Review and correct weights in Blender, then run deformation probes. See [the Blender rig builder guide](docs/BLENDER_RIG_BUILDER.md).
 
 ## Design principles
 
