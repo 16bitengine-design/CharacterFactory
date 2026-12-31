@@ -80,7 +80,7 @@ def run_creation_workflow(
     identity = character_id.strip() if character_id else ""
     identity_conflict = False
     reconstruction_image: Path | None = None
-    reference_approved = False
+    reference_approved = bool(reconstruction_config.get("reference_approved", False)) if isinstance(reconstruction_config, dict) else False
     reconstruction_config = config.get("reconstruction")
     if reconstruction_config is not None:
         if not isinstance(reconstruction_config, dict):
@@ -172,7 +172,6 @@ def run_creation_workflow(
                     stages.append({"stage": "identity_consistency_gate", "status": "blocked", "reason": str(exc)})
                 else:
                     stages.append({"stage": "identity_consistency_gate", "status": "completed"})
-                    reference_approved = True
                 stages.append({"stage": "semantic_vision", "status": "completed" if semantic_status == "completed" else "needs_review", "provider": vision_provider})
             else:
                 stages.append({"stage": "semantic_vision", "status": "blocked", "reason": "No --vision-provider supplied; image contents have not been semantically interpreted."})
@@ -250,8 +249,9 @@ def run_creation_workflow(
                 "stage": "3d_reconstruction", "status": "completed",
                 "provider": "Hunyuan3D-compatible HTTP API",
                 "source_image": str(reconstruction_image),
-                "approval_override": not reference_approved,
-                "review_status": "unreviewed" if not reference_approved else "reference_gate_passed_model_review_pending",
+                "approval_override": bool(reconstruction_config.get("allow_unreviewed_reference", False)) and not reference_approved,
+                "approval_source": "config_reference_approved" if reference_approved else "explicit_unreviewed_override",
+                "review_status": "unreviewed" if not reference_approved else "reference_approval_declared_model_review_pending",
                 "evidence": reconstructed["manifest"],
                 "glb": reconstructed["model"],
             }
