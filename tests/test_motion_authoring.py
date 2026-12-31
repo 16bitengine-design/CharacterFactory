@@ -83,8 +83,9 @@ def test_run_motion_authoring_checks_blender_outputs(tmp_path, monkeypatch):
     def fake_run(command, check=False):
         output.write_bytes(b"new blend")
         report.write_text(json.dumps({
-            "status": "passed", "character_id": "actor-01",
-            "created_action_count": 1, "actions": [{"action_name": "EarAlert"}]
+            "status": "passed", "character_id": "actor-01", "anatomy_type": "quadruped",
+            "created_action_count": 1, "actions": [{"action_name": "EarAlert",
+                "frame_start": 1.0, "frame_end": 16.0, "fcurve_count": 3, "keyframe_count": 9}]
         }), encoding="utf-8")
         class Completed:
             returncode = 0
