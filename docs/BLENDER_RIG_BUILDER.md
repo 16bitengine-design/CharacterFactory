@@ -63,4 +63,14 @@ Constraints in rig specifications are currently retained by validation but are n
 
 ## Next validation work
 
-A generated armature should only be treated as a rig hierarchy artifact. Actor acceptance still requires meaningful skin weights, joint deformation probes, facial/viseme tests, action coverage, and export round-trip checks.
+A generated armature should only be treated as a rig hierarchy artifact. Actor acceptance still requires meaningful skin weights, joint deformation probes, facial/viseme tests, action coverage, and export round-trip checks.\n\n## Headless Blender runtime smoke test
+
+Run a synthetic integration fixture against an installed Blender executable:
+
+```bash
+character-factory blender-smoke-test --blender blender --report build/blender-rig-smoke-test.json
+```
+
+The fixture creates a tiny weighted body mesh and a rigid eye mesh, builds the armature using the same Blender builder code as the production command, assigns the spatial test weights, poses the head bone, and measures whether the body vertices and rigid eye move. The JSON report records the Blender version, individual checks and measured displacements. A non-zero exit code or missing/failed check makes the command fail.
+
+This is a Blender runtime integration test, not a production actor-quality certificate. It uses deliberately simple synthetic geometry and one deform bone; it does not test realistic anatomy, multi-bone transitions, joints, facial controls, animation libraries, or GLB export/re-import. Python CI tests validate the launcher and report gate only; they do not execute Blender unless a Blender runtime is explicitly available and this command is run.
