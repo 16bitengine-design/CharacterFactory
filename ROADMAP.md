@@ -32,7 +32,7 @@
 
 ## Next: authored actor validation
 - [ ] Improve skin-weight quality checks beyond minimum vertex-group assignment.
-- [ ] Validate action-library coverage, naming, looping metadata, and useful keyframes across Blender and Bloodshot hand-offs.
+- [x] Add a reusable motion-library schema and validator for unique actions, locomotion/gesture/expression/interaction coverage, keyframe metadata, loop verification, root-motion conventions and anatomy retarget profiles.\n- [ ] Inspect action curves and keyframe usefulness in Blender runtime; validate cross-engine retargeted performance.
 - [ ] Validate facial expression controls and semantic viseme quality.
 - [ ] Add export round-trip checks in Blender for GLB and FBX.\n- [x] Add evidence-gated reusable actor ZIP assembly requiring asset provenance, approved review, seven actor acceptance checks and GLB structure gates.
 
