@@ -19,6 +19,24 @@ def args():
     return parser.parse_args(values)
 
 
+def action_curves(action):
+    curves = getattr(action, "fcurves", None)
+    if curves is not None and len(curves):
+        return list(curves)
+    result = []
+    slots = list(getattr(action, "slots", []))
+    for layer in getattr(action, "layers", []):
+        for strip in getattr(layer, "strips", []):
+            for slot in slots:
+                try:
+                    channelbag = strip.channelbag(slot)
+                except (AttributeError, TypeError, RuntimeError):
+                    channelbag = None
+                if channelbag is not None:
+                    result.extend(list(channelbag.fcurves))
+    return result
+
+
 def main():
     options = args()
     manifest = json.loads(Path(options.manifest).read_text(encoding="utf-8"))
@@ -59,18 +77,14 @@ def main():
                 for channel, vector in channels.items():
                     setattr(bone, channel, tuple(float(value) for value in vector))
                     bone.keyframe_insert(data_path=channel, frame=frame_number, group=bone_name)
-        if clip.get("loop", False):
-            for curve in action.fcurves:
-                for key in curve.keyframe_points:
-                    key.interpolation = "BEZIER"
         action["character_factory_clip_id"] = clip["id"]
         action["character_factory_category"] = clip["category"]
         action["character_factory_anatomy_type"] = manifest["anatomy_type"]
         actions.append({"id": clip["id"], "action_name": action.name,
                         "category": clip["category"], "frame_start": float(clip["frames"][0]["frame"]),
                         "frame_end": float(clip["frames"][-1]["frame"]),
-                        "fcurve_count": len(action.fcurves),
-                        "keyframe_count": sum(len(curve.keyframe_points) for curve in action.fcurves),
+                        "fcurve_count": len(action_curves(action)),
+                        "keyframe_count": sum(len(curve.keyframe_points) for curve in action_curves(action)),
                         "loop": bool(clip.get("loop", False))})
         existing.add(name)
     bpy.ops.wm.save_as_mainfile(filepath=str(Path(options.output)))
