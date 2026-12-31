@@ -35,13 +35,14 @@ pytest
 
 ## Inspect an exported actor GLB
 
-The dependency-free inspector reports nodes, meshes, materials, skins/joints, animation clips, morph targets, textures and external asset references. Add `--require-skin`, `--require-animation`, `--require-morph-targets`, and/or `--require-materials` to make missing actor features fail the command:
+The dependency-free inspector reports nodes, meshes, materials, skins/joints, animation clips, morph targets, textures and external asset references. Add `--require-skin`, `--require-animation`, `--require-morph-targets`, and/or `--require-materials` to make missing actor features fail the command. For the current Bloodshot generic GLB scene importer, use `--require-bloodshot-static-scene`; it rejects files containing skinning, animation clips or morph targets:
 
 ```bash
 character-factory inspect-glb build/actor.glb --require-skin --require-animation --require-morph-targets --require-materials
+character-factory inspect-glb build/static-actor.glb --require-bloodshot-static-scene
 ```
 
-This checks GLB structure only. It does not prove good weights, correct deformation, facial quality, playback, or Bloodshot compatibility. See [the dual-engine workflow](docs/DUAL_ENGINE_WORKFLOW.md) for the separate runtime fixture gate.
+This checks GLB structure only. It does not prove good weights, correct deformation, facial quality, playback, or actual Bloodshot rendering. The static-scene flag is a fail-closed feature gate based on Bloodshot's documented importer limitations, not a runtime pass. See [the dual-engine workflow](docs/DUAL_ENGINE_WORKFLOW.md) for the separate runtime fixture gate.
 
 ## Build a rig hierarchy in Blender
 
