@@ -44,6 +44,7 @@ def run_rig_smoke_test(report_path: Path, blender: str = "blender") -> int:
         "glb_roundtrip_restored_skinned_body",
         "glb_roundtrip_preserved_bone_names",
         "glb_roundtrip_preserved_vertex_groups",
+        "action_curves_have_keyframes",
     }
     checks = report.get("checks")
     if not isinstance(checks, dict) or not required.issubset(checks) or not all(checks[key] is True for key in required):
