@@ -95,7 +95,7 @@ def test_mfa_provider_invokes_cli_and_returns_phone_alignment(tmp_path, monkeypa
     assert result["provider"]["alignment_engine"] == "Montreal Forced Aligner"
     assert commands[0][0] == "/usr/bin/mfa"
     assert commands[0][1] == "align"
-    assert observed_transcript == ["hello\\n"]
+    assert observed_transcript == ["hello\n"]
 
 
 def test_mfa_provider_reports_cli_failure(tmp_path, monkeypatch):
