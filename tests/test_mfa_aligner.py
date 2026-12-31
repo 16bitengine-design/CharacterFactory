@@ -191,3 +191,8 @@ def test_mfa_rejects_invalid_worker_count(tmp_path, monkeypatch):
             {"transcript": "hello", "dictionary": str(dictionary), "acoustic_model": str(model),
              "num_jobs": 0},
         )
+
+
+
+def test_builtin_mfa_provider_is_registered_as_package_entry_point():
+    assert "montreal-forced-aligner" in available_phoneme_aligners()
