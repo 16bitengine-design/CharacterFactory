@@ -346,6 +346,7 @@ def run_creation_workflow(
                 "evidence": [str(rig_report_path), exported["report"]],
                 "limitations": ["Nearest-bone spatial weights are heuristic, not anatomy-aware.",
                                 "Structural GLB skin checks do not prove deformation quality.",
+                                "Rig-spec constraints are validated but are not yet instantiated by the Blender builder.",
                                 "Visual Blender review and anatomy-specific deformation tests remain required."],
             }
         except (OSError, ValueError, RuntimeError, WorkflowError) as exc:
