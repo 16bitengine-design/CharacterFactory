@@ -18,6 +18,7 @@ def build_rig_command(
     falloff_power: float = 2.0, max_distance: float | None = None,
     input_glb: Path | None = None, input_blend: Path | None = None,
     allowed_bones: list[str] | None = None, mesh_config: Path | None = None,
+    smooth_iterations: int = 0, smooth_factor: float = 0.5,
 ) -> list[str]:
     candidate = Path(blender)
     executable = str(candidate) if candidate.is_file() else shutil.which(blender)
@@ -40,8 +41,13 @@ def build_rig_command(
         if not allowed_bones or any(not isinstance(name, str) or not name.strip() for name in allowed_bones):
             raise ValueError("allowed_bones must contain non-empty bone names.")
         command.extend(["--allowed-bones", ",".join(allowed_bones)])
+    if smooth_iterations < 0 or not 0.0 <= smooth_factor <= 1.0:
+        raise ValueError("Weight smoothing requires non-negative iterations and a factor from 0 to 1.")
+    if smooth_iterations and not generate_weights:
+        raise ValueError("Weight smoothing requires --generate-weights.")
     if generate_weights:
-        command.extend([
+        command.extend(["--smooth-iterations", str(smooth_iterations), "--smooth-factor", str(smooth_factor),
+
             "--generate-weights",
             "--max-influences", str(max_influences),
             "--falloff-power", str(falloff_power),
@@ -58,6 +64,7 @@ def run_rig_build(
     falloff_power: float = 2.0, max_distance: float | None = None,
     input_glb: Path | None = None, input_blend: Path | None = None,
     allowed_bones: list[str] | None = None, mesh_config: Path | None = None,
+    smooth_iterations: int = 0, smooth_factor: float = 0.5,
 ) -> int:
     if input_glb is not None and input_blend is not None:
         raise ValueError("Choose only one source: input_glb or input_blend.")
@@ -80,6 +87,6 @@ def run_rig_build(
     command = build_rig_command(
         blender, script, spec_path, output_path, mesh_name, armature_name,
         generate_weights, max_influences, falloff_power, max_distance,
-        input_glb, input_blend, allowed_bones, mesh_config,
+        input_glb, input_blend, allowed_bones, mesh_config, smooth_iterations, smooth_factor,
     )
     return subprocess.run(command, check=False).returncode
