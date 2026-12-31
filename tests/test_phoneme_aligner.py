@@ -148,4 +148,5 @@ item []:
     assert result["phonemes"][0]["symbol"] == "M"
     assert result["audio"]["duration_seconds"] == 1.0
     assert result["audio"]["sha256"]
-    assert result["confidence_min"] is None
+    from character_factory.lipsync import validate_alignment
+    assert validate_alignment(result)["confidence_min"] is None
