@@ -118,6 +118,15 @@ def inspect_glb(path: str | Path) -> dict[str, Any]:
             f"glTF buffers declare {declared_buffer_bytes} bytes but GLB BIN chunks contain {bin_bytes}."
         )
 
+    bloodshot_static_scene_compatible = (
+        len(arrays["meshes"]) > 0
+        and skinned_nodes == 0
+        and weighted_primitives == 0
+        and len(arrays["skins"]) == 0
+        and len(arrays["animations"]) == 0
+        and morph_targets == 0
+    )
+
     return {
         "path": str(file_path),
         "valid_glb2_container": True,
@@ -140,6 +149,7 @@ def inspect_glb(path: str | Path) -> dict[str, Any]:
             "images": len(arrays["images"]),
         },
         "node_names": node_names,
+        "bloodshot_static_scene_compatible": bloodshot_static_scene_compatible,
         "external_uris": external_uris,
         "limitations": [
             "Structural presence is not proof of correct deformation, playback, shading, or runtime compatibility.",
@@ -156,6 +166,7 @@ def check_requirements(
     require_animation: bool = False,
     require_morph_targets: bool = False,
     require_materials: bool = False,
+    require_bloodshot_static_scene: bool = False,
 ) -> list[str]:
     """Return unmet feature requirements for an actor hand-off gate."""
     features = report["features"]
@@ -167,6 +178,7 @@ def check_requirements(
         (require_animation, features["animations"] > 0 and features["animation_channels"] > 0, "No animation clip with channels found."),
         (require_morph_targets, features["morph_targets_total"] > 0, "No morph targets found."),
         (require_materials, features["materials"] > 0, "No materials found."),
+        (require_bloodshot_static_scene, report["bloodshot_static_scene_compatible"], "Not compatible with Bloodshot's current generic static-scene GLB importer; export without skinning, JOINTS_0/WEIGHTS_0, animation clips and morph targets."),
     )
     for required, present, message in checks:
         if required and not present:
