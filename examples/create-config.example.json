@@ -34,8 +34,8 @@
     "reference_approved": false,
     "allow_unreviewed_reference": false
   },
-  "motion_authoring": {
-    "manifest": "motion-authoring-quadruped.json",
+  "motion_grammar": {
+    "manifest": "motion-grammar-quadruped.json",
     "blender": "blender"
   },
   "motion_library": {
