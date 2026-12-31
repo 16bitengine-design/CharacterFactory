@@ -166,10 +166,15 @@ def run(output_path: Path):
         raise AssertionError("Blender action was not evaluated against its animated rig.")
     if not evaluated_action["evaluation"].get("moving_channels"):
         raise AssertionError("Blender action keyframes did not produce evaluated bone movement.")
+    action_meshes = evaluated_action["evaluation"].get("deforming_meshes", [])
+    if not any(mesh.get("deformed") for mesh in action_meshes):
+        raise AssertionError("Animated upper-bone action did not deform the weighted body mesh.")
     action_pose_metrics = {
         "sample_frames": evaluated_action["evaluation"]["sample_frames"],
         "max_transform_delta": evaluated_action["evaluation"]["max_transform_delta"],
         "moving_channels": evaluated_action["evaluation"]["moving_channels"],
+        "deforming_meshes": action_meshes,
+        "max_mesh_vertex_displacement": evaluated_action["evaluation"].get("max_mesh_vertex_displacement"),
     }
 
     body_object_name = body.name
@@ -229,6 +234,7 @@ def run(output_path: Path):
             "glb_roundtrip_preserved_vertex_groups": True,
             "action_curves_have_keyframes": True,
             "action_evaluates_pose_change": True,
+            "action_evaluates_skinned_mesh_deformation": True,
         },
         "measurements": {
             "lower_bone_max_vertex_displacement": lower_motion,
