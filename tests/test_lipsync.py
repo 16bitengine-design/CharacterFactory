@@ -1,0 +1,83 @@
+import copy
+
+import pytest
+
+from character_factory.lipsync import LipSyncError, compile_lipsync_timeline, validate_alignment
+
+
+def _rig():
+    return {
+        "schema_version": "1.0", "character_id": "avian-01",
+        "anatomy": {"family": "avian"},
+        "features": [{"id": "beak", "type": "beak"}],
+        "controls": [{"id": "beak-open", "feature_id": "beak", "target_type": "bone",
+                      "target": "Beak", "min": 0, "max": 1, "neutral": 0}],
+        "expressions": [{"id": "alert", "pose": {"beak-open": 0.4}}],
+        "visemes": {"closed": {"beak-open": 0}, "open": {"beak-open": 1},
+                    "wide": {"beak-open": 0.7}, "rounded": {"beak-open": 0.3},
+                    "teeth": {"beak-open": 0.1}},
+        "phoneme_map": {"M": "closed", "B": "closed", "AA": "open", "IY": "wide",
+                        "UW": "rounded", "F": "teeth"},
+    }
+
+
+def _alignment():
+    return {
+        "schema_version": "1.0", "character_id": "avian-01",
+        "audio": {"path": "dialogue.wav", "duration_seconds": 1.0},
+        "provider": {"name": "example-aligner", "version": "1"},
+        "phonemes": [
+            {"symbol": "M", "start_seconds": 0.0, "end_seconds": 0.2, "confidence": 0.99},
+            {"symbol": "AA", "start_seconds": 0.2, "end_seconds": 0.55, "confidence": 0.95},
+            {"symbol": "F", "start_seconds": 0.6, "end_seconds": 0.8, "confidence": 0.9},
+        ],
+    }
+
+
+def test_compiles_phoneme_alignment_to_anatomy_specific_viseme_timeline():
+    result = compile_lipsync_timeline(_alignment(), _rig(), fps=24)
+    assert result["anatomy_family"] == "avian"
+    assert [cue["viseme"] for cue in result["cues"]] == ["closed", "open", "teeth"]
+    assert result["keyframes"][0]["frame"] == 1
+    assert result["keyframes"][-1]["pose"]["beak-open"] == 0
+
+
+def test_rejects_missing_phoneme_mapping():
+    rig = _rig()
+    del rig["phoneme_map"]["AA"]
+    with pytest.raises(LipSyncError, match="No valid viseme mapping"):
+        compile_lipsync_timeline(_alignment(), rig)
+
+
+def test_rejects_overlapping_phoneme_timestamps():
+    alignment = _alignment()
+    alignment["phonemes"][1]["start_seconds"] = 0.1
+    with pytest.raises(LipSyncError, match="non-overlapping"):
+        validate_alignment(alignment)
+
+
+def test_rejects_frame_quantization_overlap():
+    alignment = _alignment()
+    alignment["phonemes"] = [
+        {"symbol": "M", "start_seconds": 0.0, "end_seconds": 0.04},
+        {"symbol": "AA", "start_seconds": 0.041, "end_seconds": 0.08},
+    ]
+    with pytest.raises(LipSyncError, match="overlapping frame ranges"):
+        compile_lipsync_timeline(alignment, _rig(), fps=24)
+
+
+def test_rejects_character_mismatch():
+    with pytest.raises(LipSyncError, match="does not match"):
+        validate_alignment(_alignment(), "different-actor")
+
+
+def test_rejects_invalid_confidence():
+    alignment = _alignment()
+    alignment["phonemes"][0]["confidence"] = 1.5
+    with pytest.raises(LipSyncError, match="between 0 and 1"):
+        validate_alignment(alignment)
+
+
+def test_rejects_missing_fps():
+    with pytest.raises(LipSyncError, match="fps"):
+        compile_lipsync_timeline(_alignment(), _rig(), fps=0)
