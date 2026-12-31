@@ -89,3 +89,24 @@ The command rejects claims without valid source attribution, invalid confidence 
 ## Multi-view identity consistency gate
 
 Vision providers must classify every observation's `scope` as either `identity_invariant` (stable character properties such as species, eye count or core body plan) or `view_dependent` (what is visible from a particular camera angle, including occlusion and visible-side markings). CharacterFactory compares only identity-invariant observations. If different views produce conflicting values for the same invariant feature, the brief is marked `needs_review`, conflicts are attributed to their source references, and the CLI exits with status 1. View-dependent differences are not treated as contradictions. The reconstruction gate `assert_semantics_ready(brief)` refuses briefs with unresolved conflicts. This is a conservative evidence-consistency check, not a claim that the model has correctly recognised the character.
+
+
+## Built-in multi-image vision provider
+
+The repository includes an OpenAI-compatible vision adapter named `openai-compatible`. It submits all reference images together in one request, with their stable reference IDs and explicit view labels. It expects a vision-capable chat-completions model and a server that supports image data URLs and JSON-object responses. No vendor SDK or extra Python dependency is required.
+
+Configure it with environment variables (do not commit API keys):
+
+- `CHARACTER_FACTORY_VISION_BASE_URL`: API base URL; defaults to `https://api.openai.com/v1`. For a local OpenAI-compatible server, use its local `/v1` base URL.
+- `CHARACTER_FACTORY_VISION_MODEL`: required model identifier for a vision-capable model.
+- `CHARACTER_FACTORY_VISION_API_KEY`: optional for local servers; required by hosted services that authenticate with bearer keys.
+- `CHARACTER_FACTORY_VISION_TIMEOUT`: request timeout in seconds; defaults to 120.
+- `CHARACTER_FACTORY_VISION_MAX_IMAGE_BYTES`: per-image limit; defaults to 15 MiB.
+
+Install the repository in editable mode after adding the provider entry point, then configure the environment and run:
+
+```bash
+character-factory analyze-semantics design/reference-brief.json --provider openai-compatible
+```
+
+The adapter validates that each source path resolves inside the workspace, rejects missing/oversized/non-raster inputs and sends images as data URLs. The returned model output is still passed through CharacterFactory's evidence, attribution and cross-view consistency validators. This does not guarantee model accuracy; review conflicts and uncertain anatomy before reconstruction. Hosted inference may incur provider charges. A local server avoids hosted API charges but requires a compatible vision model and sufficient hardware.
