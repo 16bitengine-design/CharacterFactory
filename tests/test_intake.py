@@ -88,7 +88,7 @@ def test_nested_zip_is_preserved_but_not_recursively_expanded(tmp_path):
     with zipfile.ZipFile(outer, "w") as zf:
         zf.write(nested, "nested.zip")
     report = intake(outer, tmp_path / "work")
-    nested_records = [r for r in report["files"] if r["format"] == "zip"]
+    nested_records = [r for r in report["files"] if r["source_name"].endswith("nested.zip")]
     assert len(nested_records) == 1
     assert nested_records[0]["parse_status"] == "preserved_for_adapter"
     assert not any(r["source_name"].endswith("inside.txt") for r in report["files"])
