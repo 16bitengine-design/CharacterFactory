@@ -152,10 +152,13 @@ def run(output_path: Path):
     # by the user-facing CLI.
     action_bone = rig.pose.bones["upper"]
     action_bone.rotation_mode = "XYZ"
-    for frame, angle in ((1, 0.0), (12, 0.3), (24, 0.0)):
+    for frame, angle in ((1, 0.0), (2, -0.03), (12, 0.3), (23, 0.03), (24, 0.0)):
         bpy.context.scene.frame_set(frame)
         action_bone.rotation_euler[1] = angle
         action_bone.keyframe_insert(data_path="rotation_euler", frame=frame, group="Upper")
+    for curve in rig.animation_data.action.fcurves if hasattr(rig.animation_data.action, "fcurves") else []:
+        for point in curve.keyframe_points:
+            point.interpolation = "LINEAR"
     bpy.context.scene.frame_set(1)
     animation_script = Path(__file__).with_name("validate_animation.py")
     animation_spec = importlib.util.spec_from_file_location("character_factory_validate_animation", animation_script)
