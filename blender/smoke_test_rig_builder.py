@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import hashlib
 import math
 import sys
 import traceback
@@ -262,7 +263,9 @@ def run(output_path: Path):
         audio_file.writeframes(b"\x00\x00" * int(24000 * 0.8))
     alignment = {
         "schema_version": "1.0", "character_id": "blender-runtime-smoke-test",
-        "audio": {"path": str(dialogue_audio_path.resolve()), "duration_seconds": 0.8},
+        "audio": {"path": str(dialogue_audio_path.resolve()), "duration_seconds": 0.8,
+                  "sha256": hashlib.sha256(dialogue_audio_path.read_bytes()).hexdigest(),
+                  "size_bytes": dialogue_audio_path.stat().st_size},
         "provider": {"name": "fixture", "version": "1"},
         "phonemes": [
             {"symbol": "M", "start_seconds": 0.0, "end_seconds": 0.18, "confidence": 1.0},
@@ -283,6 +286,20 @@ def run(output_path: Path):
         raise AssertionError("Blender did not create separate armature and shape-key lip-sync actions.")
     if not lipsync_report.get("audio", {}).get("attached"):
         raise AssertionError("Dialogue audio was not attached to the Blender sequence editor.")
+    if lipsync_report["audio"].get("sha256") != alignment["audio"]["sha256"]:
+        raise AssertionError("Attached dialogue audio hash differs from the alignment source.");
+    bad_timeline = dict(timeline)
+    bad_timeline["audio"] = dict(timeline["audio"])
+    bad_timeline["audio"]["sha256"] = "0" * 64
+    bad_timeline_path = output_path.with_suffix(".lipsync-timeline-bad-hash.json")
+    bad_timeline_path.write_text(json.dumps(bad_timeline, indent=2) + "\\n", encoding="utf-8")
+    try:
+        apply_module.apply_timeline(bad_timeline_path, facial_manifest_path, None, replace_active_action=True)
+    except ValueError as exc:
+        if "SHA-256" not in str(exc):
+            raise
+    else:
+        raise AssertionError("Blender accepted a dialogue audio file with the wrong SHA-256.")
     wide_frame = next(cue["start_frame"] for cue in timeline["cues"] if cue["viseme"] == "wide")
     bpy.context.scene.frame_set(timeline["keyframes"][0]["frame"])
     neutral_eye = _world_vertices(eye)
@@ -361,7 +378,7 @@ def run(output_path: Path):
             "facial_custom_property_controls_drive_geometry": True,
             "phoneme_timeline_creates_blender_actions": True,
             "applied_lipsync_action_animates_facial_geometry": True,
-            "dialogue_audio_attached_to_blender_timeline": True,
+            "dialogue_audio_attached_to_blender_timeline": True,\n            "dialogue_audio_hash_mismatch_is_rejected": True,
         },
         "measurements": {
             "lower_bone_max_vertex_displacement": lower_motion,
