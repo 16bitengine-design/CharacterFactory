@@ -173,6 +173,6 @@ The resulting GLB is only a reconstruction candidate. A single image cannot expo
 
 The `create` command accepts an optional `--config` JSON file. The example at `examples/create-config.example.json` defines the ComfyUI API workflow, positive/negative prompt node IDs, optional server address and timeouts, plus a reference-conditioned turnaround workflow. Relative workflow paths are resolved relative to the config file.
 
-With this configuration, `character-factory create --prompt "..." --config create-config.json` generates and stores a concept image, then generates the configured turnaround views using that concept as the reference. The workflow report records all generated paths and evidence manifests.
+With this configuration, `character-factory create --prompt "..." --config create-config.json` generates and stores a concept image, then generates the configured turnaround views using that concept as the reference. For existing image inputs, a config containing only the `comfyui.turnaround` section generates additional views from the first preserved source image. The workflow report records all generated paths and evidence manifests.
 
 This does not silently approve model output. The generated concept and views remain behind an explicit review gate because reference conditioning cannot guarantee identity, anatomy, silhouette or accessory continuity. No 3D reconstruction or actor-ready status is claimed by this stage. A compatible ComfyUI server, API-format workflows, models, custom nodes and compute must already be available.
