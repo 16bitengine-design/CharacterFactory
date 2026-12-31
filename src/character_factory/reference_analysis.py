@@ -79,6 +79,7 @@ def build_reference_brief(
     brief = {
         "schema_version": "1.0",
         "character_id": character_id.strip(),
+        "workspace": str(workspace_path),
         "brief_type": "character_reference_inventory",
         "analysis_status": "technical_inventory_only",
         "semantic_analysis": {
