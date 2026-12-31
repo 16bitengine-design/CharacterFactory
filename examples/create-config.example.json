@@ -1,0 +1,27 @@
+{
+  "schema_version": "1.0",
+  "comfyui": {
+    "server_url": "http://127.0.0.1:8188",
+    "workflow": "comfyui-concept-api.json",
+    "prompt_node_id": "6",
+    "negative_prompt_node_id": "7",
+    "timeout_seconds": 900,
+    "poll_interval_seconds": 2,
+    "turnaround": {
+      "workflow": "comfyui-turnaround-api.json",
+      "prompt_node_id": "6",
+      "image_node_id": "LoadImage",
+      "negative_prompt_node_id": "7",
+      "views": [
+        "front",
+        "left_side",
+        "right_side",
+        "back",
+        "three_quarter",
+        "detail"
+      ],
+      "timeout_seconds": 900,
+      "poll_interval_seconds": 2
+    }
+  }
+}
