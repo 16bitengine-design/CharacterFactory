@@ -53,7 +53,7 @@ After a compatible actor has a saved `.blend` project and a compiled timeline, c
 character-factory blender-apply-lipsync actor.blend build/lipsync-timeline.json facial-rig.json --output build/actor-lipsync.blend --report build/lipsync-application.json
 ```
 
-The applier creates separate actions for armature bone controls, shape-key datablocks and custom-property owners. It refuses to overwrite an existing active action unless `--replace-active-action` is explicitly supplied. The source project is never overwritten. It verifies that actions contain F-curves and keyframes, then writes a JSON report. This stage does not embed or play the audio file, and linear interpolation is only a baseline; coarticulation and rendered speech-quality evaluation are still outstanding.
+The applier creates separate actions for armature bone controls, shape-key datablocks and custom-property owners. When the timeline includes an audio path, it attaches that dialogue file as a Blender Video Sequence Editor sound strip and checks its decoded duration against the alignment metadata. It refuses to overwrite an existing active action unless `--replace-active-action` is explicitly supplied. The source project is never overwritten. It verifies that actions contain F-curves and keyframes, then writes a JSON report. Linear interpolation is only a baseline; coarticulation, playback drift and rendered speech-quality evaluation are still outstanding.
 
 ## Blender facial runtime validation
 
