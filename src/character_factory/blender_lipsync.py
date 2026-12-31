@@ -23,7 +23,7 @@ def run_lipsync_application(blend_file: Path, timeline: Path, facial_rig: Path,
     script = Path(__file__).resolve().parents[2] / "blender" / "apply_lipsync_timeline.py"
     command = [executable, "--background", str(blend_file.resolve()), "--python", str(script.resolve()),
                "--", "--timeline", str(timeline.resolve()), "--manifest", str(facial_rig.resolve()),
-               "--output", str(output_blend.resolve())]
+               "--output", str(output_blend.resolve()), "--report", str(report_path.resolve())]
     if replace_active_action:
         command.append("--replace-active-action")
     completed = subprocess.run(command, check=False)
