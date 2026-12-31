@@ -67,6 +67,35 @@ def probe_bone_deformation(mesh, rig, bone_name, angle_degrees):
         bpy.context.view_layer.update()
 
 
+
+def action_names(rig):
+    """Collect actions assigned directly or through NLA strips."""
+    names = set()
+    animation_data = rig.animation_data
+    if animation_data is None:
+        return names
+    if animation_data.action is not None:
+        names.add(animation_data.action.name)
+    for track in animation_data.nla_tracks:
+        for strip in track.strips:
+            if strip.action is not None:
+                names.add(strip.action.name)
+    return names
+
+
+def weighted_vertex_count(mesh, group_name, minimum_weight=0.00001):
+    """Count vertices with a meaningful assignment to a named vertex group."""
+    group = mesh.vertex_groups.get(group_name)
+    if group is None:
+        return 0
+    count = 0
+    for vertex in mesh.data.vertices:
+        for assignment in vertex.groups:
+            if assignment.group == group.index and assignment.weight >= minimum_weight:
+                count += 1
+                break
+    return count
+
 def probe_shape_key(mesh, key_name, threshold):
     keys = mesh.data.shape_keys
     if keys is None or key_name not in keys.key_blocks:
@@ -129,8 +158,19 @@ def main():
 
     if spec.get("speech_lipsync", False) and not required_shapes:
         fail("Speech-enabled exports must declare required_shape_keys (viseme controls).")
-    if spec.get("body_animation", True) and not rig.animation_data:
-        fail("Body-animation export requires animation data or an authored action library.")
+    available_actions = action_names(rig)
+    if spec.get("body_animation", True) and not available_actions:
+        fail("Body-animation export requires at least one assigned action or NLA strip action.")
+
+    weighted_bones = spec.get("required_weighted_bones", [])
+    weight_results = {}
+    for bone_name in weighted_bones:
+        if bone_name not in rig.data.bones:
+            fail("Weighted-bone check references missing bone: " + bone_name)
+        count = weighted_vertex_count(mesh, bone_name)
+        if count == 0:
+            fail("No mesh vertices are weighted to required deform bone: " + bone_name)
+        weight_results[bone_name] = count
 
     deformation_results = {}
     for probe in spec.get("deformation_probes", []):
@@ -151,9 +191,6 @@ def main():
         )
 
     required_actions = spec.get("required_actions", [])
-    available_actions = set(rig.animation_data.nla_tracks.keys()) if rig.animation_data else set()
-    if rig.animation_data and rig.animation_data.action:
-        available_actions.add(rig.animation_data.action.name)
     missing_actions = [name for name in required_actions if name not in available_actions]
     if missing_actions:
         fail("Missing required active/NLA actions: " + ", ".join(missing_actions))
@@ -181,6 +218,8 @@ def main():
         "deformation_probe_max_displacement": deformation_results,
         "shape_key_probe_max_displacement": shape_results,
         "validated_actions": required_actions,
+        "available_actions": sorted(available_actions),
+        "weighted_vertex_counts": weight_results,
         "outputs": [str(blend_path), str(glb_path), str(fbx_path)],
         "limitations": [
             "Deformation probes test selected joints only, not every pose or production motion.",
