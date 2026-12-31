@@ -101,6 +101,13 @@ def main(argv: list[str] | None = None) -> int:
     semantic.add_argument("brief", type=Path)
     semantic.add_argument("--provider", required=True, help="Installed provider entry-point name")
 
+    author_motion = commands.add_parser("blender-author-motion", help="create reusable anatomy-specific Blender actions from explicit bone keyframes")
+    author_motion.add_argument("blend_file", type=Path)
+    author_motion.add_argument("manifest", type=Path)
+    author_motion.add_argument("--output", type=Path, required=True)
+    author_motion.add_argument("--report", type=Path, default=Path("build/motion-authoring-report.json"))
+    author_motion.add_argument("--blender", default="blender")
+
     motion = commands.add_parser("validate-motion-library", help="validate reusable animation clips, anatomy coverage, looping and retarget metadata")
     motion.add_argument("library", type=Path)
     motion.add_argument("--character-id")
@@ -190,6 +197,15 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(result, indent=2, ensure_ascii=False))
             return 0
         except (OSError, ValueError) as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 1
+    if args.command == "blender-author-motion":
+        try:
+            from character_factory.motion_authoring import run_motion_authoring
+            result = run_motion_authoring(args.blend_file, args.manifest, args.output, args.report, args.blender)
+            print(json.dumps(result, indent=2, ensure_ascii=False))
+            return 0
+        except (OSError, ValueError, RuntimeError) as exc:
             print(f"ERROR: {exc}", file=sys.stderr)
             return 1
     if args.command == "validate-motion-library":
