@@ -102,7 +102,8 @@ def test_assembles_complete_evidence_gated_actor_package(tmp_path):
         assert "assets/evidence.json" in names
         package_manifest = json.loads(archive.read("package-manifest.json"))
         assert package_manifest["package_status"] == "accepted_reusable_actor"
-        assert package_manifest["acceptance"]["motion_library"]["clip_count"] == 4\n        assert package_manifest["acceptance"]["facial_rig"]["viseme_count"] == 5
+        assert package_manifest["acceptance"]["motion_library"]["clip_count"] == 4
+        assert package_manifest["acceptance"]["facial_rig"]["viseme_count"] == 5
 
 
 def test_rejects_unapproved_human_review(tmp_path):
