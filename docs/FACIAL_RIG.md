@@ -23,7 +23,7 @@ A facial manifest may define an anatomy-specific `phoneme_map`, for example mapp
 A phoneme alignment provider supplies time-coded cues; CharacterFactory validates those timestamps and compiles them into control-pose keyframes:
 
 ```bash
-character-factory compile-lipsync examples/phoneme-alignment-example.json examples/facial-rig-avian.json --fps 24 --output build/lipsync-timeline.json
+character-factory compile-lipsync examples/phoneme-alignment-example.json examples/facial-rig-avian.json --fps 24 --blend-frames 2 --output build/lipsync-timeline.json
 ```
 
 Alignment records contain the character ID, audio duration, provider provenance and ordered non-overlapping phoneme intervals with confidence. This compiler does **not** transcribe speech or calculate phoneme timestamps. Those tasks belong to a pluggable speech/forced-alignment provider. The generated timeline is an intermediate artifact; Blender action creation, audio playback synchronization, coarticulation and perceptual QA remain separate work.
