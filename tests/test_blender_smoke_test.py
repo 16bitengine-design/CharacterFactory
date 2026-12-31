@@ -51,6 +51,7 @@ def test_runner_accepts_complete_multibone_roundtrip_report(tmp_path, monkeypatc
         "glb_roundtrip_restored_skinned_body",
         "glb_roundtrip_preserved_bone_names",
         "glb_roundtrip_preserved_vertex_groups",
+        "action_curves_have_keyframes",
     }
     report.write_text(json.dumps({
         "status": "passed",
