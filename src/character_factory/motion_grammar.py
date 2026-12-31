@@ -65,8 +65,13 @@ def synthesize_motion_manifest(grammar: Any, character_id: str | None = None) ->
             raise MotionGrammarError(f"{label}.action_name must be non-empty and unique.")
         if category not in {"locomotion", "gesture", "expression", "interaction"}:
             raise MotionGrammarError(f"{label}.category is unsupported.")
-        if pattern not in {"oscillate", "pulse"}:
-            raise MotionGrammarError(f"{label}.pattern must be oscillate or pulse.")
+        if pattern not in {"oscillate", "pulse", "gait_cycle"}:
+            raise MotionGrammarError(f"{label}.pattern must be oscillate, pulse or gait_cycle.")
+        if pattern == "gait_cycle" and category != "locomotion":
+            raise MotionGrammarError(f"{label}: gait_cycle is only valid for locomotion intents.")
+        duty_factor = intent.get("duty_factor", 0.62)
+        if isinstance(duty_factor, bool) or not isinstance(duty_factor, (int, float)) or not math.isfinite(duty_factor) or not 0.3 <= duty_factor <= 0.9:
+            raise MotionGrammarError(f"{label}.duty_factor must be between 0.3 and 0.9.")
         role_ids = intent.get("roles")
         if not isinstance(role_ids, list) or not role_ids or any(role_id not in normalized_roles for role_id in role_ids):
             raise MotionGrammarError(f"{label}.roles must reference known semantic bone roles.")
@@ -95,8 +100,15 @@ def synthesize_motion_manifest(grammar: Any, character_id: str | None = None) ->
                 role = normalized_roles[role_id]
                 if pattern == "oscillate":
                     wave = math.sin(2 * math.pi * float(cycles) * t + role["phase"])
-                else:
+                elif pattern == "pulse":
                     wave = math.sin(math.pi * t) ** 2
+                else:
+                    # Explicit semantic phase offsets produce staggered limb cycles.
+                    # The stance interval remains neutral; the swing interval uses a
+                    # smooth half-sine excursion and returns to neutral at touchdown.
+                    cycle_phase = (float(cycles) * t + role["phase"] / (2 * math.pi)) % 1.0
+                    swing = (cycle_phase - float(duty_factor)) / (1.0 - float(duty_factor))
+                    wave = math.sin(math.pi * swing) if cycle_phase >= float(duty_factor) else 0.0
                 value = role["neutral"] + role["amplitude"] * wave
                 vector = [1.0, 1.0, 1.0] if role["channel"] == "scale" else [0.0, 0.0, 0.0]
                 vector[role["axis"]] = value
@@ -115,6 +127,7 @@ def synthesize_motion_manifest(grammar: Any, character_id: str | None = None) ->
                            "role_count": len(normalized_roles),
                            "limitations": [
                                "Motion is a procedural starter based on user-supplied bone-role mappings, amplitudes, phases and action intents.",
+                               "gait_cycle provides staggered stance/swing timing from explicit role phase offsets and a duty factor; it is not a contact, balance or ground-reaction solver.",
                                "The generator does not infer anatomy, solve contacts, preserve balance, or guarantee physically plausible locomotion.",
                                "Visual acting review and Blender runtime deformation/contact validation remain mandatory.",
                            ]}}
