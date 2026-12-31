@@ -92,7 +92,7 @@ def main(argv: list[str] | None = None) -> int:
     semantic.add_argument("brief", type=Path)
     semantic.add_argument("--provider", required=True, help="Installed provider entry-point name")
 
-    validate = commands.add_parser("validate", help="validate a character manifest")
+    motion = commands.add_parser("validate-motion-library", help="validate reusable animation clips, anatomy coverage, looping and retarget metadata")\n    motion.add_argument("library", type=Path)\n    motion.add_argument("--character-id")\n\n    validate = commands.add_parser("validate", help="validate a character manifest")
     validate.add_argument("manifest", type=Path)
 
     rig = commands.add_parser("blender-build-rig", help="build an anatomy-aware armature from a rig specification")
@@ -130,7 +130,7 @@ def main(argv: list[str] | None = None) -> int:
     bloodshot.add_argument("--launcher", default=None, help="Optional path to scripts/bloodshot or scripts/bloodshot.cmd")
 
     args = parser.parse_args(argv)
-    if args.command == "intake":
+    if args.command == "validate-motion-library":\n        try:\n            from character_factory.motion_library import validate_motion_library_file\n            result = validate_motion_library_file(args.library, args.character_id)\n            print(json.dumps(result, indent=2, ensure_ascii=False))\n            return 0\n        except (OSError, ValueError) as exc:\n            print(f"ERROR: {exc}", file=sys.stderr)\n            return 1\n    if args.command == "intake":
         try:
             from character_factory.intake import intake
             report = intake(args.source, args.workspace)
