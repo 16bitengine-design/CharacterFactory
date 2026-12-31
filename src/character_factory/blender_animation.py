@@ -58,6 +58,7 @@ def validate_animation_report(report: dict[str, Any]) -> dict[str, Any]:
         if not isinstance(action.get("keyframe_count"), int) or action["keyframe_count"] < 2:
             raise BlenderAnimationError(f"Action {action['name']} has insufficient keyframes.")
     return {
+        "schema_version": "1.0",
         "status": "passed",
         "action_count": len(actions),
         "actions": [{"name": item["name"], "frame_start": item.get("frame_start"),
