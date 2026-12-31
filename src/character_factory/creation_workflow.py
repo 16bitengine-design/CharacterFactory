@@ -110,6 +110,18 @@ def run_creation_workflow(
         for key in ("blender", "mesh_name"):
             if key in rigging_config and (not isinstance(rigging_config[key], str) or not rigging_config[key].strip()):
                 raise WorkflowError(f"config.rigging.{key} must be a non-empty string.")
+    motion_grammar_config = config.get("motion_grammar")
+    if motion_grammar_config is not None:
+        if not isinstance(motion_grammar_config, dict) or not isinstance(motion_grammar_config.get("manifest"), str) or not motion_grammar_config["manifest"].strip():
+            raise WorkflowError("config.motion_grammar requires a manifest file path.")
+        grammar_path = Path(motion_grammar_config["manifest"]).expanduser()
+        if not grammar_path.is_absolute():
+            grammar_path = Path(config_path).expanduser().resolve().parent / grammar_path
+        if not grammar_path.is_file():
+            raise WorkflowError(f"Configured motion grammar manifest does not exist: {grammar_path}")
+        motion_grammar_config["manifest"] = str(grammar_path.resolve())
+        if "blender" in motion_grammar_config and (not isinstance(motion_grammar_config["blender"], str) or not motion_grammar_config["blender"].strip()):
+            raise WorkflowError("config.motion_grammar.blender must be a non-empty string.")
     motion_authoring_config = config.get("motion_authoring")
     if motion_authoring_config is not None:
         if not isinstance(motion_authoring_config, dict) or not isinstance(motion_authoring_config.get("manifest"), str) or not motion_authoring_config["manifest"].strip():
@@ -540,9 +552,9 @@ def run_creation_workflow(
             performance_stage = {"stage": "deformation_facial_motion_and_lipsync_qa", "status": "blocked", "reason": "Upstream lip-sync action generation or runtime facial validation failed: " + str(exc)}
 
     motion_authoring_stage: dict[str, Any]
-    if motion_authoring_config is None:
+    if motion_authoring_config is None and motion_grammar_config is None:
         motion_authoring_stage = {"stage": "anatomy_specific_motion_authoring", "status": "not_configured",
-                                  "reason": "No explicit motion_authoring manifest was supplied; existing Blender actions can still be validated separately."}
+                                  "reason": "No motion_grammar or motion_authoring manifest was supplied; existing Blender actions can still be validated separately."}
     elif rigging_stage.get("status") != "completed":
         motion_authoring_stage = {"stage": "anatomy_specific_motion_authoring", "status": "blocked",
                                   "reason": "Motion authoring requires a successfully rigged Blender project."}
@@ -552,17 +564,25 @@ def run_creation_workflow(
             source_blend = Path(artifacts.get("lipsync_blend", artifacts["rigged_blend"]))
             authored_blend = output / "motion" / (identity + "-motion.blend")
             authoring_report = output / "motion" / "motion-authoring-report.json"
-            authoring_blender = (motion_authoring_config.get("blender") or
+            authoring_manifest = motion_authoring_config["manifest"] if motion_authoring_config is not None else output / "motion" / "generated-motion-authoring.json"
+            if motion_grammar_config is not None:
+                from character_factory.motion_grammar import synthesize_motion_file
+                grammar_result = synthesize_motion_file(motion_grammar_config["manifest"], authoring_manifest, identity)
+                artifacts["generated_motion_authoring_manifest"] = str(authoring_manifest)
+                artifacts["motion_grammar_generation"] = grammar_result
+            authoring_blender = ((motion_authoring_config or {}).get("blender") or
+                                 (motion_grammar_config or {}).get("blender") or
                                  (lipsync_config or {}).get("blender") or
                                  (facial_config or {}).get("blender") or
                                  (rigging_config or {}).get("blender") or "blender")
             authoring_result = run_motion_authoring(
-                source_blend, motion_authoring_config["manifest"], authored_blend, authoring_report,
+                source_blend, authoring_manifest, authored_blend, authoring_report,
                 str(authoring_blender), identity)
             artifacts["motion_authoring_blend"] = str(authored_blend)
             artifacts["motion_authoring_report"] = str(authoring_report)
             motion_authoring_stage = {"stage": "anatomy_specific_motion_authoring", "status": "completed",
                                       "created_action_count": authoring_result["clip_count"],
+                                      "generation_mode": "semantic_role_grammar" if motion_grammar_config is not None else "explicit_keyframes",
                                       "actions": authoring_result["actions"],
                                       "evidence": str(authoring_report),
                                       "limitations": authoring_result["limitations"]}
