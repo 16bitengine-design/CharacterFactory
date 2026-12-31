@@ -79,3 +79,28 @@ def test_rig_builder_passes_existing_blend_scene_to_blender(tmp_path: Path):
         tmp_path / "actor.blend", input_blend=scene,
     )
     assert command[command.index("--input-blend") + 1] == str(scene.resolve())
+
+
+def test_rig_builder_passes_bone_allowlist_to_blender(tmp_path: Path):
+    from character_factory.rig_builder import build_rig_command
+
+    executable = tmp_path / "blender"
+    executable.write_text("", encoding="utf-8")
+    command = build_rig_command(
+        str(executable), tmp_path / "build_rig.py", tmp_path / "rig.json",
+        tmp_path / "actor.blend", generate_weights=True,
+        allowed_bones=["head", "jaw"],
+    )
+    assert command[command.index("--allowed-bones") + 1] == "head,jaw"
+
+
+def test_rig_builder_rejects_empty_bone_allowlist(tmp_path: Path):
+    from character_factory.rig_builder import build_rig_command
+
+    executable = tmp_path / "blender"
+    executable.write_text("", encoding="utf-8")
+    with pytest.raises(ValueError, match="allowed_bones"):
+        build_rig_command(
+            str(executable), tmp_path / "build_rig.py", tmp_path / "rig.json",
+            tmp_path / "actor.blend", allowed_bones=[],
+        )
