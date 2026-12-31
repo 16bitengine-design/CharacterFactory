@@ -78,6 +78,18 @@ def run_creation_workflow(
                     raise WorkflowError(f"Configured ComfyUI turnaround workflow does not exist: {turn_path}")
                 turnaround["workflow"] = str(turn_path.resolve())
     identity = character_id.strip() if character_id else ""
+    identity_conflict = False
+    reconstruction_image: Path | None = None
+    reference_approved = False
+    reconstruction_config = config.get("reconstruction")
+    if reconstruction_config is not None:
+        if not isinstance(reconstruction_config, dict):
+            raise WorkflowError("config.reconstruction must be an object.")
+        for key in ("model_id", "model_license"):
+            if not isinstance(reconstruction_config.get(key), str) or not reconstruction_config[key].strip():
+                raise WorkflowError(f"config.reconstruction requires non-empty {key}.")
+        if reconstruction_config.get("timeout_seconds", 1800) <= 0:
+            raise WorkflowError("config.reconstruction.timeout_seconds must be positive.")
 
     if prompt is not None:
         preview = build_prompt_preview(prompt, identity or None)
@@ -102,6 +114,7 @@ def run_creation_workflow(
                 raise WorkflowError("ComfyUI reported concept generation without returning any image files.")
             artifacts["concept_manifest"] = concept["manifest"]
             artifacts["concept_image"] = concept["images"][0]
+            reconstruction_image = Path(concept["images"][0])
             stages.append({"stage": "concept_art_generation", "status": "completed",
                            "provider": "ComfyUI", "image_count": len(concept["images"]),
                            "evidence": concept["manifest"]})
@@ -119,6 +132,9 @@ def run_creation_workflow(
                 )
                 artifacts["turnaround_manifest"] = turnaround_result["manifest"]
                 artifacts["turnaround_images"] = [item["image"] for item in turnaround_result["views"]]
+                front_views = [item for item in turnaround_result["views"] if str(item.get("view", "")).casefold() in {"front", "front_view"}]
+                if front_views:
+                    reconstruction_image = Path(front_views[0]["image"])
                 stages.append({"stage": "turnaround_generation", "status": "completed",
                                "provider": "ComfyUI", "view_count": len(turnaround_result["views"]),
                                "identity_consistency": "reference_conditioned_requires_review",
@@ -156,6 +172,7 @@ def run_creation_workflow(
                     stages.append({"stage": "identity_consistency_gate", "status": "blocked", "reason": str(exc)})
                 else:
                     stages.append({"stage": "identity_consistency_gate", "status": "completed"})
+                    reference_approved = True
                 stages.append({"stage": "semantic_vision", "status": "completed" if semantic_status == "completed" else "needs_review", "provider": vision_provider})
             else:
                 stages.append({"stage": "semantic_vision", "status": "blocked", "reason": "No --vision-provider supplied; image contents have not been semantically interpreted."})
@@ -168,6 +185,7 @@ def run_creation_workflow(
                 else:
                     from character_factory.comfyui_provider import generate_turnaround
                     reference_image = output / images[0]["path"]
+                    reconstruction_image = reference_image
                     turnaround_result = generate_turnaround(
                         "Preserve the exact character shown in the supplied reference image. Do not invent or redesign features.",
                         reference_image, turnaround_config["workflow"], output / "turnaround",
@@ -180,6 +198,9 @@ def run_creation_workflow(
                     )
                     artifacts["turnaround_manifest"] = turnaround_result["manifest"]
                     artifacts["turnaround_images"] = [item["image"] for item in turnaround_result["views"]]
+                    front_views = [item for item in turnaround_result["views"] if str(item.get("view", "")).casefold() in {"front", "front_view"}]
+                    if front_views:
+                        reconstruction_image = Path(front_views[0]["image"])
                     stages.append({"stage": "turnaround_generation", "status": "completed",
                                    "provider": "ComfyUI", "view_count": len(turnaround_result["views"]),
                                    "reference_image": str(reference_image),
@@ -190,10 +211,54 @@ def run_creation_workflow(
         else:
             stages.append({"stage": "reference_inventory", "status": "blocked", "reason": "No image references were found; non-image inputs are preserved in the intake report."})
         source_mode = "reference_files"
+        if not images:
+            reconstruction_image = None
+
+    reconstruction_stage: dict[str, Any]
+    if reconstruction_config is None:
+        reconstruction_stage = {"stage": "3d_reconstruction", "status": "blocked",
+                                "reason": "No config.reconstruction service/model configuration was supplied."}
+    elif identity_conflict:
+        reconstruction_stage = {"stage": "3d_reconstruction", "status": "blocked",
+                                "reason": "Conflicting identity evidence must be resolved; the unreviewed-reference override cannot bypass identity conflicts."}
+    elif reconstruction_image is None or not reconstruction_image.is_file():
+        reconstruction_stage = {"stage": "3d_reconstruction", "status": "blocked",
+                                "reason": "No usable concept or source reference image is available for reconstruction."}
+    elif not reference_approved and not reconstruction_config.get("allow_unreviewed_reference", False):
+        reconstruction_stage = {"stage": "3d_reconstruction", "status": "blocked",
+                                "reason": "Reference approval is required. Set allow_unreviewed_reference=true only to explicitly accept an unreviewed reconstruction; this does not approve the resulting model."}
+    else:
+        from character_factory.hunyuan3d_provider import reconstruct_image_to_3d
+        reconstruction_dir = output / "reconstruction"
+        try:
+            reconstructed = reconstruct_image_to_3d(
+                reconstruction_image, reconstruction_dir,
+                server_url=reconstruction_config.get("server_url"),
+                model_id=reconstruction_config["model_id"],
+                model_license=reconstruction_config["model_license"],
+                texture=bool(reconstruction_config.get("texture", True)),
+                seed=int(reconstruction_config.get("seed", 1234)),
+                timeout=float(reconstruction_config.get("timeout_seconds", 1800)),
+            )
+        except (OSError, ValueError, RuntimeError) as exc:
+            reconstruction_stage = {"stage": "3d_reconstruction", "status": "blocked", "reason": str(exc)}
+        else:
+            artifacts["reconstructed_glb"] = reconstructed["model"]
+            artifacts["reconstruction_manifest"] = reconstructed["manifest"]
+            artifacts["reconstruction_inspection"] = reconstructed["inspection"]
+            reconstruction_stage = {
+                "stage": "3d_reconstruction", "status": "completed",
+                "provider": "Hunyuan3D-compatible HTTP API",
+                "source_image": str(reconstruction_image),
+                "approval_override": not reference_approved,
+                "review_status": "unreviewed" if not reference_approved else "reference_gate_passed_model_review_pending",
+                "evidence": reconstructed["manifest"],
+                "glb": reconstructed["model"],
+            }
 
     # Downstream stages remain explicit rather than being silently skipped.
     stages.extend([
-        {"stage": "3d_reconstruction", "status": "not_started", "reason": "Requires an approved reference and configured reconstruction service."},
+        reconstruction_stage,
         {"stage": "mesh_cleanup_and_topology", "status": "not_started", "reason": "No generated mesh is available."},
         {"stage": "anatomy_rigging_and_skinning", "status": "not_started", "reason": "Requires a generated mesh and reviewed anatomy rig specification."},
         {"stage": "facial_rig_and_viseme_manifest", "status": "not_started", "reason": "Anatomy-neutral facial and phoneme-map validators exist, but no generated actor facial rig is available."},
@@ -217,7 +282,7 @@ def run_creation_workflow(
             "not_started_means": "The stage or provider exists but this run lacks its required upstream artifact or it is not yet executed by this orchestrator.",
             "actor_ready": False,
         },
-        "next_action": "Configure the required vision/design/reconstruction providers and implement the remaining actor stages; do not treat this workflow report as a finished actor.",
+        "next_action": "Review reconstruction output, then configure anatomy-specific rigging and validate deformation; do not treat a generated GLB as a finished actor.",
     }
     report_path = output / "creation-workflow.json"
     report_path.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
