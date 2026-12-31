@@ -152,8 +152,11 @@ def run(output_path: Path):
     rig.pose.bones["head"].rotation_euler = (0.0, 0.0, 0.0)
     eye.shape_key_add(name="Basis")
     squint = eye.shape_key_add(name="EyeSquint")
+    blink = eye.shape_key_add(name="EyeBlink")
     for vertex in squint.data:
         vertex.co.y -= 0.035
+    for vertex in blink.data:
+        vertex.co.z -= 0.025
     eye["eye_squint_driver"] = 0.0
     driver = squint.driver_add("value").driver
     driver.type = "SCRIPTED"
@@ -173,7 +176,7 @@ def run(output_path: Path):
              "target": "head", "channel": "rotation_euler", "axis": 1,
              "min": 0.0, "max": 0.25, "neutral": 0.0},
             {"id": "eye-squint", "feature_id": "eyelid", "target_type": "shape_key",
-             "target": "EyeSquint", "min": 0.0, "max": 1.0, "neutral": 0.0},
+             "target": "EyeBlink", "min": 0.0, "max": 1.0, "neutral": 0.0},
             {"id": "eye-squint-driver", "feature_id": "eyelid", "target_type": "custom_property",
              "target": "eye_squint_driver", "object": "SmokeEye", "min": 0.0, "max": 1.0, "neutral": 0.0},
         ],
