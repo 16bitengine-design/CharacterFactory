@@ -34,10 +34,22 @@ def _fixture(tmp_path):
     files = {}
     for role in REQUIRED_ROLES:
         name = role + ".dat"
-        path = root / name
-        path.write_text(role, encoding="utf-8")
+        (root / name).write_text(role, encoding="utf-8")
         files[role] = name
-    _glb(root / files["glb_export"])\n    motion_library = {\n        "schema_version": "1.0", "character_id": "actor-01",\n        "anatomy_families": ["quadruped"], "retarget_profiles": [],\n        "clips": [\n            {"id": "walk", "action_name": "Walk", "category": "locomotion", "frame_start": 1, "frame_end": 25, "fps": 24, "keyframe_count": 8, "loop": {"enabled": True, "seamless_verified": True}, "root_motion": {"enabled": False}},\n            {"id": "signal", "action_name": "Signal", "category": "gesture", "frame_start": 1, "frame_end": 20, "fps": 24, "keyframe_count": 6, "loop": {"enabled": False}, "root_motion": {"enabled": False}},\n            {"id": "alert", "action_name": "Alert", "category": "expression", "frame_start": 1, "frame_end": 16, "fps": 24, "keyframe_count": 5, "loop": {"enabled": False}, "root_motion": {"enabled": False}},\n            {"id": "greet", "action_name": "Greet", "category": "interaction", "frame_start": 1, "frame_end": 32, "fps": 24, "keyframe_count": 7, "loop": {"enabled": False}, "root_motion": {"enabled": False}}\n        ]\n    }\n    (root / files["motion_library"]).write_text(json.dumps(motion_library), encoding="utf-8")
+    _glb(root / files["glb_export"])
+    motion_library = {
+        "schema_version": "1.0",
+        "character_id": "actor-01",
+        "anatomy_families": ["quadruped"],
+        "retarget_profiles": [],
+        "clips": [
+            {"id": "walk", "action_name": "Walk", "category": "locomotion", "frame_start": 1, "frame_end": 25, "fps": 24, "keyframe_count": 8, "loop": {"enabled": True, "seamless_verified": True}, "root_motion": {"enabled": False}},
+            {"id": "signal", "action_name": "Signal", "category": "gesture", "frame_start": 1, "frame_end": 20, "fps": 24, "keyframe_count": 6, "loop": {"enabled": False}, "root_motion": {"enabled": False}},
+            {"id": "alert", "action_name": "Alert", "category": "expression", "frame_start": 1, "frame_end": 16, "fps": 24, "keyframe_count": 5, "loop": {"enabled": False}, "root_motion": {"enabled": False}},
+            {"id": "greet", "action_name": "Greet", "category": "interaction", "frame_start": 1, "frame_end": 32, "fps": 24, "keyframe_count": 7, "loop": {"enabled": False}, "root_motion": {"enabled": False}},
+        ],
+    }
+    (root / files["motion_library"]).write_text(json.dumps(motion_library), encoding="utf-8")
     evidence = root / "evidence.json"
     evidence.write_text('{"fixture":"passed"}', encoding="utf-8")
     files["evidence"] = "evidence.json"
@@ -77,6 +89,7 @@ def test_assembles_complete_evidence_gated_actor_package(tmp_path):
         assert "assets/evidence.json" in names
         package_manifest = json.loads(archive.read("package-manifest.json"))
         assert package_manifest["package_status"] == "accepted_reusable_actor"
+        assert package_manifest["acceptance"]["motion_library"]["clip_count"] == 4
 
 
 def test_rejects_unapproved_human_review(tmp_path):
@@ -112,4 +125,18 @@ def test_rejects_traversal_in_asset_path(tmp_path):
     data["package_files"][0]["path"] = "../outside"
     manifest.write_text(json.dumps(data))
     with pytest.raises(ActorPackageError, match="safe package-relative"):
+        assemble_actor_package(manifest, report, tmp_path / "bad.zip")
+
+
+def test_rejects_symlinked_asset(tmp_path):
+    manifest, report = _fixture(tmp_path)
+    root = manifest.parent
+    target = tmp_path / "outside.txt"
+    target.write_text("external", encoding="utf-8")
+    link = root / "linked-asset.dat"
+    link.symlink_to(target)
+    data = json.loads(manifest.read_text())
+    data["package_files"][0]["path"] = link.name
+    manifest.write_text(json.dumps(data))
+    with pytest.raises(ActorPackageError, match="symlinks"):
         assemble_actor_package(manifest, report, tmp_path / "bad.zip")
