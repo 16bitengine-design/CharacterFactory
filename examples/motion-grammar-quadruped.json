@@ -4,7 +4,7 @@
   "anatomy_type": "quadruped",
   "roles": {
     "tail_sway": {
-      "bone": "tail.base",
+      "bone": "tail_01",
       "channel": "rotation_euler",
       "axis": 2,
       "neutral": 0,
@@ -12,7 +12,7 @@
       "phase": 0
     },
     "ear_alert": {
-      "bone": "ear.L",
+      "bone": "head",
       "channel": "rotation_euler",
       "axis": 1,
       "neutral": 0,
@@ -20,7 +20,7 @@
       "phase": 0
     },
     "front_left_step": {
-      "bone": "front_leg.L",
+      "bone": "front_left_upper",
       "channel": "rotation_euler",
       "axis": 1,
       "neutral": 0,
@@ -28,7 +28,7 @@
       "phase": 0
     },
     "front_right_step": {
-      "bone": "front_leg.R",
+      "bone": "front_right_upper",
       "channel": "rotation_euler",
       "axis": 1,
       "neutral": 0,
