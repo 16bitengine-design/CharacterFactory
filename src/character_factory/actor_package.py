@@ -212,7 +212,13 @@ def assemble_actor_package(
             "human_review": {"reviewer": review["reviewer"], "reviewed_at": review["reviewed_at"]},
             "glb_structural_features": glb_report["features"],
             "motion_library": motion_report,
-            "facial_rig": facial_report,\n            "facial_runtime": {\n                "status": facial_runtime["status"],\n                "control_count": len(runtime_controls),\n                "pose_count": len(runtime_poses),\n                "neutral_state_restored": facial_runtime["neutral_state_restored"],\n            },
+            "facial_rig": facial_report,
+            "facial_runtime": {
+                "status": facial_runtime["status"],
+                "control_count": len(runtime_controls),
+                "pose_count": len(runtime_poses),
+                "neutral_state_restored": facial_runtime["neutral_state_restored"],
+            },
             "limitations": [
                 "Acceptance evidence is supplied by the validation report; package assembly does not independently rerun artistic or performance tests.",
                 "GLB structure checks do not prove visual quality, correct deformation, or playback in every target engine.",
