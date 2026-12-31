@@ -121,7 +121,13 @@ With Blender installed:
 character-factory blender-build-rig examples/rigs/quadruped-basic.json --blender blender --output build/quadruped-rig.blend
 ```
 
-This creates the armature and a `.rig-report.json` report. To opt into initial spatial skin weights for a mesh already in the Blender scene, add `--mesh-name BodyMesh --generate-weights`:\n\n```bash\ncharacter-factory blender-build-rig examples/rigs/quadruped-basic.json --mesh-name BodyMesh --generate-weights --max-influences 4 --falloff-power 2.0 --output build/quadruped-skinned.blend\n```\n\nThe weights use nearest deform-bone segment distances and are a starting point only. They do not infer anatomical regions, avoid every joint seam, or guarantee useful deformation. Review and correct weights in Blender, then run deformation probes. See [the Blender rig builder guide](docs/BLENDER_RIG_BUILDER.md).
+This creates the armature and a `.rig-report.json` report. To opt into initial spatial skin weights for a mesh already in the Blender scene, add `--mesh-name BodyMesh --generate-weights`:
+
+```bash
+character-factory blender-build-rig examples/rigs/quadruped-basic.json --mesh-name BodyMesh --generate-weights --max-influences 4 --falloff-power 2.0 --output build/quadruped-skinned.blend
+```
+
+The weights use nearest deform-bone segment distances and are a starting point only. They do not infer anatomical regions, avoid every joint seam, or guarantee useful deformation. Review and correct weights in Blender, then run deformation probes. See [the Blender rig builder guide](docs/BLENDER_RIG_BUILDER.md).
 
 ## Design principles
 
