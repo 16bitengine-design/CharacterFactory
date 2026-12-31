@@ -21,23 +21,33 @@ class MontrealForcedAligner:
         transcript = options.get("transcript")
         dictionary = options.get("dictionary")
         acoustic_model = options.get("acoustic_model")
+        command_name = options.get("command", "align")
+        model_id = options.get("model_id")
         executable = options.get("executable", "mfa")
         output_format = options.get("output_format", "long_textgrid")
         phone_tier = options.get("phone_tier", "phones")
         if not isinstance(transcript, str) or not transcript.strip():
             raise ValueError("MFA requires options.transcript with the exact spoken words.")
-        if not isinstance(dictionary, str) or not dictionary.strip():
-            raise ValueError("MFA requires options.dictionary pointing to a pronunciation dictionary.")
-        if not isinstance(acoustic_model, str) or not acoustic_model.strip():
-            raise ValueError("MFA requires options.acoustic_model pointing to an acoustic model.")
+        if command_name not in {"align", "align_legacy", "align_hf"}:
+            raise ValueError("MFA command must be align, align_legacy or align_hf.")
+        if command_name == "align_hf":
+            if not isinstance(model_id, str) or not model_id.strip():
+                raise ValueError("MFA align_hf requires options.model_id.")
+            dictionary_path = None
+            model_path = None
+        else:
+            if not isinstance(dictionary, str) or not dictionary.strip():
+                raise ValueError("Legacy MFA alignment requires options.dictionary.")
+            if not isinstance(acoustic_model, str) or not acoustic_model.strip():
+                raise ValueError("Legacy MFA alignment requires options.acoustic_model.")
+            dictionary_path = Path(dictionary).expanduser().resolve()
+            model_path = Path(acoustic_model).expanduser().resolve()
+            if not dictionary_path.exists():
+                raise FileNotFoundError(f"MFA dictionary does not exist: {dictionary_path}")
+            if not model_path.exists():
+                raise FileNotFoundError(f"MFA acoustic model does not exist: {model_path}")
         if output_format != "long_textgrid":
             raise ValueError("Only MFA long_textgrid output is currently supported.")
-        dictionary_path = Path(dictionary).expanduser().resolve()
-        model_path = Path(acoustic_model).expanduser().resolve()
-        if not dictionary_path.exists():
-            raise FileNotFoundError(f"MFA dictionary does not exist: {dictionary_path}")
-        if not model_path.exists():
-            raise FileNotFoundError(f"MFA acoustic model does not exist: {model_path}")
         if not isinstance(executable, str) or not executable.strip():
             raise ValueError("MFA executable must be a non-empty command.")
         resolved_executable = shutil.which(executable)
@@ -55,10 +65,12 @@ class MontrealForcedAligner:
             corpus.mkdir()
             shutil.copy2(audio_path, corpus / ("utterance" + audio_path.suffix.lower()))
             (corpus / "utterance.lab").write_text(transcript.strip() + "\n", encoding="utf-8")
-            command = [
-                resolved_executable, "align", "--output_format", output_format,
-                str(corpus), str(dictionary_path), str(model_path), str(output),
-            ]
+            if command_name == "align_hf":
+                command = [resolved_executable, "align_hf", "--output_format", output_format,
+                           str(corpus), model_id, str(output)]
+            else:
+                command = [resolved_executable, command_name, "--output_format", output_format,
+                           str(corpus), str(dictionary_path), str(model_path), str(output)]
             try:
                 completed = subprocess.run(
                     command, capture_output=True, text=True, check=False,
@@ -83,6 +95,8 @@ class MontrealForcedAligner:
                     "name": self.name,
                     "executable": resolved_executable,
                     "alignment_engine": "Montreal Forced Aligner",
+                    "command": command_name,
+                    "model_id": model_id if command_name == "align_hf" else None,
                     "output_format": output_format,
                     "phone_tier": phone_tier,
                     "transcript": transcript.strip(),
