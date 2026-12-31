@@ -1,34 +1,29 @@
 # Roadmap
 
-## Foundation
-- [x] Define reusable digital-actor goal and pipeline boundaries.
-- [x] Define anatomy-agnostic character package contract.
-- [x] Add manifest validation CLI and example.
-- [ ] Add JSON Schema validation and package inspection.
-- [ ] Add CI tests and packaging checks.
+## Foundation — implemented
+- [x] Character manifest validation and example package contract.
+- [x] Provider-neutral stage contracts and output-file verification.
+- [x] Anatomy family registry for biped, quadruped, avian, winged, serpentine, multi-limb, mechanical, and abstract actors.
+- [x] Headless Blender scene validation/export bridge for authored scenes.
+- [x] Core Python tests in GitHub Actions.
 
-## 2D design
-- [ ] Prompt/brief compiler and design constraints.
-- [ ] Reference-view generation adapter.
-- [ ] Multi-view consistency and approval workflow.
-- [ ] Provenance and license ledger.
+## Next: authored actor validation
+- [ ] Add deformation probes that pose each configured joint and measure mesh movement.
+- [ ] Validate action-library coverage, naming, and looping metadata.
+- [ ] Validate facial expression controls and viseme shape-key ranges.
+- [ ] Add export round-trip checks in Blender for GLB and FBX.
 
-## 3D reconstruction
-- [ ] Provider interface and local model runner.
-- [ ] Multi-view reconstruction and texture generation.
-- [ ] Topology, scale, normals, and material checks.
-- [ ] Editable Blender source scene.
+## Next: character creation and rigging
+- [ ] Build anatomy-specific rig templates with explicit joint maps and constraints.
+- [ ] Add mesh preparation and skinning workflows, with deformation tests.
+- [ ] Integrate replaceable 2D-to-3D reconstruction providers with license/provenance records.
+- [ ] Add facial rig generation and anatomy-aware speech mechanisms.
+- [ ] Add audio-to-viseme timing adapters and playback validation.
 
-## Rigging and performance
-- [ ] Anatomy profile registry and modular rig templates.
-- [ ] Skinning and deformation diagnostics.
-- [ ] Facial controls and morph-target conventions.
-- [ ] Viseme vocabulary and audio-to-viseme adapter.
-- [ ] Motion library, retargeting, and interaction actions.
-- [ ] Secondary motion for tails, wings, ears, hair, and clothing.
+## Production readiness
+- [ ] Build reusable motion/interaction libraries and retargeting profiles.
+- [ ] Add multi-character interaction and collision/space validation.
+- [ ] Add visual continuity and identity-lock checks across revisions.
+- [ ] Validate target-application compatibility and publish per-format capability reports.
 
-## Delivery
-- [ ] Blender, GLB/glTF, and FBX exporters.
-- [ ] Export round-trip validation.
-- [ ] Movie-ready package report and versioned releases.
-- [ ] Example character completed end-to-end.
+A stage is not marked complete until its outputs exist and its declared validation tests pass. Structural validation alone is not proof of animation quality.
