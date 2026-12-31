@@ -63,6 +63,7 @@ def test_runner_accepts_complete_multibone_roundtrip_report(tmp_path, monkeypatc
         "phoneme_timeline_creates_blender_actions",
         "applied_lipsync_action_animates_facial_geometry",
         "dialogue_audio_attached_to_blender_timeline",
+        "dialogue_audio_hash_mismatch_is_rejected",
     }
     report.write_text(json.dumps({
         "status": "passed",
