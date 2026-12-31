@@ -297,3 +297,20 @@ A motion manifest describes reusable Blender actions, anatomy compatibility, fra
 ```
 
 The manifest's `character_id` must match the actor. Every declared `action_name` must exist in the Blender file; frame ranges and minimum keyframe counts must match. If a clip is declared as looping, the action must be assigned to an evaluated owner whose Blender runtime report proves endpoint continuity. Unassigned clips receive structural curve checks only. This stage validates that reusable actions exist and satisfy declared technical gates; it does not generate missing motion, prove artistic quality, or validate cross-anatomy retargeting. See [the example motion manifest](examples/motion-library-example.json).
+
+
+## Final actor package assembly
+
+The integrated `create` workflow can invoke the existing evidence-gated ZIP packager when the local rigging, facial runtime, lip-sync QA and motion-library stages have passed. Supply the actor manifest and the validation report that records the required independent acceptance evidence and human approval:
+
+```json
+{
+  "package": {
+    "character_manifest": "actor/character.json",
+    "validation_report": "actor/acceptance-report.json",
+    "output": "deliverables/actor-reusable.zip"
+  }
+}
+```
+
+Paths are resolved relative to the creation config. The acceptance report must include an approved review with reviewer and timestamp, passing evidence for body deformation, locomotion, facial expressions, viseme coverage, audio lip-sync, multi-character interaction and export round-trip. Every evidence file and required asset role must be present in the manifest's package files. CharacterFactory does not fabricate human approval or missing acceptance evidence; incomplete packages remain blocked. A package is labelled reusable only after the packager's checks pass.
