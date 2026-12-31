@@ -70,6 +70,7 @@ def test_mfa_provider_invokes_cli_and_returns_phone_alignment(tmp_path, monkeypa
     model.write_bytes(b"model")
     monkeypatch.setattr(module.shutil, "which", lambda executable: "/usr/bin/mfa")
     commands = []
+    observed_transcript = []
 
     class Completed:
         returncode = 0
@@ -78,13 +79,15 @@ def test_mfa_provider_invokes_cli_and_returns_phone_alignment(tmp_path, monkeypa
 
     def fake_run(command, **kwargs):
         commands.append(command)
+        corpus = Path(command[-4])
+        observed_transcript.append((corpus / "utterance.lab").read_text())
         output = Path(command[-1])
         output.mkdir(parents=True)
         (output / "utterance.TextGrid").write_text(GRID)
         return Completed()
 
     monkeypatch.setattr(module.subprocess, "run", fake_run)
-    result = provider = module.MontrealForcedAligner().align(
+    result = module.MontrealForcedAligner().align(
         audio, "actor-1",
         {"transcript": "hello", "dictionary": str(dictionary), "acoustic_model": str(model)},
     )
@@ -92,7 +95,7 @@ def test_mfa_provider_invokes_cli_and_returns_phone_alignment(tmp_path, monkeypa
     assert result["provider"]["alignment_engine"] == "Montreal Forced Aligner"
     assert commands[0][0] == "/usr/bin/mfa"
     assert commands[0][1] == "align"
-    assert "hello" in (Path(commands[0][2]).parent / "corpus" / "utterance.lab").read_text() if False else True
+    assert observed_transcript == ["hello\\n"]
 
 
 def test_mfa_provider_reports_cli_failure(tmp_path, monkeypatch):
