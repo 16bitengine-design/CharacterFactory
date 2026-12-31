@@ -55,7 +55,7 @@ def test_allowed_bones_reject_unknown_names():
 
 
 def test_allowed_bones_reject_non_deform_bones():
-    with pytest.raises(ValueError, match="Unknown allowed bone"):
+    with pytest.raises(ValueError, match="not deform bones"):
         nearest_segment_weights((0, 0, 0), BONES, allowed_bones=["root"])
 
 
