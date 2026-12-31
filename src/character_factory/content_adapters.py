@@ -7,6 +7,9 @@ from __future__ import annotations
 
 import io
 import re
+import shutil
+import subprocess
+import wave
 import zipfile
 from pathlib import Path
 from typing import Any
@@ -82,6 +85,25 @@ def extract_content(path: str | Path) -> dict[str, Any]:
     try:
         if ext in {".docx", ".pptx", ".xlsx", ".odt", ".epub"}:
             return _ooxml(path)
+        if ext == ".glb":
+            from character_factory.glb_inspector import inspect_glb
+            report = inspect_glb(path)
+            return {"parse_status": "structure_extracted", "model_features": report["features"], "node_names": report["node_names"], "bloodshot_static_scene_compatible": report["bloodshot_static_scene_compatible"]}
+        if ext == ".wav":
+            with wave.open(str(path), "rb") as audio:
+                frames = audio.getnframes()
+                rate = audio.getframerate()
+                return {"parse_status": "metadata_extracted", "channels": audio.getnchannels(), "sample_rate_hz": rate, "sample_width_bytes": audio.getsampwidth(), "duration_seconds": round(frames / rate, 4) if rate else 0}
+        if ext in {".mp4", ".mov", ".mkv", ".webm", ".avi", ".m4v"}:
+            ffprobe = shutil.which("ffprobe")
+            if not ffprobe:
+                return {"parse_status": "adapter_missing", "reason": "Install FFmpeg and make ffprobe available on PATH to inspect video metadata."}
+            result = subprocess.run([ffprobe, "-v", "error", "-show_entries", "format=duration:stream=codec_type,codec_name,width,height,r_frame_rate", "-of", "json", str(path)], capture_output=True, text=True, timeout=30, check=False)
+            if result.returncode:
+                return {"parse_status": "preserved_parse_error", "reason": result.stderr[:500]}
+            import json
+            metadata = json.loads(result.stdout)
+            return {"parse_status": "metadata_extracted", "media_metadata": metadata}
         if ext == ".pdf":
             try:
                 from pypdf import PdfReader
@@ -98,6 +120,6 @@ def extract_content(path: str | Path) -> dict[str, Any]:
                 return {"parse_status": "adapter_missing", "reason": "Install character-factory[images] to inspect image dimensions and frames."}
             with Image.open(path) as image:
                 return {"parse_status": "metadata_extracted", "width": image.width, "height": image.height, "mode": image.mode, "image_format": image.format, "frame_count": getattr(image, "n_frames", 1)}
-    except (OSError, ValueError, KeyError, zipfile.BadZipFile, ET.ParseError) as exc:
+    except (OSError, ValueError, KeyError, zipfile.BadZipFile, ET.ParseError, subprocess.SubprocessError) as exc:
         return {"parse_status": "preserved_parse_error", "reason": str(exc)[:500]}
     return {"parse_status": "preserved_for_adapter"}
