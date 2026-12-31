@@ -9,7 +9,7 @@ CharacterFactory uses Blender and Bloodshot together. Neither is a universal rep
 | Work | Default engine | Notes |
 |---|---|---|
 | Character mesh, topology, UVs and detailed materials | Blender | Preserve editable source. |
-| Anatomy-specific armature, skinning and corrective deformation | Blender by default; Bloodshot for supported native rigs | Validate weights and deformation; do not force every anatomy into Bloodshot's documented 21-joint performance rig. |
+| Anatomy-specific armature, skinning and corrective deformation | Blender by default; Bloodshot for supported native rigs | Validate weights and deformation; do not force every anatomy into Bloodshot's documented humanoid performance rig. |
 | Facial controls, morph targets and reusable actor rig | Blender | Export only after target-format tests. |
 | Procedural props, environments and stylized geometry | Bloodshot or Blender | Choose by complexity and downstream needs. |
 | Shot-time acting, deterministic motion and camera work | Bloodshot | Prefer time-addressable code and seeded variation. Bloodshot also has native character rigging, visemes, skinning and performance-capture systems. |
@@ -38,7 +38,7 @@ The orchestrator chooses an engine per stage only after probing the installed bu
 
 ## Platform and maturity
 
-Bloodshot is early-stage software and changes quickly before 1.0. The current public release notes describe a standalone macOS arm64 CLI; Linux x86-64 and Windows x64 are supported through source/headless builds, with Windows still experimental. The source setup guide documents Linux and Windows toolchain setup. CharacterFactory should probe the installed build rather than infer availability from OS alone. Bloodshot's architecture documents native character rigging, visemes, skinning, locomotion/dynamics and performance capture; its performance path currently describes a 21-joint rig, so use it selectively rather than treating it as a universal anatomy system. Do not promise a turnkey Windows setup until it has been tested on the actual Windows version and hardware.
+Bloodshot is early-stage software and changes quickly before 1.0. The current public release notes describe a standalone macOS arm64 CLI; Linux x86-64 and Windows x64 are supported through source/headless builds, with Windows still experimental. The source setup guide documents Linux and Windows toolchain setup. CharacterFactory should probe the installed build rather than infer availability from OS alone. Bloodshot's architecture documents native character rigging, visemes, skinning, locomotion/dynamics and performance capture; its performance path exports a default 21-joint skin, while the motion stream uses a 22-joint carry-rig vocabulary (18 body joints, Root, two clavicles and Box); use this humanoid system selectively rather than treating it as a universal anatomy system. Do not promise a turnkey Windows setup until it has been tested on the actual Windows version and hardware.
 
 ## Bloodshot project runner
 
@@ -51,7 +51,7 @@ This runner proves only that a Bloodshot project verifies and renders. It does n
 The current Bloodshot source documents two different capabilities that must not be conflated:
 
 - `Geometry3D.glb(bytes)` loads local mesh/material geometry; `glb_scene(...)` and `gltf_scene(...)` expose scene-import helpers. This establishes a geometry/scene import path, not proof that an arbitrary Blender skinned actor's animation, morph targets, or facial controls are retained.
-- Bloodshot's `performance mocap` path can export a skinned GLB and a separate `motion1` track for its documented 21-joint performance rig. Its optional custom-mannequin path accepts a skinned Mixamo-pose FBX, ignores that FBX's animation and textures, fits the surface/weights to Bloodshot's capture skeleton, and applies a matte finish. It is therefore a retargeted mesh workflow, not a lossless Blender actor importer.
+- Bloodshot's `performance mocap` path can export a skinned GLB and a separate `motion1` track for its documented humanoid performance rig. Its optional custom-mannequin path accepts a skinned Mixamo-pose FBX, ignores that FBX's animation and textures, fits the surface/weights to Bloodshot's capture skeleton, and applies a matte finish. It is therefore a retargeted mesh workflow, not a lossless Blender actor importer.
 
 Consequently, CharacterFactory must currently treat Blender-to-Bloodshot actor transfer as **unproven**. Do not mark a Blender actor as Bloodshot-ready merely because its GLB mesh renders. Do not promise preservation of custom skeletons, animation clips, materials, or visemes through the mannequin path.
 
@@ -60,7 +60,7 @@ Consequently, CharacterFactory must currently treat Blender-to-Bloodshot actor t
 Build two separate, explicitly reported tests:
 
 1. **Geometry fixture:** export a small Blender actor with a known mesh, UVs, material, scale and axis markers. Import it through Bloodshot's documented GLB scene/geometry API and render a frame. Compare geometry, transforms, UV/material appearance and coordinate conventions. This fixture says nothing about skeletal playback.
-2. **Performance fixture:** exercise Bloodshot's documented 21-joint performance path with a supported mannequin input and its separate motion track. Verify the skinned GLB and motion track in Bloodshot's own playback path. Record the fixed-rig mapping and the documented loss of source animation/textures. Do not use this as evidence that Blender custom armatures or visemes survive.
+2. **Performance fixture:** exercise Bloodshot's documented 21-joint capture skin and 22-joint motion stream with a supported mannequin input and its separate motion track. Verify the skinned GLB and motion track in Bloodshot's own playback path. Record the fixed-rig mapping and the documented loss of source animation/textures. Do not use this as evidence that Blender custom armatures or visemes survive.
 
 Only add a combined Blender-actor hand-off after a real fixture demonstrates hierarchy, skin weights, animation, morph targets/visemes, materials, scale and coordinate conventions. Report every preserved, transformed, unsupported and untested feature separately. Passing a static geometry fixture is not the gate for production animation.
 
