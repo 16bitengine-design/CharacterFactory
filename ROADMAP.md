@@ -1,5 +1,13 @@
 # Roadmap
 
+## Input intake — first foundation implemented
+- [x] Accept individual files, folders and mixed ZIP bundles without requiring a known extension.
+- [x] Preserve originals, inventory MIME/category/size/SHA-256 and safely extract ZIPs with traversal and size protections.
+- [x] Extract basic UTF-8 text, CSV and JSON previews.
+- [ ] Add format-specific PDF/Office/EPUB parsers, OCR, image understanding and audio/video metadata/transcription adapters.
+- [ ] Add TAR/7z/RAR and nested-archive support with equivalent security controls.
+- [ ] Add streaming intake, configurable quotas, duplicate detection and content-level provenance/license extraction.
+
 ## Foundation — implemented
 - [x] Character manifest validation and example package contract.
 - [x] Provider-neutral stage contracts and output-file verification.
