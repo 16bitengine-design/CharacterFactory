@@ -178,7 +178,7 @@ Start a creation run with one prompt or an existing mixed-format input:
 character-factory create --prompt "A small clockwork marsh bird with translucent amber wings and a lantern-like chest" --output-dir build/marsh-bird
 ```
 
-The command writes a structured design brief and a `creation-workflow.json` report. For reference-file input it safely ingests the files, builds an image inventory and can run an installed semantic vision provider. The report records every blocked dependency rather than claiming that a concept image, 3D mesh, rig or reusable actor exists when those stages did not run. Configured ComfyUI concept/turnaround, Hunyuan3D-compatible reconstruction and supplied anatomy-specific Blender rigging can now run from this command when their services, rig specifications and dependencies are configured. Facial controls, phoneme alignment, performance QA and final reusable actor packaging remain separate stages.
+The command writes a structured design brief and a `creation-workflow.json` report. For reference-file input it safely ingests the files, builds an image inventory and can run an installed semantic vision provider. The report records every blocked dependency rather than claiming that a concept image, 3D mesh, rig or reusable actor exists when those stages did not run. Configured ComfyUI concept/turnaround, Hunyuan3D-compatible reconstruction and supplied anatomy-specific Blender rigging can now run from this command when their services, rig specifications and dependencies are configured. A supplied anatomy-specific facial manifest can now be checked against real Blender geometry, and configured audio can pass through an installed phoneme aligner, viseme compiler and Blender lip-sync action generator. Final reusable actor packaging remains gated on broader acceptance evidence.
 
 ## Design principles
 
@@ -250,3 +250,34 @@ After reconstruction, the same config can run Blender rigging. Add a rigging sec
 ```
 
 The mesh-parts file is optional when the imported GLB contains exactly one mesh; otherwise provide an explicit manifest. CharacterFactory builds the supplied anatomy-specific armature, generates opt-in spatial weights, saves the editable `.blend`, exports a rigged GLB and checks that skin bindings are present. These weights are heuristic and require visual deformation review. This stage does not infer the correct skeleton or certify animation quality.
+
+
+### Configure facial controls and audio-driven lip-sync in create
+
+Add a character-matched facial manifest and, when dialogue is available, a real phoneme aligner:
+
+```json
+{
+  "facial_rig": {
+    "manifest": "facial-rig.json",
+    "blender": "blender"
+  },
+  "lipsync": {
+    "audio": "dialogue.wav",
+    "provider": "mfa",
+    "options": {
+      "command": "align",
+      "transcript": "The exact spoken words go here",
+      "dictionary_path": "models/dictionary.dict",
+      "acoustic_model_path": "models/acoustic-model.zip"
+    },
+    "fps": 24,
+    "blend_frames": 2,
+    "blender": "blender"
+  }
+}
+```
+
+The facial manifest must match the workflow character ID and declare controls, expression poses, visemes and a phoneme map. The Blender runtime test verifies that each declared control/pose produces measurable evaluated-mesh movement and that the original neutral geometry is restored. Audio alignment requires an installed provider; the optional MFA adapter needs its local executable, transcript and compatible acoustic/dictionary models. The pipeline then compiles anatomy-specific viseme keyframes, applies them as Blender actions, attaches the dialogue audio where supported, and rechecks facial geometry and action-curve evidence.
+
+This validates structural performance evidence, not whether a character's acting looks convincing or speech is perceptually intelligible. Listen to and visually review the rendered performance. Facial controls are supplied per character; CharacterFactory does not yet invent a correct facial rig for arbitrary geometry.
