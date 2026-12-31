@@ -98,7 +98,7 @@ def synthesize_motion_manifest(grammar: Any, character_id: str | None = None) ->
                 else:
                     wave = math.sin(math.pi * t) ** 2
                 value = role["neutral"] + role["amplitude"] * wave
-                vector = [0.0, 0.0, 0.0]
+                vector = [1.0, 1.0, 1.0] if role["channel"] == "scale" else [0.0, 0.0, 0.0]
                 vector[role["axis"]] = value
                 bone_channels = bones.setdefault(role["bone"], {})
                 existing = bone_channels.get(role["channel"], [0.0, 0.0, 0.0])
