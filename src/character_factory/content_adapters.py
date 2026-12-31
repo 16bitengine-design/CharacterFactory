@@ -130,14 +130,13 @@ def extract_content(path: str | Path) -> dict[str, Any]:
                 rgb = oriented.convert("RGB")
                 sample = rgb.copy()
                 sample.thumbnail((256, 256))
-                palette = sample.quantize(colors=5, method=Image.Quantize.MEDIANCUT).convert("RGB")
+                quantized = sample.quantize(colors=5, method=Image.Quantize.MEDIANCUT)
+                palette = quantized.getpalette()
                 dominant = []
-                for color, _count in palette.getcolors(maxcolors=256) or []:
-                    hex_color = "#{:02X}{:02X}{:02X}".format(*palette.getpixel((0, 0))) if False else None
-                counts = palette.getcolors(maxcolors=256) or []
-                colors = sorted(counts, reverse=True)[:5]
+                colors = sorted(quantized.getcolors(maxcolors=256) or [], reverse=True)[:5]
                 for count, index in colors:
-                    dominant.append({"hex": "#{:02X}{:02X}{:02X}".format(*palette.getpalette()[index * 3:index * 3 + 3]), "sample_pixels": count})
+                    rgb_color = palette[index * 3:index * 3 + 3]
+                    dominant.append({"hex": "#{:02X}{:02X}{:02X}".format(*rgb_color), "sample_pixels": count})
                 gray = rgb.convert("L").resize((8, 8))
                 pixels = list(gray.getdata())
                 mean = sum(pixels) / len(pixels)
