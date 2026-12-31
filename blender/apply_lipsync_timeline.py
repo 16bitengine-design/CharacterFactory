@@ -142,10 +142,13 @@ def apply_timeline(timeline_path: Path, manifest_path: Path,
 
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-    if len(argv) not in (6, 7) or argv[0] != "--timeline" or argv[2] != "--manifest" or argv[4] != "--output":
-        raise ValueError("Expected --timeline PATH --manifest PATH --output BLEND [--replace-active-action].")
-    replace = len(argv) == 7 and argv[6] == "--replace-active-action"
+    if len(argv) not in (8, 9) or argv[0] != "--timeline" or argv[2] != "--manifest" or argv[4] != "--output" or argv[6] != "--report":
+        raise ValueError("Expected --timeline PATH --manifest PATH --output BLEND --report JSON [--replace-active-action].")
+    replace = len(argv) == 9 and argv[8] == "--replace-active-action"
     report = apply_timeline(Path(argv[1]), Path(argv[3]), Path(argv[5]), replace)
+    report_path = Path(argv[7]).resolve()
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    report_path.write_text(json.dumps(report, indent=2) + "\\n", encoding="utf-8")
     print(json.dumps(report, indent=2))
 
 
