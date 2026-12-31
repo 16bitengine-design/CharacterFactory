@@ -18,6 +18,7 @@ jobs:
       - run: character-factory validate examples/character-minimal.json
       - run: character-factory validate-facial-rig examples/facial-rig-avian.json --character-id sample-avian-01
       - run: character-factory compile-lipsync examples/phoneme-alignment-example.json examples/facial-rig-avian.json --fps 24 --output build/lipsync-timeline.json
+      - run: character-factory create --prompt "A clockwork marsh bird with translucent amber wings" --output-dir build/create-smoke-test
 
   blender-rig-smoke-test:
     runs-on: ubuntu-latest
