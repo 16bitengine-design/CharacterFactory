@@ -45,6 +45,11 @@
 - [ ] Add facial rig generation and anatomy-aware speech mechanisms.
 - [ ] Add audio-to-viseme timing adapters and playback validation.
 
+## Single-prompt user experience
+- [x] Add a one-command natural-language prompt preview that preserves the prompt and emits a structured character design brief.
+- [ ] Connect prompt interpretation to a real text-to-design provider and show generated concept/turnaround previews.
+- [ ] Continue automatically from approved design to 3D reconstruction, rigging, validation and reusable actor package.
+
 ## Production readiness
 - [ ] Build reusable motion/interaction libraries and retargeting profiles.
 - [ ] Add multi-character interaction and collision/space validation.
