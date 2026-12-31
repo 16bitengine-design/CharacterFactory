@@ -150,6 +150,8 @@ def assemble_actor_package(
     try:
         from character_factory.facial_rig import validate_facial_rig_file
         facial_report = validate_facial_rig_file(facial_path, character_id)
+        if facial_report.get("phoneme_mapping_count", 0) < 1:
+            raise ActorPackageError("Reusable actor facial rig must include an anatomy-specific phoneme_map.")
     except (OSError, ValueError) as exc:
         raise ActorPackageError(f"Facial rig validation failed: {exc}") from exc
 
