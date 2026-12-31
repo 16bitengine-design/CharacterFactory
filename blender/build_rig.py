@@ -34,15 +34,19 @@ def parse_args():
     parser.add_argument("--allowed-bones", default="", help="Comma-separated deform bone allowlist for this mesh part")
     parser.add_argument("--max-distance", type=float, default=None,
                         help="Optional maximum mesh-local-to-rig-local distance; vertices outside remain unweighted")
+    parser.add_argument("--smooth-iterations", type=int, default=0,
+                        help="Optional topology-aware weight smoothing passes (0 disables smoothing)")
+    parser.add_argument("--smooth-factor", type=float, default=0.5,
+                        help="Neighbour blend factor for weight smoothing, between 0 and 1")
     return parser.parse_args(argv)
 
 
-def generate_spatial_weights(mesh, rig, spec, max_influences=4, falloff_power=2.0, max_distance=None, allowed_bones=None):
+def generate_spatial_weights(mesh, rig, spec, max_influences=4, falloff_power=2.0, max_distance=None, allowed_bones=None, smooth_iterations=0, smooth_factor=0.5):
     """Assign normalized spatial weights; return a transparent quality report."""
     repo_src = Path(__file__).resolve().parents[1] / "src"
     if str(repo_src) not in sys.path:
         sys.path.insert(0, str(repo_src))
-    from character_factory.skinning import nearest_segment_weights
+    from character_factory.skinning import nearest_segment_weights, smooth_vertex_weights
 
     deform_bones = [
         {
@@ -76,6 +80,12 @@ def generate_spatial_weights(mesh, rig, spec, max_influences=4, falloff_power=2.
     weighted_vertices = 0
     unweighted_vertices = 0
     influence_histogram = {}
+    raw_weights = []
+    adjacency = [set() for _ in mesh.data.vertices]
+    for edge in mesh.data.edges:
+        a, b = edge.vertices
+        adjacency[a].add(b)
+        adjacency[b].add(a)
     for vertex in mesh.data.vertices:
         world_position = mesh.matrix_world @ vertex.co
         rig_position = rig_inverse @ world_position
@@ -86,6 +96,13 @@ def generate_spatial_weights(mesh, rig, spec, max_influences=4, falloff_power=2.
             max_distance=max_distance,
             allowed_bones=allowed_bones,
         )
+        raw_weights.append(weights)
+    if smooth_iterations:
+        raw_weights = smooth_vertex_weights(
+            raw_weights, adjacency, iterations=smooth_iterations,
+            factor=smooth_factor, max_influences=max_influences,
+        )
+    for vertex, weights in zip(mesh.data.vertices, raw_weights):
         if not weights:
             unweighted_vertices += 1
             continue
@@ -105,6 +122,8 @@ def generate_spatial_weights(mesh, rig, spec, max_influences=4, falloff_power=2.
         "max_influences": max_influences,
         "falloff_power": falloff_power,
         "max_distance": max_distance,
+        "smooth_iterations": smooth_iterations,
+        "smooth_factor": smooth_factor,
         "allowed_bones": sorted(allowed_bones) if allowed_bones is not None else None,
         "influence_count_histogram": influence_histogram,
         "quality_status": "heuristic_needs_visual_deformation_review",
@@ -144,7 +163,7 @@ def import_mesh_source(input_glb=None, input_blend=None, mesh_name="", allow_mul
 
 def build(spec, armature_name, mesh_name="", generate_weights=False,
           max_influences=4, falloff_power=2.0, max_distance=None, allowed_bones=None,
-          mesh_parts=None):
+          mesh_parts=None, smooth_iterations=0, smooth_factor=0.5):
     data = bpy.data.armatures.new(armature_name + "_Data")
     rig = bpy.data.objects.new(armature_name, data)
     bpy.context.collection.objects.link(rig)
@@ -220,7 +239,8 @@ def build(spec, armature_name, mesh_name="", generate_weights=False,
                     raise ValueError("Invalid allowed_bones for mesh part " + name + ": " + ", ".join(sorted(unknown)))
             if generate_weights:
                 weight_reports[name] = {"mode": "weighted", **generate_spatial_weights(
-                    obj, rig, spec, max_influences, falloff_power, max_distance, part_allowed
+                    obj, rig, spec, max_influences, falloff_power, max_distance, part_allowed,
+                    smooth_iterations, smooth_factor
                 )}
             else:
                 weight_reports[name] = {"mode": "weighted", "skinning_generated": False}
@@ -271,13 +291,14 @@ def main():
         rig, meshes, weight_report = build(
             spec, args.armature_name, "", args.generate_weights,
             args.max_influences, args.falloff_power, args.max_distance,
-            None, mesh_config["meshes"],
+            None, mesh_config["meshes"], args.smooth_iterations, args.smooth_factor,
         )
     else:
         rig, meshes, weight_report = build(
             spec, args.armature_name, resolved_mesh_name, args.generate_weights,
             args.max_influences, args.falloff_power, args.max_distance,
             [name.strip() for name in args.allowed_bones.split(",") if name.strip()] or None,
+            None, args.smooth_iterations, args.smooth_factor,
         )
     rig["character_factory_character_id"] = str(spec.get("character_id", ""))
     rig["character_factory_anatomy_type"] = str(spec.get("anatomy_type", ""))
