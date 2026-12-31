@@ -1,0 +1,75 @@
+"""Geometry-only skin-weight helpers; intentionally anatomy-agnostic.
+
+Weights are a spatial heuristic based on distance to deform-bone segments. They
+are a starting point for review, not an automatic anatomy/semantic skinning
+solution.
+"""
+from __future__ import annotations
+
+import math
+from collections.abc import Iterable, Mapping, Sequence
+from typing import Any
+
+
+def _vec3(value: Sequence[float], field: str) -> tuple[float, float, float]:
+    if len(value) != 3:
+        raise ValueError(f"{field} must contain exactly three coordinates.")
+    result = tuple(float(v) for v in value)
+    if not all(math.isfinite(v) for v in result):
+        raise ValueError(f"{field} must contain only finite coordinates.")
+    return result
+
+
+def point_segment_distance(
+    point: Sequence[float], head: Sequence[float], tail: Sequence[float]
+) -> float:
+    """Return Euclidean distance from a point to the closest point on a segment."""
+    p = _vec3(point, "point")
+    a = _vec3(head, "head")
+    b = _vec3(tail, "tail")
+    ab = tuple(b[i] - a[i] for i in range(3))
+    ap = tuple(p[i] - a[i] for i in range(3))
+    length_sq = sum(v * v for v in ab)
+    if length_sq <= 1e-16:
+        raise ValueError("Bone segment must have non-zero length.")
+    t = max(0.0, min(1.0, sum(ap[i] * ab[i] for i in range(3)) / length_sq))
+    closest = tuple(a[i] + t * ab[i] for i in range(3))
+    return math.sqrt(sum((p[i] - closest[i]) ** 2 for i in range(3)))
+
+
+def nearest_segment_weights(
+    point: Sequence[float],
+    bones: Iterable[Mapping[str, Any]],
+    *,
+    max_influences: int = 4,
+    falloff_power: float = 2.0,
+    max_distance: float | None = None,
+) -> dict[str, float]:
+    """Compute normalized inverse-distance weights for nearest deform bones."""
+    if not isinstance(max_influences, int) or max_influences < 1:
+        raise ValueError("max_influences must be a positive integer.")
+    if not math.isfinite(falloff_power) or falloff_power <= 0:
+        raise ValueError("falloff_power must be finite and greater than zero.")
+    if max_distance is not None and (not math.isfinite(max_distance) or max_distance <= 0):
+        raise ValueError("max_distance must be finite and greater than zero when supplied.")
+    distances = []
+    for bone in bones:
+        if not isinstance(bone.get("name"), str) or not bone["name"]:
+            raise ValueError("Every deform bone must have a non-empty name.")
+        if not bone.get("deform", True):
+            continue
+        distance = point_segment_distance(point, bone["head"], bone["tail"])
+        distances.append((distance, bone["name"]))
+    if not distances:
+        raise ValueError("Rig has no deform bones available for skinning.")
+    distances.sort(key=lambda item: (item[0], item[1]))
+    if max_distance is not None and distances[0][0] > max_distance:
+        return {}
+    nearest = distances[:max_influences]
+    exact = [(distance, name) for distance, name in nearest if distance <= 1e-12]
+    if exact:
+        equal = 1.0 / len(exact)
+        return {name: equal for _, name in exact}
+    raw = [(1.0 / (distance ** falloff_power), name) for distance, name in nearest]
+    total = sum(weight for weight, _ in raw)
+    return {name: weight / total for weight, name in raw}
