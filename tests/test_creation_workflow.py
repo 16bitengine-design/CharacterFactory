@@ -237,3 +237,71 @@ def test_identity_conflict_cannot_be_bypassed_by_reconstruction_override(tmp_pat
     stage = next(item for item in result["stages"] if item["stage"] == "3d_reconstruction")
     assert stage["status"] == "blocked"
     assert "identity evidence" in stage["reason"]
+
+
+
+def test_create_runs_configured_anatomy_specific_rigging_and_export(tmp_path, monkeypatch):
+    import base64
+    import character_factory.rig_builder as rig_builder
+    import character_factory.rig_export as rig_export
+    from character_factory import hunyuan3d_provider
+
+    source = tmp_path / "test-actor.png"
+    source.write_bytes(base64.b64decode(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/pXcAAAAASUVORK5CYII="
+    ))
+    spec = tmp_path / "rig.json"
+    spec.write_text(json.dumps({
+        "schema_version": "1.0", "character_id": "test-actor", "anatomy_type": "quadruped",
+        "bones": [
+            {"name": "root", "parent": None, "head": [0, 0, 0], "tail": [0, 0, 0.2], "deform": False},
+            {"name": "body", "parent": "root", "head": [0, 0, 0.2], "tail": [0, 0, 1]}
+        ]
+    }), encoding="utf-8")
+    config = tmp_path / "create.json"
+    config.write_text(json.dumps({
+        "schema_version": "1.0",
+        "reconstruction": {"model_id": "mock-model", "model_license": "mock-license",
+                           "allow_unreviewed_reference": True},
+        "rigging": {"spec": "rig.json", "generate_weights": True, "blender": "blender"}
+    }), encoding="utf-8")
+
+    def fake_reconstruct(image_path, output_dir, **kwargs):
+        output_dir.mkdir(parents=True)
+        model = output_dir / "reconstructed.glb"
+        model.write_bytes(b"mock-glb")
+        manifest = output_dir / "reconstruction.json"
+        manifest.write_text("{}", encoding="utf-8")
+        return {"model": str(model), "manifest": str(manifest),
+                "inspection": {"features": {"meshes": 1}}}
+
+    def fake_rig(spec_path, output_path, **kwargs):
+        output_path.parent.mkdir(parents=True)
+        output_path.write_bytes(b"mock-blend")
+        report = output_path.with_suffix(".rig-report.json")
+        report.write_text(json.dumps({
+            "status": "succeeded", "character_id": "test-actor",
+            "anatomy_type": "quadruped", "bone_count": 2
+        }), encoding="utf-8")
+        return 0
+
+    def fake_export(blend_file, output_glb, **kwargs):
+        Path(output_glb).parent.mkdir(parents=True, exist_ok=True)
+        Path(output_glb).write_bytes(b"mock-rigged-glb")
+        report = Path(output_glb).with_suffix(".export-report.json")
+        report.write_text("{}", encoding="utf-8")
+        return {"glb": str(output_glb), "report": str(report),
+                "inspection": {"features": {"skins": 1, "skinned_nodes": 1,
+                                            "weighted_mesh_primitives": 1}},
+                "status": "structural_skin_export_passed_needs_deformation_review"}
+
+    monkeypatch.setattr(hunyuan3d_provider, "reconstruct_image_to_3d", fake_reconstruct)
+    monkeypatch.setattr(rig_builder, "run_rig_build", fake_rig)
+    monkeypatch.setattr(rig_export, "run_rigged_glb_export", fake_export)
+    result = run_creation_workflow(tmp_path / "run", input_path=source, config_path=config)
+    stages = {item["stage"]: item for item in result["stages"]}
+    assert stages["3d_reconstruction"]["status"] == "completed"
+    assert stages["anatomy_rigging_and_skinning"]["status"] == "completed"
+    assert stages["anatomy_rigging_and_skinning"]["anatomy_type"] == "quadruped"
+    assert stages["anatomy_rigging_and_skinning"]["skinning_quality"] == "heuristic_needs_visual_deformation_review"
+    assert result["artifacts"]["rigged_glb"].endswith("test-actor-rigged.glb")
