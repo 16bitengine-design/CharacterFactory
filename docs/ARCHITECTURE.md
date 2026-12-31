@@ -61,3 +61,8 @@ character-factory create --input ./character-reference-bundle.zip --output-dir b
 ```
 
 This is an integrated orchestration foundation, not yet a full automatic actor generator. Concept generation, turnaround approval, reconstruction, anatomy-aware rig quality, facial performance, motion libraries and final actor packaging remain explicit downstream gates. Provider services, model weights, licenses and compute must be configured separately.
+
+
+## Blender animation validation
+
+The headless animation inspector opens an existing `.blend` file and reads actual action F-curves. It handles legacy action F-curves and the newer layered-action channel-bag API, reports keyframe counts and finite numeric values, and fails closed for empty or malformed actions. This is structural animation evidence only. It does not replace action playback, NLA evaluation, contact analysis, loop continuity checks, deformation tests, or visual review.
