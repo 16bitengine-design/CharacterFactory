@@ -110,6 +110,18 @@ def run_creation_workflow(
         for key in ("blender", "mesh_name"):
             if key in rigging_config and (not isinstance(rigging_config[key], str) or not rigging_config[key].strip()):
                 raise WorkflowError(f"config.rigging.{key} must be a non-empty string.")
+    motion_authoring_config = config.get("motion_authoring")
+    if motion_authoring_config is not None:
+        if not isinstance(motion_authoring_config, dict) or not isinstance(motion_authoring_config.get("manifest"), str) or not motion_authoring_config["manifest"].strip():
+            raise WorkflowError("config.motion_authoring requires a manifest file path.")
+        authoring_path = Path(motion_authoring_config["manifest"]).expanduser()
+        if not authoring_path.is_absolute():
+            authoring_path = Path(config_path).expanduser().resolve().parent / authoring_path
+        if not authoring_path.is_file():
+            raise WorkflowError(f"Configured motion authoring manifest does not exist: {authoring_path}")
+        motion_authoring_config["manifest"] = str(authoring_path.resolve())
+        if "blender" in motion_authoring_config and (not isinstance(motion_authoring_config["blender"], str) or not motion_authoring_config["blender"].strip()):
+            raise WorkflowError("config.motion_authoring.blender must be a non-empty string.")
     motion_config = config.get("motion_library")
     if motion_config is not None:
         if not isinstance(motion_config, dict) or not isinstance(motion_config.get("manifest"), str) or not motion_config["manifest"].strip():
@@ -527,6 +539,33 @@ def run_creation_workflow(
             lipsync_stage = {"stage": "blender_lipsync_action_generation", "status": "blocked", "reason": "Upstream timeline or Blender application failed: " + str(exc)}
             performance_stage = {"stage": "deformation_facial_motion_and_lipsync_qa", "status": "blocked", "reason": "Upstream lip-sync action generation or runtime facial validation failed: " + str(exc)}
 
+    motion_authoring_stage: dict[str, Any]
+    if motion_authoring_config is None:
+        motion_authoring_stage = {"stage": "anatomy_specific_motion_authoring", "status": "not_configured",
+                                  "reason": "No explicit motion_authoring manifest was supplied; existing Blender actions can still be validated separately."}
+    elif rigging_stage.get("status") != "completed":
+        motion_authoring_stage = {"stage": "anatomy_specific_motion_authoring", "status": "blocked",
+                                  "reason": "Motion authoring requires a successfully rigged Blender project."}
+    else:
+        try:
+            from character_factory.motion_authoring import run_motion_authoring
+            source_blend = Path(artifacts.get("lipsync_blend", artifacts["rigged_blend"]))
+            authored_blend = output / "motion" / (identity + "-motion.blend")
+            authoring_report = output / "motion" / "motion-authoring-report.json"
+            authoring_result = run_motion_authoring(
+                source_blend, motion_authoring_config["manifest"], authored_blend, authoring_report,
+                str(motion_authoring_config.get("blender", (lipsync_config or {}).get("blender") or
+                    (facial_config or {}).get("blender") or (rigging_config or {}).get("blender") or "blender")))
+            artifacts["motion_authoring_blend"] = str(authored_blend)
+            artifacts["motion_authoring_report"] = str(authoring_report)
+            motion_authoring_stage = {"stage": "anatomy_specific_motion_authoring", "status": "completed",
+                                      "created_action_count": authoring_result["clip_count"],
+                                      "actions": authoring_result["actions"],
+                                      "evidence": str(authoring_report),
+                                      "limitations": authoring_result["limitations"]}
+        except (OSError, ValueError, RuntimeError) as exc:
+            motion_authoring_stage = {"stage": "anatomy_specific_motion_authoring", "status": "blocked", "reason": str(exc)}
+
     motion_stage: dict[str, Any]
     if motion_config is None:
         motion_stage = {"stage": "reusable_motion_library", "status": "blocked",
@@ -540,7 +579,7 @@ def run_creation_workflow(
             from character_factory.blender_animation import run_animation_validation
             motion_manifest_path = Path(motion_config["manifest"])
             motion_contract = validate_motion_library_file(motion_manifest_path, identity)
-            animation_blend = Path(artifacts.get("lipsync_blend", artifacts["rigged_blend"]))
+            animation_blend = Path(artifacts.get("motion_authoring_blend", artifacts.get("lipsync_blend", artifacts["rigged_blend"])))
             animation_report_path = output / "motion" / "blender-action-validation.json"
             motion_blender = (motion_config.get("blender") or
                               (lipsync_config or {}).get("blender") or
@@ -567,7 +606,7 @@ def run_creation_workflow(
     if package_config is None:
         package_stage = {"stage": "reusable_actor_package", "status": "blocked",
                          "reason": "No config.package acceptance manifest/report/output was supplied; final package assembly requires recorded review and all actor evidence."}
-    elif any(stage.get("status") != "completed" for stage in (rigging_stage, facial_stage, performance_stage, motion_stage)):
+    elif any(stage.get("status") != "completed" for stage in (rigging_stage, facial_stage, performance_stage, motion_stage)) or motion_authoring_stage.get("status") == "blocked":
         package_stage = {"stage": "reusable_actor_package", "status": "blocked",
                          "reason": "Local rigging, facial performance, lip-sync QA and reusable motion stages must pass before final package assembly."}
     else:
@@ -596,6 +635,7 @@ def run_creation_workflow(
         timeline_stage,
         lipsync_stage,
         performance_stage,
+        motion_authoring_stage,
         motion_stage,
         package_stage,
     ])
