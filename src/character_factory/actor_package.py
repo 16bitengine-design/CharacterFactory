@@ -146,6 +146,13 @@ def assemble_actor_package(
     except (OSError, ValueError) as exc:
         raise ActorPackageError(f"Motion library validation failed: {exc}") from exc
 
+    facial_path = by_path[_safe_relative(by_role["facial_rig"]["path"], "Facial rig path").as_posix()]
+    try:
+        from character_factory.facial_rig import validate_facial_rig_file
+        facial_report = validate_facial_rig_file(facial_path, character_id)
+    except (OSError, ValueError) as exc:
+        raise ActorPackageError(f"Facial rig validation failed: {exc}") from exc
+
     glb_path = by_path[_safe_relative(by_role["glb_export"]["path"], "GLB export path").as_posix()]
     try:
         glb_report = inspect_glb(glb_path)
@@ -177,7 +184,7 @@ def assemble_actor_package(
             "checks": sorted(REQUIRED_CHECKS),
             "human_review": {"reviewer": review["reviewer"], "reviewed_at": review["reviewed_at"]},
             "glb_structural_features": glb_report["features"],
-            "motion_library": motion_report,
+            "motion_library": motion_report,\n            "facial_rig": facial_report,
             "limitations": [
                 "Acceptance evidence is supplied by the validation report; package assembly does not independently rerun artistic or performance tests.",
                 "GLB structure checks do not prove visual quality, correct deformation, or playback in every target engine.",
