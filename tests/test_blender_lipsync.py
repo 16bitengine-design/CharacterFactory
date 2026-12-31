@@ -52,3 +52,13 @@ def test_runner_writes_provenance_sidecar(tmp_path, monkeypatch):
     report = run_lipsync_application(blend, timeline, facial, out, report_path)
     assert report["status"] == "passed"
     assert json.loads((tmp_path / "report.json").read_text())["output_blend"] == str(out.resolve())
+
+def test_runner_rejects_output_overwriting_timeline(tmp_path, monkeypatch):
+    blend = tmp_path / "actor.blend"
+    timeline = tmp_path / "timeline.json"
+    facial = tmp_path / "facial.json"
+    for path in (blend, timeline, facial):
+        path.write_text("{}", encoding="utf-8")
+    monkeypatch.setattr("character_factory.blender_lipsync.shutil.which", lambda name: "/fake/blender")
+    with pytest.raises(ValueError, match="overwrite any input"):
+        run_lipsync_application(blend, timeline, facial, timeline, tmp_path / "report.json")
