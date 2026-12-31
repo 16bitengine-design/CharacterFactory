@@ -108,6 +108,7 @@ def main(argv: list[str] | None = None) -> int:
     rig.add_argument("--max-influences", type=int, default=4)
     rig.add_argument("--falloff-power", type=float, default=2.0)
     rig.add_argument("--max-distance", type=float, help="Optional maximum distance in rig-local units; farther vertices remain unweighted")
+    rig.add_argument("--allowed-bones", help="Comma-separated deform bone allowlist for this mesh part")
 
     inspect = commands.add_parser("inspect-glb", help="inspect actor features in a binary glTF file")
     inspect.add_argument("glb", type=Path)
@@ -236,7 +237,8 @@ def main(argv: list[str] | None = None) -> int:
             from character_factory.rig_builder import run_rig_build
             return run_rig_build(args.spec, args.output, args.blender, args.mesh_name, args.armature_name,
                                  args.generate_weights, args.max_influences, args.falloff_power, args.max_distance,
-                                 args.input_glb, args.input_blend)
+                                 args.input_glb, args.input_blend,
+                                 [name.strip() for name in args.allowed_bones.split(",") if name.strip()] if args.allowed_bones else None)
         except (OSError, ValueError, json.JSONDecodeError) as exc:
             print(f"ERROR: {exc}", file=sys.stderr)
             return 2
