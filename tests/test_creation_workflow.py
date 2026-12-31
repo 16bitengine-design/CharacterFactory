@@ -9,6 +9,10 @@ def test_prompt_workflow_writes_integrated_report(tmp_path):
     assert result["stages"][0]["status"] == "completed"
     assert result["stages"][1]["status"] == "blocked"
     assert result["capability_policy"]["actor_ready"] is False
+    stages = {item["stage"]: item for item in result["stages"]}
+    assert stages["audio_phoneme_alignment"]["status"] == "blocked"
+    assert stages["viseme_timeline_compilation"]["status"] == "not_started"
+    assert stages["blender_lipsync_action_generation"]["status"] == "not_started"
     assert (tmp_path / "run" / "design-brief.json").is_file()
     assert json.loads((tmp_path / "run" / "creation-workflow.json").read_text())["workflow"] == "character_creation"
 
