@@ -184,7 +184,8 @@ def assemble_actor_package(
             "checks": sorted(REQUIRED_CHECKS),
             "human_review": {"reviewer": review["reviewer"], "reviewed_at": review["reviewed_at"]},
             "glb_structural_features": glb_report["features"],
-            "motion_library": motion_report,\n            "facial_rig": facial_report,
+            "motion_library": motion_report,
+            "facial_rig": facial_report,
             "limitations": [
                 "Acceptance evidence is supplied by the validation report; package assembly does not independently rerun artistic or performance tests.",
                 "GLB structure checks do not prove visual quality, correct deformation, or playback in every target engine.",
