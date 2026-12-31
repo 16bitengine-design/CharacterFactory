@@ -184,7 +184,7 @@ See [Dual-engine workflow](docs/DUAL_ENGINE_WORKFLOW.md) for responsibilities, i
 - [Input modes and automated pipeline](docs/INPUTS_AND_PIPELINE.md)
 - [Character package contract](docs/CHARACTER_PACKAGE.md)
 - [Blender workflow](docs/BLENDER_WORKFLOW.md)
-- [Blender rig builder](docs/BLENDER_RIG_BUILDER.md)
+- [Blender rig builder](docs/BLENDER_RIG_BUILDER.md)\n- [Facial rig contract](docs/FACIAL_RIG.md)
 - [Roadmap](ROADMAP.md)
 - [Contributing](CONTRIBUTING.md)
 
