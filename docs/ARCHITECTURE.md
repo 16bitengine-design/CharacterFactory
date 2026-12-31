@@ -9,7 +9,7 @@ Text brief or supplied 2D art → identity/design record → concepts and turnar
 - **3D reconstruction adapter:** creates editable geometry and materials. Multi-view input is preferred; hidden surfaces inferred from a single image must be flagged.
 - **Rigging adapter:** selects anatomy-specific skeletons, binds geometry, creates controls, and runs deformation tests.
 - **Face/speech adapter:** facial controls or morph targets, viseme vocabulary, expression presets, and audio timing integration.
-- **Motion adapter:** reusable actions and retargeting metadata independent of a particular film.
+- **Motion adapter:** reusable actions and retargeting metadata independent of a particular film. The deterministic motion grammar supports explicit semantic role mappings with oscillation, pulse and phase-driven stance/swing gait-cycle patterns. Gait-cycle output is a timing primitive, not a foot-contact, balance or ground-reaction solver; anatomy-specific runtime review remains mandatory. See `examples/motion-grammar-gait-cycle.json` for a quadruped trot starter.
 - **Export adapter:** editable source and interchange formats, followed by feature-preservation checks.
 
 ## Adapter contract
