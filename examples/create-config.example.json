@@ -33,5 +33,9 @@
     "timeout_seconds": 1800,
     "reference_approved": false,
     "allow_unreviewed_reference": false
+  },
+  "motion_library": {
+    "manifest": "motion-library-example.json",
+    "blender": "blender"
   }
 }
