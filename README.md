@@ -127,7 +127,7 @@ This creates the armature and a `.rig-report.json` report. To import the reconst
 character-factory blender-build-rig examples/rigs/quadruped-basic.json --input-glb build/fox-3d/reconstructed-character.glb --generate-weights --max-influences 4 --falloff-power 2.0 --output build/fox-actor.blend
 ```
 
-The weights use nearest deform-bone segment distances and are a starting point only. They do not infer anatomical regions, avoid every joint seam, or guarantee useful deformation. Review and correct weights in Blender, then run deformation probes. See [the Blender rig builder guide](docs/BLENDER_RIG_BUILDER.md).
+The weights use nearest deform-bone segment distances and are a starting point only. `--allowed-bones` restricts a mesh part to a declared set of deform bones, preventing influences from unrelated regions. For example, an eye or armour mesh can be limited to `head` or `head,neck`. This does not automatically classify mesh parts or infer anatomy. Review and correct weights in Blender, then run deformation probes. See [the Blender rig builder guide](docs/BLENDER_RIG_BUILDER.md).
 
 ## Design principles
 
