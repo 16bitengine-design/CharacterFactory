@@ -58,6 +58,7 @@ def main(argv: list[str] | None = None) -> int:
     create.add_argument("--output-dir", type=Path, default=Path("build/character-create"))
     create.add_argument("--character-id")
     create.add_argument("--vision-provider", help="Installed semantic vision provider for reference-file inputs")
+    create.add_argument("--config", type=Path, help="JSON configuration for automated provider stages")
 
     prompt_preview = commands.add_parser("prompt-preview", help="turn one natural-language prompt into an inspectable character-design preview")
     prompt_preview.add_argument("prompt", nargs="?", help="One complete character description")
@@ -225,6 +226,7 @@ def main(argv: list[str] | None = None) -> int:
             result = run_creation_workflow(
                 args.output_dir, prompt=args.prompt, input_path=args.input,
                 character_id=args.character_id, vision_provider=args.vision_provider,
+                config_path=args.config,
             )
             print(json.dumps(result, indent=2, ensure_ascii=False))
             return 0 if result.get("report_path") and Path(result["report_path"]).is_file() else 1
