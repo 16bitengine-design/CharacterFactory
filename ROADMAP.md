@@ -13,10 +13,12 @@
 - [ ] Validate facial expression controls and viseme shape-key ranges.
 - [ ] Add export round-trip checks in Blender for GLB and FBX.
 
-## Next: character creation and rigging
-- [ ] Build anatomy-specific rig templates with explicit joint maps and constraints.
-- [ ] Add mesh preparation and skinning workflows, with deformation tests.
-- [ ] Integrate replaceable 2D-to-3D reconstruction providers with license/provenance records.
+## Next: automated creation from both input modes
+- [ ] Implement manifest source modes for text descriptions and one-or-more 2D reference images.
+- [ ] Build the pipeline orchestrator so both input modes run automatically without manual intermediate stage selection.
+- [ ] Integrate replaceable text-to-design and image-to-3D providers with license/provenance records.
+- [ ] Build anatomy-specific Blender rig templates from validated rig specifications.
+- [ ] Add mesh preparation, explicit skinning workflows, and deformation tests.
 - [ ] Add facial rig generation and anatomy-aware speech mechanisms.
 - [ ] Add audio-to-viseme timing adapters and playback validation.
 
