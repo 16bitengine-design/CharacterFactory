@@ -5,7 +5,7 @@
     {
       "name": "Body",
       "mode": "weighted",
-      "allowed_bones": ["pelvis", "spine", "neck", "head", "front_leg.L", "front_leg.R", "hind_leg.L", "hind_leg.R"]
+      "allowed_bones": ["pelvis", "spine", "neck", "head", "front_left_upper", "front_right_upper", "rear_left_upper", "rear_right_upper", "tail_01", "tail_02"]
     },
     {
       "name": "Eye_Left",
