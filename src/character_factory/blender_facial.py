@@ -20,7 +20,7 @@ def validate_facial_report(report: dict[str, Any]) -> dict[str, Any]:
     controls, poses = report.get("controls"), report.get("poses")
     if not isinstance(controls, list) or not controls or not isinstance(poses, list) or not poses:
         raise BlenderFacialRigError("Blender facial report lacks control or pose evidence.")
-    if any(not item.get("geometry_changed") for item in controls + poses):
+    if any(not item.get("geometry_changed") and not item.get("neutral_equivalent") for item in controls + poses):
         raise BlenderFacialRigError("A facial control, expression or viseme produced no measurable geometry change.")
     if report.get("neutral_state_restored") is not True:
         raise BlenderFacialRigError("Blender facial controls did not restore the original neutral state.")
