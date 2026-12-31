@@ -28,3 +28,6 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[project.entry-points."character_factory.phoneme_aligners"]
+montreal-forced-aligner = "character_factory.mfa_aligner:create_provider"
