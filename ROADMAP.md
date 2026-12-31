@@ -5,20 +5,22 @@
 - [x] Provider-neutral stage contracts and output-file verification.
 - [x] Anatomy family registry for biped, quadruped, avian, winged, serpentine, multi-limb, mechanical, and abstract actors.
 - [x] Headless Blender scene validation/export bridge for authored scenes.
+- [x] Targeted Blender bone-deformation and shape-key-effect probes, plus action-presence and minimum vertex-weight assignment checks.
 - [x] Core Python tests in GitHub Actions.
+- [x] Validated rig-specification schema and procedural Blender armature hierarchy builder.
 
 ## Next: authored actor validation
-- [ ] Add deformation probes that pose each configured joint and measure mesh movement.
-- [ ] Validate action-library coverage, naming, and looping metadata.
-- [ ] Validate facial expression controls and viseme shape-key ranges.
+- [ ] Improve skin-weight quality checks beyond minimum vertex-group assignment.
+- [ ] Validate action-library coverage, naming, looping metadata, and useful keyframes.
+- [ ] Validate facial expression controls and semantic viseme quality.
 - [ ] Add export round-trip checks in Blender for GLB and FBX.
 
 ## Next: automated creation from both input modes
 - [ ] Implement manifest source modes for text descriptions and one-or-more 2D reference images.
 - [ ] Build the pipeline orchestrator so both input modes run automatically without manual intermediate stage selection.
 - [ ] Integrate replaceable text-to-design and image-to-3D providers with license/provenance records.
-- [ ] Build anatomy-specific Blender rig templates from validated rig specifications.
-- [ ] Add mesh preparation, explicit skinning workflows, and deformation tests.
+- [ ] Instantiate rig constraints and connect anatomy-specific rig templates to generated meshes.
+- [ ] Add automated mesh preparation and anatomy-aware skin-weight generation.
 - [ ] Add facial rig generation and anatomy-aware speech mechanisms.
 - [ ] Add audio-to-viseme timing adapters and playback validation.
 
