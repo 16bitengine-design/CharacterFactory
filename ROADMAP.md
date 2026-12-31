@@ -72,7 +72,7 @@
 - [ ] Verify audio playback synchronization, coarticulation, dialogue timing and rendered lip-sync quality across anatomy families.
 
 ## Single-prompt user experience
-- [x] Add a one-command natural-language prompt preview that preserves the prompt and emits a structured character design brief.
+- [x] Add a one-command natural-language prompt preview that preserves the prompt and emits a structured character design brief.\n- [x] Expose the integrated prompt/reference workflow as `character-factory create` and exercise its one-prompt entry point in CI (provider-driven full actor orchestration remains outstanding).
 - [ ] Connect prompt interpretation to a real text-to-design provider and show generated concept/turnaround previews.
 - [ ] Continue automatically from approved design to 3D reconstruction, rigging, validation and reusable actor package.
 
