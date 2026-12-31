@@ -17,7 +17,10 @@ documents = ["pypdf>=5.0"]
 images = ["Pillow>=10.0"]
 all-inputs = ["pypdf>=5.0", "Pillow>=10.0"]
 
-[project.entry-points."character_factory.vision_providers"]\nopenai-compatible = "character_factory.vision_openai_compatible:create_provider"\n\n[project.scripts]
+[project.entry-points."character_factory.vision_providers"]
+openai-compatible = "character_factory.vision_openai_compatible:create_provider"
+
+[project.scripts]
 character-factory = "character_factory.cli:main"
 
 [tool.setuptools.packages.find]
