@@ -4,7 +4,10 @@
 - [x] Accept individual files, folders and mixed ZIP bundles without requiring a known extension.
 - [x] Preserve originals, inventory MIME/category/size/SHA-256 and safely extract ZIPs with traversal and size protections.
 - [x] Extract basic UTF-8 text, CSV and JSON previews.
-- [x] Add bounded DOCX/PPTX/XLSX/ODT/EPUB text and table extraction adapters.\n- [x] Add optional PDF text extraction and raster image metadata adapters.\n- [x] Add WAV metadata, optional FFprobe video metadata and GLB structural inspection during intake.\n- [ ] Add scanned-PDF OCR, image understanding, vector SVG interpretation, audio transcription and richer FBX/OBJ/USD scene parsing.
+- [x] Add bounded DOCX/PPTX/XLSX/ODT/EPUB text and table extraction adapters.
+- [x] Add optional PDF text extraction and raster image metadata adapters.
+- [x] Add WAV metadata, optional FFprobe video metadata and GLB structural inspection during intake.
+- [ ] Add scanned-PDF OCR, image understanding, vector SVG interpretation, audio transcription and richer FBX/OBJ/USD scene parsing.
 - [ ] Add TAR/7z/RAR and nested-archive support with equivalent security controls.
 - [ ] Add streaming intake, configurable quotas, duplicate detection and content-level provenance/license extraction.
 
@@ -32,16 +35,26 @@
 
 ## Next: authored actor validation
 - [ ] Improve skin-weight quality checks beyond minimum vertex-group assignment.
-- [x] Add a reusable motion-library schema and validator for unique actions, locomotion/gesture/expression/interaction coverage, keyframe metadata, loop verification, root-motion conventions and anatomy retarget profiles.\n- [ ] Inspect action curves and keyframe usefulness in Blender runtime; validate cross-engine retargeted performance.
+- [x] Add a reusable motion-library schema and validator for unique actions, locomotion/gesture/expression/interaction coverage, keyframe metadata, loop verification, root-motion conventions and anatomy retarget profiles.
+- [x] Add a headless Blender runtime inspector for real action F-curves, keyframe counts and finite numeric values (does not prove acting or deformation quality).
+- [ ] Validate cross-engine retargeted performance and animation playback.
 - [ ] Validate facial expression controls and semantic viseme quality.
-- [ ] Add export round-trip checks in Blender for GLB and FBX.\n- [x] Add evidence-gated reusable actor ZIP assembly requiring asset provenance, approved review, seven actor acceptance checks and GLB structure gates.
+- [ ] Add export round-trip checks in Blender for GLB and FBX.
+- [x] Add evidence-gated reusable actor ZIP assembly requiring asset provenance, approved review, seven actor acceptance checks and GLB structure gates.
 
 ## Next: automated creation from both input modes
 - [ ] Implement manifest source modes for text descriptions and one-or-more 2D reference images.
-- [x] Define an installable semantic vision provider interface with evidence attribution and confidence validation.\n- [x] Add a multi-view identity consistency gate that flags provider-declared invariant-feature conflicts and blocks reconstruction until reviewed.\n- [ ] Add a production vision provider and evaluate identity/anatomy accuracy on multi-view character references.\n- [x] Add an integrated, fail-closed creation workflow command that connects prompt preview or universal intake/reference inventory, optionally runs semantic vision, and records every downstream dependency gate.\n- [ ] Extend the orchestrator to configured concept/turnaround/reconstruction/rigging providers and prove a complete actor package end-to-end.
-- [x] Add a Hunyuan3D-compatible image-to-3D HTTP adapter with GLB structure/mesh validation and model-license provenance (geometry only; not actor-ready).\n- [ ] Integrate replaceable text-to-design and additional image-to-3D providers with license/provenance records.
+- [x] Define an installable semantic vision provider interface with evidence attribution and confidence validation.
+- [x] Add a multi-view identity consistency gate that flags provider-declared invariant-feature conflicts and blocks reconstruction until reviewed.
+- [ ] Add a production vision provider and evaluate identity/anatomy accuracy on multi-view character references.
+- [x] Add an integrated, fail-closed creation workflow command that connects prompt preview or universal intake/reference inventory, optionally runs semantic vision, and records every downstream dependency gate.
+- [ ] Extend the orchestrator to configured concept/turnaround/reconstruction/rigging providers and prove a complete actor package end-to-end.
+- [x] Add a Hunyuan3D-compatible image-to-3D HTTP adapter with GLB structure/mesh validation and model-license provenance (geometry only; not actor-ready).
+- [ ] Integrate replaceable text-to-design and additional image-to-3D providers with license/provenance records.
 - [ ] Instantiate rig constraints and connect anatomy-specific rig templates to generated meshes.
-- [x] Add opt-in nearest-deform-bone spatial skin-weight generation with normalized influences and unweighted-vertex reporting (heuristic only).\n- [x] Add explicit per-mesh bone allowlists to prevent cross-region influences when the mesh-part assignment is known.\n- [ ] Develop automatic mesh-part classification, anatomy-aware skin-region weighting and deformation-aware correction.
+- [x] Add opt-in nearest-deform-bone spatial skin-weight generation with normalized influences and unweighted-vertex reporting (heuristic only).
+- [x] Add explicit per-mesh bone allowlists to prevent cross-region influences when the mesh-part assignment is known.
+- [ ] Develop automatic mesh-part classification, anatomy-aware skin-region weighting and deformation-aware correction.
 - [ ] Add facial rig generation and anatomy-aware speech mechanisms.
 - [ ] Add audio-to-viseme timing adapters and playback validation.
 
@@ -64,10 +77,13 @@ A stage is not marked complete until its outputs exist and its declared validati
 - [x] Process multiple named Blender mesh objects without guessing their roles.
 - [x] Support per-part deform-bone allowlists and rigid bone attachment.
 - [ ] Add automatic mesh-part classification and confidence/evidence reporting.
-- [ ] Add Blender runtime fixtures covering rigid attachment transforms, weighted deformation, and export/re-import behaviour.\n\n## Blender rig runtime verification
+- [ ] Add Blender runtime fixtures covering rigid attachment transforms, weighted deformation, and export/re-import behaviour.
+
+## Blender rig runtime verification
 
 - [x] Add a headless Blender fixture that exercises weighted mesh deformation and rigid bone-parented mesh movement under a posed bone.
 - [x] Add a CLI runner that validates the Blender runtime report and fails closed when checks are missing.
 - [x] Configure a dedicated Blender-enabled GitHub Actions job for the fixture and JSON report upload.
 - [x] Obtain a passing Blender runtime result and uploaded report (Blender 5.0.1; weighted deformation, rigid bone-parented mesh movement, and GLB export/re-import checks passed in CI).
-- [x] Expand runtime fixtures to multi-bone deformation and GLB export/re-import checks for armature, skin binding, bone names and vertex groups.\n- [ ] Expand runtime fixtures to realistic joint regions, animation clips, morph targets, materials and round-trip fidelity checks.
+- [x] Expand runtime fixtures to multi-bone deformation and GLB export/re-import checks for armature, skin binding, bone names and vertex groups.
+- [ ] Expand runtime fixtures to realistic joint regions, animation clips, morph targets, materials and round-trip fidelity checks.
