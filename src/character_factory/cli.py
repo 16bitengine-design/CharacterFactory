@@ -1,5 +1,6 @@
-"""Command-line tools for validating CharacterFactory manifests."""
+"""Command-line tools for CharacterFactory."""
 from __future__ import annotations
+
 import argparse
 import json
 import sys
@@ -7,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 REQUIRED_TOP_LEVEL = {"schema_version", "character_id", "display_name", "anatomy", "source_design", "capabilities", "assets", "validation"}
+
 
 def validate_character(data: Any) -> list[str]:
     errors: list[str] = []
@@ -33,12 +35,33 @@ def validate_character(data: Any) -> list[str]:
                     errors.append(f"capabilities.{key} must be true or false.")
     return errors
 
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="character-factory")
     commands = parser.add_subparsers(dest="command", required=True)
+
     validate = commands.add_parser("validate", help="validate a character manifest")
     validate.add_argument("manifest", type=Path)
+
+    rig = commands.add_parser("blender-build-rig", help="build an anatomy-aware armature from a rig specification")
+    rig.add_argument("spec", type=Path)
+    rig.add_argument("--blender", default="blender")
+    rig.add_argument("--output", type=Path, default=Path("build/character-rig.blend"))
+    rig.add_argument("--mesh-name", default="", help="Optional existing mesh object to attach (weights are not generated)")
+    rig.add_argument("--armature-name", default="CharacterFactory_Rig")
+
     args = parser.parse_args(argv)
+    if args.command == "blender-build-rig":
+        if not args.spec.is_file():
+            print(f"ERROR: rig spec not found: {args.spec}", file=sys.stderr)
+            return 2
+        try:
+            from character_factory.rig_builder import run_rig_build
+            return run_rig_build(args.spec, args.output, args.blender, args.mesh_name, args.armature_name)
+        except (OSError, ValueError, json.JSONDecodeError) as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 2
+
     try:
         data = json.loads(args.manifest.read_text(encoding="utf-8"))
     except FileNotFoundError:
@@ -54,6 +77,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     print(f"PASS: {data['character_id']} ({data['display_name']})")
     return 0
+
 
 if __name__ == "__main__":
     raise SystemExit(main())
