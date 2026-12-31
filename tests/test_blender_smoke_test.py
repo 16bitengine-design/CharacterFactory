@@ -1,0 +1,35 @@
+from pathlib import Path
+import json
+
+import pytest
+
+from character_factory.blender_smoke_test import build_rig_smoke_test_command, run_rig_smoke_test
+
+
+def test_smoke_test_command_uses_background_blender(tmp_path, monkeypatch):
+    monkeypatch.setattr("character_factory.blender_smoke_test.shutil.which", lambda name: "/fake/blender")
+    command = build_rig_smoke_test_command("blender", Path("blender/smoke_test_rig_builder.py"), tmp_path / "report.json")
+    assert command[:3] == ["/fake/blender", "--background", "--python"]
+    assert "--report" in command
+    assert str((tmp_path / "report.json").resolve()) in command
+
+
+def test_smoke_test_command_requires_blender():
+    with pytest.raises(FileNotFoundError):
+        build_rig_smoke_test_command("not-a-blender-executable", Path("smoke.py"), Path("report.json"))
+
+
+def test_runner_rejects_success_without_report(tmp_path, monkeypatch):
+    monkeypatch.setattr("character_factory.blender_smoke_test.shutil.which", lambda name: "/fake/blender")
+    monkeypatch.setattr("character_factory.blender_smoke_test.subprocess.run", lambda *a, **k: type("P", (), {"returncode": 0})())
+    with pytest.raises(RuntimeError, match="did not create"):
+        run_rig_smoke_test(tmp_path / "missing.json")
+
+
+def test_runner_rejects_incomplete_report(tmp_path, monkeypatch):
+    report = tmp_path / "report.json"
+    report.write_text(json.dumps({"status": "passed", "checks": {}}), encoding="utf-8")
+    monkeypatch.setattr("character_factory.blender_smoke_test.shutil.which", lambda name: "/fake/blender")
+    monkeypatch.setattr("character_factory.blender_smoke_test.subprocess.run", lambda *a, **k: type("P", (), {"returncode": 0})())
+    with pytest.raises(RuntimeError, match="missing passing runtime checks"):
+        run_rig_smoke_test(report)
