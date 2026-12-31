@@ -31,6 +31,7 @@
     "texture": true,
     "seed": 1234,
     "timeout_seconds": 1800,
+    "reference_approved": false,
     "allow_unreviewed_reference": false
   }
 }
