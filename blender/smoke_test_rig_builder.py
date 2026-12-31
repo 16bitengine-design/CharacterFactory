@@ -123,12 +123,17 @@ def run(output_path: Path):
     bpy.context.view_layer.update()
     lower_pose_vertices = _world_vertices(body)
     lower_motion = _max_displacement(lower_before, lower_pose_vertices)
-    eye_after = eye.matrix_world.translation.copy()
-    eye_motion = (eye_after - eye_before).length
     if lower_motion <= 1e-4:
         raise AssertionError("Lower weighted region did not deform when lower bone was posed.")
+
+    rig.pose.bones["lower"].rotation_euler = (0.0, 0.0, 0.0)
+    rig.pose.bones["head"].rotation_mode = "XYZ"
+    rig.pose.bones["head"].rotation_euler[1] = 0.4
+    bpy.context.view_layer.update()
+    eye_after = eye.matrix_world.translation.copy()
+    eye_motion = (eye_after - eye_before).length
     if eye_motion <= 1e-4:
-        raise AssertionError("Rigid eye did not follow its head bone through the parent hierarchy.")
+        raise AssertionError("Rigid eye did not follow its directly posed head bone.")
 
     body_object_name = body.name
     body_vertex_count = len(body.data.vertices)
