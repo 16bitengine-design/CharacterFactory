@@ -14,8 +14,10 @@ from character_factory.blender_animation import (
 def test_command_opens_blend_in_background(tmp_path, monkeypatch):
     blend = tmp_path / "actor.blend"
     blend.write_bytes(b"blend")
+    script = tmp_path / "validate.py"
+    script.write_text("# fixture", encoding="utf-8")
     monkeypatch.setattr("character_factory.blender_animation.shutil.which", lambda name: "/fake/blender")
-    command = build_animation_validation_command("blender", blend, Path("validate.py"), tmp_path / "report.json")
+    command = build_animation_validation_command("blender", blend, script, tmp_path / "report.json")
     assert command[:3] == ["/fake/blender", "--background", str(blend.resolve())]
     assert command[-3:] == ["--", "--report", str((tmp_path / "report.json").resolve())]
 
@@ -50,6 +52,7 @@ def test_report_rejects_invalid_action(action):
 def test_runner_rejects_success_without_report(tmp_path, monkeypatch):
     blend = tmp_path / "actor.blend"
     blend.write_bytes(b"blend")
+    script = Path(__file__).resolve().parents[1] / "blender" / "validate_animation.py"
     monkeypatch.setattr("character_factory.blender_animation.shutil.which", lambda name: "/fake/blender")
     monkeypatch.setattr("character_factory.blender_animation.subprocess.run",
                         lambda *a, **k: type("P", (), {"returncode": 0})())
