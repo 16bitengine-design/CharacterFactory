@@ -305,5 +305,5 @@ def generate_turnaround(
         "next_stage": "approve views and run image-to-3D reconstruction"
     }
     manifest_path = output / "character-turnaround.json"
-    manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+    manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return {"views": results, "manifest": str(manifest_path), "output_status": manifest["output_status"]}
