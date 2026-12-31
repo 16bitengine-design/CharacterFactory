@@ -60,7 +60,8 @@ def validate_animation_report(report: dict[str, Any]) -> dict[str, Any]:
     return {
         "status": "passed",
         "action_count": len(actions),
-        "actions": [{"name": item["name"], "fcurve_count": item["fcurve_count"],
+        "actions": [{"name": item["name"], "frame_start": item.get("frame_start"),
+                     "frame_end": item.get("frame_end"), "fcurve_count": item["fcurve_count"],
                      "keyframe_count": item["keyframe_count"],
                      "evaluation": item.get("evaluation", {"status": "not_reported"})} for item in actions],
         "limitations": report.get("scope", []),
