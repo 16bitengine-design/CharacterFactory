@@ -137,6 +137,15 @@ def main(argv: list[str] | None = None) -> int:
     lipsync.add_argument("--fps", type=float, default=24.0)
     lipsync.add_argument("--output", type=Path, default=Path("build/lipsync-timeline.json"))
 
+    apply_lipsync = commands.add_parser("blender-apply-lipsync", help="apply a compiled viseme timeline as Blender facial animation actions")
+    apply_lipsync.add_argument("blend_file", type=Path)
+    apply_lipsync.add_argument("timeline", type=Path)
+    apply_lipsync.add_argument("facial_rig", type=Path)
+    apply_lipsync.add_argument("--output", type=Path, required=True)
+    apply_lipsync.add_argument("--report", type=Path, default=Path("build/blender-lipsync-report.json"))
+    apply_lipsync.add_argument("--blender", default="blender")
+    apply_lipsync.add_argument("--replace-active-action", action="store_true")
+
     facial_runtime = commands.add_parser("blender-validate-facial-rig", help="verify facial controls deform Blender geometry and restore neutral state")
     facial_runtime.add_argument("blend_file", type=Path)
     facial_runtime.add_argument("manifest", type=Path)
@@ -312,6 +321,18 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(result, indent=2, ensure_ascii=False))
             return 0
         except (OSError, ValueError) as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 2
+
+    if args.command == "blender-apply-lipsync":
+        try:
+            from character_factory.blender_lipsync import run_lipsync_application
+            result = run_lipsync_application(args.blend_file, args.timeline, args.facial_rig,
+                                             args.output, args.report, args.blender,
+                                             args.replace_active_action)
+            print(json.dumps(result, indent=2, ensure_ascii=False))
+            return 0
+        except (OSError, ValueError, RuntimeError) as exc:
             print(f"ERROR: {exc}", file=sys.stderr)
             return 2
 
