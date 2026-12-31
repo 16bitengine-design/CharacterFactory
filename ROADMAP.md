@@ -69,5 +69,5 @@ A stage is not marked complete until its outputs exist and its declared validati
 - [x] Add a headless Blender fixture that exercises weighted mesh deformation and rigid bone-parented mesh movement under a posed bone.
 - [x] Add a CLI runner that validates the Blender runtime report and fails closed when checks are missing.
 - [x] Configure a dedicated Blender-enabled GitHub Actions job for the fixture and JSON report upload.
-- [ ] Obtain a passing Blender runtime result and uploaded report; the rigid bone-parent transform fix is awaiting CI verification.
+- [x] Obtain a passing Blender runtime result and uploaded report (Blender 5.0.1; weighted deformation, rigid bone-parented mesh movement, and GLB export/re-import checks passed in CI).
 - [x] Expand runtime fixtures to multi-bone deformation and GLB export/re-import checks for armature, skin binding, bone names and vertex groups.\n- [ ] Expand runtime fixtures to realistic joint regions, animation clips, morph targets, materials and round-trip fidelity checks.
