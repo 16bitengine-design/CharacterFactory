@@ -88,7 +88,8 @@
 ## Production readiness
 - [x] Define reusable anatomy-aware motion-library manifests and cross-check declared clips against real Blender action names, frame ranges, curves and keyframe counts.
 - [x] Create actual reusable Blender motion actions from explicit anatomy-specific pose keyframes and verify action/F-curve creation in the Blender runtime fixture.
-- [ ] Synthesize choreography automatically, generate reusable motion/interaction libraries and implement validated cross-anatomy retargeting profiles.
+- [x] Add deterministic semantic-role motion grammar synthesis from explicit anatomy-to-bone mappings and high-level oscillate/pulse action intents; integrate generation into the one-command create workflow.
+- [ ] Synthesize physically plausible choreography, solve contacts/balance/collisions, generate reusable interaction libraries and implement validated cross-anatomy retargeting profiles.
 - [ ] Add multi-character interaction and collision/space validation.
 - [ ] Add visual continuity and identity-lock checks across revisions.
 - [ ] Validate target-application compatibility and publish per-format capability reports.
@@ -130,3 +131,13 @@ A stage is not marked complete until its outputs exist and its declared validati
 - [x] Exercise the actual authoring script inside the Blender runtime smoke fixture and require action/F-curve creation evidence.
 - [ ] Add runtime motion playback, deformation and contact checks for every generated clip; current runtime fixture only proves action creation on a synthetic rig.
 - [ ] Generate choreography from semantic action intents and anatomy-specific motion grammars without requiring hand-authored bone keyframes.
+
+
+## Semantic-role motion grammar
+- [x] Define semantic role mappings to explicit bone/channel/axis targets, neutral values, amplitudes and phase offsets.
+- [x] Generate deterministic sampled oscillation and pulse keyframes from named action intents.
+- [x] Reject unknown role references, conflicting target channels, invalid cycles and unsafe numeric inputs.
+- [x] Connect generated motion manifests to Blender action authoring through the integrated creation workflow.
+- [x] Add an avian/quadruped-neutral CLI path and quadruped example grammar.
+- [ ] Add anatomy-aware locomotion grammars with gait phase, stance/swing, foot locking, wing aerodynamics, serpentine propagation and mechanical constraints.
+- [ ] Add physical balance/contact solvers, secondary motion, interaction choreography and semantic acting evaluation.
