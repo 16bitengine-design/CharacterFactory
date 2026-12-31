@@ -95,6 +95,24 @@ character-factory inspect-glb build/static-actor.glb --require-bloodshot-static-
 
 This checks GLB structure only. It does not prove good weights, correct deformation, facial quality, playback, or actual Bloodshot rendering. The static-scene flag is a fail-closed feature gate based on Bloodshot's documented importer limitations, not a runtime pass. See [the dual-engine workflow](docs/DUAL_ENGINE_WORKFLOW.md) for the separate runtime fixture gate.
 
+## Reconstruct a 3D mesh from an approved image
+
+CharacterFactory can call a running Hunyuan3D-compatible API server and validate the returned GLB:
+
+```bash
+character-factory reconstruct-3d build/fox-turnaround/01-front.png \
+  --server-url http://127.0.0.1:8080 \
+  --model-id tencent/Hunyuan3D-2 \
+  --model-license "Tencent Hunyuan Non-Commercial License" \
+  --output-dir build/fox-3d
+```
+
+The server must be running separately. The adapter posts the image to `/generate`, saves the returned GLB, checks its GLB 2.0 structure and confirms that mesh primitives exist. It records model provenance and writes `reconstruction-report.json`.
+
+**License warning:** Hunyuan3D-2's repository identifies a Tencent Hunyuan non-commercial license. Do not use its weights for commercial production unless the applicable license or separate permission explicitly allows it. Review the exact model, weights and dataset terms before use. The manifest deliberately records `license_status: review_required`; supplying a license label is not legal clearance.
+
+This stage produces geometry, not a complete actor. The output still needs Blender mesh review, topology cleanup, anatomy-appropriate rigging, skin weights, facial controls and deformation tests. The model's official code and API instructions are available in [Tencent's Hunyuan3D-2 repository](https://github.com/Tencent-Hunyuan/Hunyuan3D-2) and [API guide](https://github.com/Tencent-Hunyuan/Hunyuan3D-2/blob/main/docs/source/started/api.md).
+
 ## Build a rig hierarchy in Blender
 
 With Blender installed:
