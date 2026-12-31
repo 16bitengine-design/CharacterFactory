@@ -111,3 +111,32 @@ def test_blender_rig_script_is_valid_python():
 
     script = Path(__file__).resolve().parents[1] / "blender" / "build_rig.py"
     compile(script.read_text(encoding="utf-8"), str(script), "exec")
+
+
+def test_rig_builder_passes_mesh_part_manifest(tmp_path: Path):
+    from character_factory.rig_builder import build_rig_command
+
+    executable = tmp_path / "blender"
+    executable.write_text("", encoding="utf-8")
+    config = tmp_path / "parts.json"
+    config.write_text('{"meshes":[{"name":"Body","mode":"weighted"}]}', encoding="utf-8")
+    command = build_rig_command(
+        str(executable), tmp_path / "build_rig.py", tmp_path / "rig.json",
+        tmp_path / "actor.blend", mesh_config=config,
+    )
+    assert command[command.index("--mesh-config") + 1] == str(config.resolve())
+
+
+def test_run_rig_build_rejects_mesh_config_without_source(tmp_path: Path):
+    import json
+    from character_factory.rig_builder import run_rig_build
+
+    spec = tmp_path / "rig.json"
+    spec.write_text(json.dumps({
+        "anatomy_type": "quadruped",
+        "bones": [{"name": "root", "parent": None, "head": [0, 0, 0], "tail": [0, 0, 1]}],
+    }), encoding="utf-8")
+    config = tmp_path / "parts.json"
+    config.write_text('{"meshes":[{"name":"Body","mode":"weighted"}]}', encoding="utf-8")
+    with pytest.raises(ValueError, match="requires --input-glb"):
+        run_rig_build(spec, tmp_path / "actor.blend", blender="blender", mesh_config=config)
