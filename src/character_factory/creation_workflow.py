@@ -157,6 +157,7 @@ def run_creation_workflow(
         images = [record for record in intake_report["files"] if record.get("kind") == "image"]
         if images:
             identity_conflict = False
+            reconstruction_image = output / images[0]["path"]
             brief_path = output / "reference-brief.json"
             brief = build_reference_brief(intake_path, output, identity, brief_path)
             artifacts["reference_brief"] = str(brief_path)
