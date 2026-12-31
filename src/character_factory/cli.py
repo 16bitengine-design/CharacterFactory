@@ -115,6 +115,11 @@ def main(argv: list[str] | None = None) -> int:
     rig.add_argument("--max-distance", type=float, help="Optional maximum distance in rig-local units; farther vertices remain unweighted")
     rig.add_argument("--allowed-bones", help="Comma-separated deform bone allowlist for this mesh part")
 
+    animation = commands.add_parser("blender-validate-animation", help="inspect real F-curves and keyframes in a saved Blender actor project")
+    animation.add_argument("blend_file", type=Path)
+    animation.add_argument("--blender", default="blender")
+    animation.add_argument("--report", type=Path, default=Path("build/blender-animation-validation.json"))
+
     smoke = commands.add_parser("blender-smoke-test", help="run a headless Blender integration test for weighted deformation and rigid bone attachment")
     smoke.add_argument("--blender", default="blender")
     smoke.add_argument("--report", type=Path, default=Path("build/blender-rig-smoke-test.json"))
@@ -247,6 +252,16 @@ def main(argv: list[str] | None = None) -> int:
         except (OSError, ValueError, RuntimeError) as exc:
             print(f"ERROR: {exc}", file=sys.stderr)
             return 2
+    if args.command == "blender-validate-animation":
+        try:
+            from character_factory.blender_animation import run_animation_validation
+            result = run_animation_validation(args.blend_file, args.report, args.blender)
+            print(json.dumps(result, indent=2, ensure_ascii=False))
+            return 0
+        except (OSError, ValueError, RuntimeError) as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 2
+
     if args.command == "blender-smoke-test":
         try:
             from character_factory.blender_smoke_test import run_rig_smoke_test
