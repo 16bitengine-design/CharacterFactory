@@ -1,0 +1,153 @@
+"""Apply a compiled viseme timeline as native Blender actions."""
+from __future__ import annotations
+
+import json
+import math
+import sys
+import traceback
+from pathlib import Path
+
+import bpy
+
+
+def _load_facial_helpers():
+    import importlib.util
+    path = Path(__file__).with_name("validate_facial_rig.py")
+    spec = importlib.util.spec_from_file_location("character_factory_facial_helpers", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _owner_for(binding):
+    if binding["kind"] == "bone":
+        return binding["object"]
+    if binding["kind"] == "shape_key":
+        return binding["object"].data.shape_keys
+    return binding["object"]
+
+
+def _insert_key(binding, control, frame):
+    kind = binding["kind"]
+    if kind == "bone":
+        binding["target"].keyframe_insert(
+            data_path=binding["channel"], index=binding["axis"],
+            frame=frame, group=control.get("feature_id", control["id"]))
+    elif kind == "shape_key":
+        key_data = binding["object"].data.shape_keys
+        key_name = binding["target"].name.replace("\\", "\\\\").replace('"', '\\"')
+        key_data.keyframe_insert(
+            data_path='key_blocks["' + key_name + '"].value',
+            frame=frame, group=control.get("feature_id", control["id"]))
+    else:
+        prop = json.dumps(binding["target"])
+        binding["object"].keyframe_insert(
+            data_path="[" + prop + "]", frame=frame,
+            group=control.get("feature_id", control["id"]))
+
+
+def apply_timeline(timeline_path: Path, manifest_path: Path,
+                   output_blend: Path | None = None,
+                   replace_active_action: bool = False) -> dict:
+    timeline = json.loads(Path(timeline_path).read_text(encoding="utf-8"))
+    manifest = json.loads(Path(manifest_path).read_text(encoding="utf-8"))
+    from character_factory.facial_rig import validate_facial_rig
+    validate_facial_rig(manifest, timeline.get("character_id"))
+    if not isinstance(timeline, dict) or timeline.get("schema_version") != "1.0":
+        raise ValueError("Lip-sync timeline must use schema_version 1.0.")
+    if timeline.get("anatomy_family") != manifest["anatomy"]["family"]:
+        raise ValueError("Timeline anatomy family does not match the facial rig.")
+    controls = manifest["controls"]
+    control_ids = {item["id"] for item in controls}
+    if sorted(control_ids) != sorted(timeline.get("controls", [])):
+        raise ValueError("Timeline control IDs do not match the facial rig.")
+    keyframes = timeline.get("keyframes")
+    if not isinstance(keyframes, list) or len(keyframes) < 2:
+        raise ValueError("Timeline must contain at least two keyframes.")
+    previous_frame = 0
+    for index, item in enumerate(keyframes):
+        frame, pose = item.get("frame"), item.get("pose")
+        if isinstance(frame, bool) or not isinstance(frame, int) or frame <= previous_frame:
+            raise ValueError("Timeline frames must be positive, unique and strictly increasing.")
+        if not isinstance(pose, dict) or set(pose) != control_ids:
+            raise ValueError("Every timeline keyframe must define exactly all facial controls.")
+        for control in controls:
+            value = pose[control["id"]]
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+                raise ValueError("Timeline control values must be finite numbers.")
+            if not control["min"] <= value <= control["max"]:
+                raise ValueError("Timeline control value is outside its declared range.")
+        previous_frame = frame
+
+    helpers = _load_facial_helpers()
+    bindings = {control["id"]: helpers._control_target(control) for control in controls}
+    owners = {}
+    for control in controls:
+        owner = _owner_for(bindings[control["id"]])
+        owners[id(owner)] = owner
+    for owner in owners.values():
+        animation = getattr(owner, "animation_data", None)
+        if animation is not None and animation.action is not None and not replace_active_action:
+            raise ValueError("Refusing to replace an existing active action on " + owner.name + ".")
+    actions = {}
+    for owner in owners.values():
+        owner.animation_data_create()
+        action = bpy.data.actions.new("CF_LIPSYNC_" + timeline["character_id"] + "_" + owner.name)
+        owner.animation_data.action = action
+        actions[id(owner)] = action
+
+    scene = bpy.context.scene
+    original_fps, original_fps_base = scene.render.fps, scene.render.fps_base
+    scene.render.fps = max(1, int(round(float(timeline["fps"]))))
+    scene.render.fps_base = scene.render.fps / float(timeline["fps"])
+    scene.frame_start = min(item["frame"] for item in keyframes)
+    scene.frame_end = max(item["frame"] for item in keyframes)
+    try:
+        for item in keyframes:
+            frame, pose = item["frame"], item["pose"]
+            for control in controls:
+                binding = bindings[control["id"]]
+                helpers._set_control(binding, control, float(pose[control["id"]]))
+                _insert_key(binding, control, frame)
+        # Linear curves preserve the supplied phoneme boundary timing; visual coarticulation
+        # is a later, separately authored/validated performance stage.
+        for action in actions.values():
+            for curve in helpers._all_fcurves(action):
+                for point in curve.keyframe_points:
+                    point.interpolation = "LINEAR"
+        scene.frame_set(keyframes[0]["frame"])
+        if output_blend is not None:
+            target = Path(output_blend)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            bpy.ops.wm.save_as_mainfile(filepath=str(target.resolve()))
+    finally:
+        # Keep the newly-created lip-sync actions active; restore only scene FPS if
+        # the caller requested an in-memory operation without a saved deliverable.
+        if output_blend is None:
+            scene.render.fps, scene.render.fps_base = original_fps, original_fps_base
+    action_rows = []
+    for owner in owners.values():
+        action = actions[id(owner)]
+        curves = helpers._all_fcurves(action)
+        action_rows.append({"owner": owner.name, "action": action.name,
+                            "fcurve_count": len(curves),
+                            "keyframe_count": sum(len(curve.keyframe_points) for curve in curves)})
+    return {"schema_version": "1.0", "status": "passed",
+            "character_id": timeline["character_id"], "fps": timeline["fps"],
+            "frame_start": scene.frame_start, "frame_end": scene.frame_end,
+            "actions": action_rows, "output_blend": str(Path(output_blend).resolve()) if output_blend else None,
+            "limitations": ["Actions are created from supplied phoneme cues; no audio is embedded or played.",
+                            "Linear interpolation is used; coarticulation and perceptual lip-sync QA remain separate."]}
+
+
+def main():
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    if len(argv) not in (6, 7) or argv[0] != "--timeline" or argv[2] != "--manifest" or argv[4] != "--output":
+        raise ValueError("Expected --timeline PATH --manifest PATH --output BLEND [--replace-active-action].")
+    replace = len(argv) == 7 and argv[6] == "--replace-active-action"
+    report = apply_timeline(Path(argv[1]), Path(argv[3]), Path(argv[5]), replace)
+    print(json.dumps(report, indent=2))
+
+
+if __name__ == "__main__":
+    main()
