@@ -193,7 +193,8 @@ def run(output_path: Path):
     }
     facial_manifest_path = output_path.with_suffix(".facial-manifest.json")
     facial_report_path = output_path.with_suffix(".facial-validation.json")
-    facial_manifest_path.write_text(json.dumps(facial_manifest, indent=2) + "\n", encoding="utf-8")
+    facial_manifest_path.write_text(json.dumps(facial_manifest, indent=2) + "
+", encoding="utf-8")
     facial_script = Path(__file__).with_name("validate_facial_rig.py")
     facial_spec = importlib.util.spec_from_file_location("character_factory_validate_facial_rig", facial_script)
     facial_module = importlib.util.module_from_spec(facial_spec)
@@ -269,7 +270,8 @@ def run(output_path: Path):
     }
     timeline = compile_lipsync_timeline(alignment, facial_manifest, fps=24.0)
     timeline_path = output_path.with_suffix(".lipsync-timeline.json")
-    timeline_path.write_text(json.dumps(timeline, indent=2) + "\n", encoding="utf-8")
+    timeline_path.write_text(json.dumps(timeline, indent=2) + "
+", encoding="utf-8")
     apply_script = Path(__file__).with_name("apply_lipsync_timeline.py")
     apply_spec = importlib.util.spec_from_file_location("character_factory_apply_lipsync", apply_script)
     apply_module = importlib.util.module_from_spec(apply_spec)
@@ -354,7 +356,8 @@ def run(output_path: Path):
             "configured_foot_contact_has_no_sliding": True,
             "facial_bone_and_shape_key_controls_deform_geometry": True,
             "facial_expressions_and_visemes_deform_geometry": True,
-            "facial_controls_restore_neutral_state": True,\n            "facial_custom_property_controls_drive_geometry": True,
+            "facial_controls_restore_neutral_state": True,
+            "facial_custom_property_controls_drive_geometry": True,
             "phoneme_timeline_creates_blender_actions": True,
             "applied_lipsync_action_animates_facial_geometry": True,
             "dialogue_audio_attached_to_blender_timeline": True,
@@ -379,7 +382,8 @@ def run(output_path: Path):
         "glb_roundtrip_file": str(glb_path),
         "scope": "synthetic Blender API integration fixture; not evidence of production anatomical skinning quality",
     }
-    output_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    output_path.write_text(json.dumps(report, indent=2) + "
+", encoding="utf-8")
     print(json.dumps(report, indent=2))
     return report
 
@@ -399,7 +403,8 @@ def main():
             "status": "failed", "error": str(exc),
             "traceback": traceback.format_exc(),
             "blender_version": bpy.app.version_string,
-        }, indent=2) + "\n", encoding="utf-8")
+        }, indent=2) + "
+", encoding="utf-8")
         raise
 
 
